@@ -14,6 +14,10 @@
     try{ if(window.__MFA_setCloudStatus) window.__MFA_setCloudStatus(msg, kind||'gold'); }catch(e){}
     console.log('[MFA cloud]', msg);
   }
+  function forceShowApp(){
+    try{ var el = document.getElementById('authScreen'); if(el) el.style.display = 'none'; }catch(e){}
+    forceShowApp();
+  }
   if(!window.firebase){
     status('تعذر تحميل Firebase - شغال محلي', 'red');
     return;
@@ -60,15 +64,17 @@
         try{
           if(window.__MFA_setDB) window.__MFA_setDB(snap.data().data);
           status('تم تحميل بياناتك من السحابة ✅', 'green');
+          forceShowApp();
         }catch(e){ status('بيانات السحابة غير صالحة - شغال محلي', 'red'); }
       } else {
         // First time: migrate local data to cloud after confirmation
         var go = confirm('أهلاً بيك لأول مرة في السحابة.\nنرفع بياناتك الحالية على حسابك؟\nلو دوست إلغاء هنبدأ بمساحة نضيفة.');
         if(go){ saveCloud(); }
         else {
-          try{ if(window.__MFA_seedDB){ window.__MFA_seedDB(); } }catch(e){}
+          try{ if(window.__MFA_setDB && window.__MFA_seedDB){ window.__MFA_setDB(window.__MFA_seedDB()); } }catch(e){}
           saveCloud();
         }
+        forceShowApp();
         status('تم إنشاء حسابك السحابي ✅', 'green');
       }
     }).catch(function(e){
