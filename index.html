@@ -16,6 +16,45 @@ main{min-width:0;padding:22px 26px 50px}.topbar{display:flex;align-items:center;
 body{padding-bottom:110px!important}.bottom-nav{bottom:0!important;z-index:999!important;background:var(--panel)!important}.app{padding-bottom:120px!important}
 </style></head>
 <body class="light">
+<!-- DIAGNOSTICS 4.4.1 - visible on screen, no guessing -->
+<div id="mfaDiagBtn" style="position:fixed;left:10px;bottom:120px;z-index:10000;background:#ff3b30;color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;box-shadow:0 4px 14px #0005">؟</div>
+<div id="mfaDiagBox" style="display:none;position:fixed;left:10px;right:10px;bottom:170px;z-index:10001;background:#111;color:#0f0;font-family:monospace;font-size:12px;direction:ltr;text-align:left;padding:12px;border-radius:12px;max-height:55vh;overflow:auto;white-space:pre-wrap"></div>
+<script>
+(function(){
+  var box = document.getElementById('mfaDiagBox');
+  var btn = document.getElementById('mfaDiagBtn');
+  function log(msg){
+    try{
+      var line = '[' + new Date().toLocaleTimeString('ar-EG') + '] ' + msg + '\n';
+      box.textContent = line + box.textContent;
+      box.textContent = box.textContent.slice(0, 4000);
+      console.log('[MFA-DIAG]', msg);
+    }catch(e){}
+  }
+  window.__MFA_diag = log;
+  window.addEventListener('error', function(e){ log('ERROR: ' + (e.message || e) + ' @ ' + (e.filename||'') + ':' + (e.lineno||'')); });
+  window.addEventListener('unhandledrejection', function(e){ log('PROMISE: ' + (e.reason && e.reason.message ? e.reason.message : e.reason)); });
+  btn.onclick = function(){
+    var show = box.style.display === 'none';
+    box.style.display = show ? 'block' : 'none';
+    if(show){
+      var auth = document.getElementById('authScreen');
+      var info = 'VERSION: 4.4.1\n' +
+        'URL: ' + location.href + '\n' +
+        'firebase loaded: ' + (typeof window.firebase !== 'undefined') + '\n' +
+        'firebaseSignIn: ' + (typeof window.firebaseSignIn) + '\n' +
+        '__MFA_getDB: ' + (typeof window.__MFA_getDB) + '\n' +
+        'authScreen display: ' + (auth ? auth.style.display : 'NOT FOUND') + '\n' +
+        'body light: ' + document.body.classList.contains('light') + '\n' +
+        'localStorage keys: ' + Object.keys(localStorage).join(', ') + '\n' +
+        '--- errors above ---';
+      box.textContent = info + '\n' + box.textContent;
+    }
+  };
+  setTimeout(function(){ log('App script started. If you see this, index.html is the NEW version.'); }, 800);
+})();
+</script>
+
 <!-- WELCOME + GMAIL AUTH - 4.0 -->
 <div id="authScreen" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#0b1526,#122a4a);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto">
   <div style="max-width:460px;width:100%;text-align:center">
@@ -59,7 +98,7 @@ body{padding-bottom:110px!important}.bottom-nav{bottom:0!important;z-index:999!i
  <div class="side-foot">نسخة سحابية تجريبية<br>تسجيل Google ومزامنة Firestore<br>احتفظ بنسخة احتياطية دورية.</div>
 </aside>
 <main>
- <div class="mobile-head"><div class="row"><div class="logo">₣</div><b>My Finance Assistant 4.4</b></div><button class="btn icon" id="themeBtn">☼</button></div>
+ <div class="mobile-head"><div class="row"><div class="logo">₣</div><b>My Finance Assistant 4.4.1</b></div><button class="btn icon" id="themeBtn">☼</button></div>
  <header class="topbar"><div class="top-title"><h1 id="pageTitle">لوحة التحكم</h1><p id="pageSub">ملخص وضعك المالي في مكان واحد</p></div><div class="top-actions"><select id="spaceSelect" class="select" style="width:auto;max-width:190px"></select><span id="cloudStatus" class="pill gold">بانتظار تسجيل الدخول</span><button class="btn hide-mobile" id="themeBtn2">☼ الوضع</button><button class="btn" id="installBtn" style="display:none">⬇ تثبيت التطبيق</button><button class="btn primary" id="quickAdd">＋ حركة جديدة</button></div></header>
  <section id="view"></section>
 </main>
