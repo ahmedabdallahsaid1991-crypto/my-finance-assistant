@@ -12,12 +12,7 @@
   };
   function status(msg, kind){
     try{ if(window.__MFA_setCloudStatus) window.__MFA_setCloudStatus(msg, kind||'gold'); }catch(e){}
-    try{ var m = document.getElementById('cloudAuthMsg'); if(m) m.textContent = msg; }catch(e){}
     console.log('[MFA cloud]', msg);
-  }
-  function forceShowApp(){
-    try{ var el = document.getElementById('authScreen'); if(el) el.style.display = 'none'; }catch(e){}
-    forceShowApp();
   }
   if(!window.firebase){
     status('تعذر تحميل Firebase - شغال محلي', 'red');
@@ -65,17 +60,15 @@
         try{
           if(window.__MFA_setDB) window.__MFA_setDB(snap.data().data);
           status('تم تحميل بياناتك من السحابة ✅', 'green');
-          forceShowApp();
         }catch(e){ status('بيانات السحابة غير صالحة - شغال محلي', 'red'); }
       } else {
         // First time: migrate local data to cloud after confirmation
         var go = confirm('أهلاً بيك لأول مرة في السحابة.\nنرفع بياناتك الحالية على حسابك؟\nلو دوست إلغاء هنبدأ بمساحة نضيفة.');
         if(go){ saveCloud(); }
         else {
-          try{ if(window.__MFA_setDB && window.__MFA_seedDB){ window.__MFA_setDB(window.__MFA_seedDB()); } }catch(e){}
+          try{ if(window.__MFA_seedDB){ window.__MFA_seedDB(); } }catch(e){}
           saveCloud();
         }
-        forceShowApp();
         status('تم إنشاء حسابك السحابي ✅', 'green');
       }
     }).catch(function(e){
@@ -85,11 +78,11 @@
   }
 
   window.firebaseSignIn = function(){
-    status('جارٍ فتح Google... لو متفتحش، اسمح للنوافذ المنبثقة', 'gold');
-    auth.signInWithRedirect(provider).catch(function(e){
+    status('جارٍ فتح Google...', 'gold');
+    auth.signInWithPopup(provider).catch(function(e){
       console.warn(e);
-      status('تعذر الدخول بـ Google: ' + (e && e.message ? e.message : e), 'red');
-      alert('تعذر الدخول بـ Google.\n' + (e && e.message ? e.message : '') + '\nتأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains.');
+      status('تعذر الدخول بـ Google - تأكد من Authorized domains', 'red');
+      alert('تعذر الدخول بـ Google.\nتأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains.');
     });
   };
   window.firebaseSignOut = function(){
@@ -99,29 +92,6 @@
       location.reload();
     });
   };
-
-  // After returning from Google redirect, complete sign-in
-  try{
-    auth.getRedirectResult().then(function(res){
-      if(res && res.user){ status('تم الدخول بـ Google ✅', 'green'); forceShowApp(); }
-    }).catch(function(e){ console.warn(e); status('تعذر إكمال الدخول: ' + (e && e.message ? e.message : e), 'red'); });
-  }catch(e){}
-
-  // Emergency entry: if cloud hangs, let user enter the app locally (data stays local)
-  setTimeout(function(){
-    try{
-      var screen = document.getElementById('authScreen');
-      if(screen && screen.style.display !== 'none' && !document.getElementById('mfaSkipBtn')){
-        var b = document.createElement('button');
-        b.id = 'mfaSkipBtn';
-        b.textContent = 'تخطي والدخول بدون سحابة (تجريبي)';
-        b.style.cssText = 'width:100%;padding:12px;margin-top:10px;border:1px solid #fff;border-radius:12px;background:transparent;color:#fff;font-size:14px;cursor:pointer';
-        b.onclick = function(){ forceShowApp(); status('دخلت بدون سحابة - بياناتك محلية على الجهاز ده بس', 'gold'); };
-        var btn = document.getElementById('googleSignInBtn');
-        if(btn && btn.parentNode) btn.parentNode.insertBefore(b, btn.nextSibling);
-      }
-    }catch(e){}
-  }, 5000);
 
   auth.onAuthStateChanged(function(user){
     if(user){
