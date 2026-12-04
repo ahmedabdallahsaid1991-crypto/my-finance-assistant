@@ -1,4 +1,4 @@
-// My Finance Assistant 4.2 - Firebase Final
+// My Finance Assistant 5.9 - Firebase with membership + WebRTC calls
 // Google Auth + per-user Firestore sync (one document per user)
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -44,9 +44,14 @@
         .catch(function(e){ saving = false; status('تعذر الحفظ - شغال محلي', 'red'); console.warn(e); });
     }catch(e){ saving = false; }
   }
-  // ---- Shared family space (one Firestore doc per join code) ----
+  // ---- Shared family space with membership (5.9) ----
+  // families/{joinCode} doc: { space, joinCode, ownerUid, memberUids, ... }
+  // families/{joinCode}/requests/{uid} : join requests, one per requester
   var famUnsub = null, famSyncTimer = null, famSyncing = false;
+  var watchedReqCode = null, reqUnsub = null, watchedMyCode = null, myReqUnsub = null;
   function famDoc(code){ return db.collection('families').doc(code); }
+  function reqDoc(code, uid){ return famDoc(code).collection('requests').doc(uid); }
+  window.__MFA_getFirebaseUid = function(){ return currentUid; };
   window.firebaseSyncFamilySpace = function(){
     if(!currentUid || famSyncing) return;
     try{
@@ -57,7 +62,11 @@
         famSyncing = true;
         var payload = JSON.parse(JSON.stringify(s));
         payload.cloudUpdatedAt = Date.now();
-        famDoc(s.joinCode).set({ space: payload, joinCode: s.joinCode, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true })
+        payload.ownerUid = s.ownerUid || currentUid;
+        var mu = s.memberUids || [];
+        if(mu.indexOf(currentUid) < 0) mu.push(currentUid);
+        payload.memberUids = mu;
+        famDoc(s.joinCode).set({ space: payload, joinCode: s.joinCode, ownerUid: payload.ownerUid, memberUids: mu, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true })
           .then(function(){ famSyncing = false; })
           .catch(function(e){ famSyncing = false; console.warn(e); });
       }, 1500);
@@ -75,10 +84,56 @@
       if(s){
         var payload = JSON.parse(JSON.stringify(s));
         payload.cloudUpdatedAt = Date.now();
-        return famDoc(code).set({ space: payload, joinCode: code, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() })
+        payload.ownerUid = s.ownerUid || currentUid;
+        payload.memberUids = s.memberUids && s.memberUids.length ? s.memberUids : [currentUid];
+        return famDoc(code).set({ space: payload, joinCode: code, ownerUid: payload.ownerUid, memberUids: payload.memberUids, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() })
           .then(function(){ window.firebaseWatchFamily(code); return 'created'; });
       }
       return 'empty';
+    }).catch(function(e){ console.warn(e); return 'not-member'; });
+  };
+  // Join = write ONE request doc under the family. No read of the family doc needed.
+  window.firebaseSendJoinRequest = function(code, profile){
+    if(!currentUid || !code) return Promise.resolve('no-user');
+    return reqDoc(code, currentUid).set({ uid: currentUid, name: profile.name||'عضو', email: profile.email||'', photo: profile.photo||'', time: new Date().toLocaleString('ar-EG'), status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() })
+      .then(function(){ status('تم إرسال طلبك ✅ استنى موافقة رب الأسرة', 'green'); window.firebaseWatchMyRequest(code); return 'sent'; })
+      .catch(function(e){ console.warn(e); status('تعذر إرسال الطلب - تأكد من الكود وقواعد Firestore', 'red'); return 'error'; });
+  };
+  // Owner watches pending requests live
+  window.firebaseWatchJoinRequests = function(code){
+    if(!currentUid || !code || watchedReqCode === code) return;
+    watchedReqCode = code;
+    if(reqUnsub) reqUnsub();
+    reqUnsub = famDoc(code).collection('requests').onSnapshot(function(qs){
+      var reqs = [];
+      qs.forEach(function(d){ var r = d.data(); if(r && r.status === 'pending') reqs.push(r); });
+      if(window.__MFA_setJoinRequests) window.__MFA_setJoinRequests(code, reqs);
+    }, function(e){ console.warn(e); });
+  };
+  // Requester watches their own request for accept/reject
+  window.firebaseWatchMyRequest = function(code){
+    if(!currentUid || !code || watchedMyCode === code) return;
+    watchedMyCode = code;
+    if(myReqUnsub) myReqUnsub();
+    myReqUnsub = reqDoc(code, currentUid).onSnapshot(function(snap){
+      if(!snap.exists) return;
+      var r = snap.data(); if(!r) return;
+      if(r.status === 'accepted' && window.__MFA_onJoinAccepted) window.__MFA_onJoinAccepted(code);
+      if(r.status === 'rejected' && window.__MFA_onJoinRejected) window.__MFA_onJoinRejected(code);
+    }, function(e){ console.warn(e); });
+  };
+  // Owner answers: accept adds uid to memberUids, then marks the request
+  window.firebaseAnswerJoinRequest = function(code, reqUid, accept){
+    if(!currentUid || !code || !reqUid) return Promise.resolve('no-user');
+    if(!accept) return reqDoc(code, reqUid).update({ status: 'rejected' }).catch(function(e){ console.warn(e); });
+    return db.runTransaction(function(tx){
+      return tx.get(famDoc(code)).then(function(snap){
+        if(!snap.exists) throw new Error('no-family');
+        var mu = snap.data().memberUids || [];
+        if(mu.indexOf(reqUid) < 0) mu.push(reqUid);
+        tx.update(famDoc(code), { memberUids: mu, updatedMs: Date.now() });
+        tx.update(reqDoc(code, reqUid), { status: 'accepted' });
+      });
     }).catch(function(e){ console.warn(e); return 'error'; });
   };
   window.firebaseWatchFamily = function(code){
@@ -99,7 +154,110 @@
         if(window.__MFA_applyFamilySpace) window.__MFA_applyFamilySpace(snap.data().space, code);
         window.firebaseWatchFamily(code);
       }
-    }).catch(function(e){ console.warn(e); });
+    }).catch(function(e){ console.warn(e); return 'not-member'; });
+  };
+  // ---- Real voice call (WebRTC) - signaling via Firestore ----
+  var __pc = null, __callId = null, __callUnsub = null, __candUnsub = null, __localStream = null;
+  function callDoc(code, id){ return famDoc(code).collection('calls').doc(id); }
+  function closePC(){
+    try{ if(__pc) __pc.close(); }catch(e){} __pc = null;
+    try{ if(__localStream) __localStream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){} __localStream = null;
+    if(__callUnsub) __callUnsub(); __callUnsub = null;
+    if(__candUnsub) __candUnsub(); __candUnsub = null;
+  }
+  function makePC(code, callId){
+    var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    pc.onicecandidate = function(e){ if(e.candidate){ callDoc(code, callId).collection('candidates').add({ from: currentUid, candidate: e.candidate.toJSON() }).catch(function(){}); } };
+    pc.ontrack = function(e){ var a = document.getElementById('remoteAudio'); if(a){ a.srcObject = e.streams[0]; a.play().catch(function(){}); } };
+    return pc;
+  }
+  function listenCandidates(code, callId){
+    if(__candUnsub) __candUnsub();
+    __candUnsub = callDoc(code, callId).collection('candidates').onSnapshot(function(qs){
+      qs.docChanges().forEach(function(ch){
+        if(ch.type !== 'added') return;
+        var d = ch.doc.data(); if(!d || d.from === currentUid || !__pc) return;
+        try{ __pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){}
+      });
+    });
+  }
+  window.firebaseStartCall = function(code, to){
+    if(!currentUid || !code) return;
+    var callId = 'call_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+    __callId = callId;
+    window.__MFA_currentFamilyCode = code;
+    if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(true);
+    if(window.__MFA_callStatus) window.__MFA_callStatus('بيطلب الإذن للميكروفون...');
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      __localStream = stream;
+      __pc = makePC(code, callId);
+      stream.getTracks().forEach(function(tr){ __pc.addTrack(tr, stream); });
+      return __pc.createOffer().then(function(offer){
+        return __pc.setLocalDescription(offer).then(function(){
+          return callDoc(code, callId).set({ from: currentUid, fromName: (window.__MFA_getProfileName && window.__MFA_getProfileName()) || 'عضو', to: to || 'family', status: 'ringing', offer: { type: offer.type, sdp: offer.sdp }, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        });
+      });
+    }).then(function(){
+      if(window.__MFA_callStatus) window.__MFA_callStatus('بيرن... مستني الطرف التاني يرد');
+      listenCandidates(code, callId);
+      __callUnsub = callDoc(code, callId).onSnapshot(function(snap){
+        if(!snap.exists) return;
+        var d = snap.data();
+        if(d.answer && __pc && !__pc.currentRemoteDescription){
+          __pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(function(){ if(window.__MFA_callStatus) window.__MFA_callStatus('متصل 🎙'); }).catch(function(){});
+        }
+        if(d.status === 'rejected'){ if(window.__MFA_callStatus) window.__MFA_callStatus('الطرف التاني رفض المكالمة'); setTimeout(function(){ window.firebaseEndCall(); }, 1500); }
+        if(d.status === 'ended'){ window.firebaseEndCall(); }
+      });
+      setTimeout(function(){ if(__callId === callId && __pc && !__pc.currentRemoteDescription){ if(window.__MFA_callStatus) window.__MFA_callStatus('محدش رد - المكالمة اتقفلت'); setTimeout(function(){ window.firebaseEndCall(); }, 1500); } }, 45000);
+    }).catch(function(e){ console.warn(e); if(window.__MFA_callStatus) window.__MFA_callStatus('اسمح للميكروفون عشان المكالمة تشتغل'); });
+  };
+  window.firebaseAnswerCall = function(callId, accept){
+    var code = window.__MFA_lastIncomingCode; if(!code || !callId) return;
+    if(!accept){ callDoc(code, callId).update({ status: 'rejected' }).catch(function(){}); return; }
+    __callId = callId;
+    window.__MFA_currentFamilyCode = code;
+    if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(true);
+    if(window.__MFA_callStatus) window.__MFA_callStatus('بيطلب الإذن للميكروفون...');
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      __localStream = stream;
+      return callDoc(code, callId).get().then(function(snap){
+        var d = snap.data();
+        __pc = makePC(code, callId);
+        stream.getTracks().forEach(function(tr){ __pc.addTrack(tr, stream); });
+        return __pc.setRemoteDescription(new RTCSessionDescription(d.offer)).then(function(){
+          return __pc.createAnswer().then(function(answer){
+            return __pc.setLocalDescription(answer).then(function(){
+              return callDoc(code, callId).update({ answer: { type: answer.type, sdp: answer.sdp }, status: 'active' });
+            });
+          });
+        });
+      });
+    }).then(function(){
+      if(window.__MFA_callStatus) window.__MFA_callStatus('متصل 🎙');
+      listenCandidates(code, callId);
+      __callUnsub = callDoc(code, callId).onSnapshot(function(snap){ if(snap.exists && snap.data().status === 'ended') window.firebaseEndCall(); });
+    }).catch(function(e){ console.warn(e); if(window.__MFA_callStatus) window.__MFA_callStatus('اسمح للميكروفون عشان المكالمة تشتغل'); });
+  };
+  window.firebaseEndCall = function(){
+    var code = window.__MFA_currentFamilyCode;
+    var id = __callId; __callId = null;
+    closePC();
+    if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(false);
+    if(code && id) callDoc(code, id).update({ status: 'ended' }).catch(function(){});
+  };
+  window.firebaseWatchCalls = function(code){
+    if(!currentUid || !code) return;
+    window.__MFA_currentFamilyCode = code;
+    famDoc(code).collection('calls').where('status', '==', 'ringing').onSnapshot(function(qs){
+      qs.forEach(function(doc){
+        var d = doc.data(); if(!d || d.from === currentUid) return;
+        var myEmail = (window.__MFA_getProfileEmail && window.__MFA_getProfileEmail()) || '';
+        if(d.to !== 'family' && d.to !== myEmail) return;
+        window.__MFA_lastIncomingCode = code;
+        if(window.__MFA_showIncomingCall) window.__MFA_showIncomingCall({ id: doc.id, from: d.from, fromName: d.fromName });
+      });
+    });
   };
   function markDirty(){ dirty = true; }
   // Auto-save: after any click/input + every 15s if changed
@@ -118,6 +276,14 @@
           if(window.__MFA_setDB) window.__MFA_setDB(snap.data().data);
           try{ var fs = window.__MFA_getCurrentSpace && window.__MFA_getCurrentSpace(); if(fs && fs.type==='family' && fs.joinCode) window.firebaseLoadFamily(fs.joinCode); }catch(e){}
           status('تم تحميل بياناتك من السحابة ✅', 'green');
+          try{ var _db = window.__MFA_getDB ? window.__MFA_getDB() : null;
+            (_db && _db.spaces || []).forEach(function(sp){
+              if(sp.type !== 'family' || !sp.joinCode) return;
+              if(sp.status === 'pending') window.firebaseWatchMyRequest(sp.joinCode);
+              else if(sp.ownerUid === uid) window.firebaseWatchJoinRequests(sp.joinCode);
+              if(sp.type === 'family' && sp.status !== 'pending') window.firebaseWatchCalls(sp.joinCode);
+            });
+          }catch(e){}
         }catch(e){ status('بيانات السحابة غير صالحة - شغال محلي', 'red'); }
       } else {
         // First time: migrate local data to cloud after confirmation
@@ -135,34 +301,6 @@
     });
   }
 
-  window.firebaseSignUpEmail = function(name, email, pass){
-    status('جارٍ إنشاء حسابك...', 'gold');
-    auth.createUserWithEmailAndPassword(email, pass).then(function(cred){
-      return cred.user.updateProfile({displayName: name}).then(function(){ return cred.user; });
-    }).then(function(user){
-      try{ if(window.__MFA_setProfile) window.__MFA_setProfile(user); }catch(e){}
-      status('تم إنشاء حسابك ✅ أهلاً ' + name, 'green');
-      forceShowApp();
-      loadCloud(user.uid);
-    }).catch(function(e){
-      console.warn(e);
-      var msg = e && e.code === 'auth/email-already-in-use' ? 'الإيميل ده متسجل قبل كده - دوس دخول بدل إنشاء حساب' : (e && e.message ? e.message : e);
-      status(msg, 'red'); alert(msg);
-    });
-  };
-  window.firebaseSignInEmail = function(email, pass){
-    status('جارٍ الدخول...', 'gold');
-    auth.signInWithEmailAndPassword(email, pass).then(function(cred){
-      try{ if(window.__MFA_setProfile) window.__MFA_setProfile(cred.user); }catch(e){}
-      status('تم الدخول ✅', 'green');
-      forceShowApp();
-      loadCloud(cred.user.uid);
-    }).catch(function(e){
-      console.warn(e);
-      var msg = (e && (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential')) ? 'الإيميل أو كلمة السر غلط - اتأكد منهم أو اعمل حساب جديد' : (e && e.message ? e.message : e);
-      status(msg, 'red'); alert(msg);
-    });
-  };
   window.firebaseSignIn = function(){
     status('جارٍ فتح Google...', 'gold');
     auth.signInWithPopup(provider).catch(function(e){
