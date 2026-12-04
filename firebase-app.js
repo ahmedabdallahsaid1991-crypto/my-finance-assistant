@@ -328,4 +328,11 @@
       status('سجّل بـ Google للمزامنة السحابية', 'gold');
     }
   });
+
+  // ---- Photo upload to Firebase Storage ----
+  window.__MFA_uploadPhotoBlob = function(blob){
+    if(!currentUid || !firebase.storage) return Promise.resolve(null);
+    var ref = firebase.storage().ref('photos/' + currentUid + '/' + Date.now() + '.jpg');
+    return ref.put(blob).then(function(){ return ref.getDownloadURL(); }).catch(function(e){ console.warn(e); return null; });
+  };
 })();
