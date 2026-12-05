@@ -309,10 +309,13 @@
 
   window.firebaseSignIn = function(){
     status('جارٍ فتح Google...', 'gold');
+    var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    var doRedirect = function(){ auth.signInWithRedirect(provider); };
+    if(isTouch){ doRedirect(); return; }
     auth.signInWithPopup(provider).catch(function(e){
       console.warn(e);
-      status('تعذر الدخول بـ Google - تأكد من Authorized domains', 'red');
-      alert('تعذر الدخول بـ Google.\nتأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains.');
+      if(e && (e.code==='auth/popup-blocked' || e.code==='auth/popup-closed-by-user' || e.code==='auth/cancelled-popup-request')){ doRedirect(); return; }
+      status('تعذر الدخول بـ Google (' + (e&&e.code||'') + ') - تأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains', 'red');
     });
   };
   window.firebaseSignOut = function(){
@@ -344,6 +347,8 @@
         console.warn(e); return 'error';
       });
   };
+
+  auth.getRedirectResult().then(function(res){ if(res && res.user){ status('تم الدخول بـ Google ✅', 'green'); } }).catch(function(e){ console.warn(e); status('تعذر إكمال الدخول بـ Google (' + (e&&e.code||'') + ') - تأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains', 'red'); });
 
   auth.onAuthStateChanged(function(user){
     if(user){

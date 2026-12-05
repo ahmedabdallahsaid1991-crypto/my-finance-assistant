@@ -1,5 +1,5 @@
-/* My Finance Assistant 6.0 - Service Worker: offline cache + background-ready */
-var CACHE='mfa-v6';
+/* My Finance Assistant 6.1 - Service Worker: offline cache + background-ready */
+var CACHE='mfa-v6.1';
 var CORE=['./','./index.html','./firebase-app.js','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(CORE); }).then(function(){ return self.skipWaiting(); }));
