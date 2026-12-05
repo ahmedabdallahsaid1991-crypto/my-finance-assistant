@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار الدخول - My Finance Assistant</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b1220;color:#fff;padding:18px;max-width:640px;margin:auto}
+h1{font-size:20px}.card{background:#16203a;border-radius:14px;padding:16px;margin:12px 0}
+#big{font-size:22px;font-weight:800;line-height:1.6;word-break:break-word}
+.ok{color:#3ddc84}.err{color:#ff6b6b}.warn{color:#ffd166}
+button{width:100%;padding:14px;border:0;border-radius:12px;font-size:17px;font-weight:700;margin:6px 0;cursor:pointer}
+#loginBtn{background:#fff;color:#111}#outBtn{background:#333;color:#fff}
+#log{font-size:13px;line-height:1.9;background:#00000055;border-radius:10px;padding:10px;white-space:pre-wrap;word-break:break-word}
+small{opacity:.7}
+</style></head><body>
+<h1>🔐 اختبار الدخول (صفحة تشخيص فقط)</h1>
+<div class="card"><div id="big" class="warn">بستنى نتيجة الدخول...</div></div>
+<button id="loginBtn">المتابعة باستخدام Google</button>
+<button id="outBtn">تسجيل خروج ومسح الجلسة</button>
+<div class="card"><b>التشخيص:</b><div id="log"></div></div>
+<div class="card"><small>بعد ما تدخل هنا بنجاح، ارجع للتطبيق العادي. لو الصفحة دي دخلت والتطبيق لأ، يبقى المشكلة في ملفات التطبيق. لو الصفحة دي برضه رجعت، صوّر الكود الأحمر اللي فوق.</small></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+var logEl=document.getElementById('log'), bigEl=document.getElementById('big');
+function log(m){ logEl.textContent += m + "\n"; console.log('[AUTH-TEST]', m); }
+function big(m, cls){ bigEl.textContent = m; bigEl.className = cls||'warn'; }
+log('الرابط: ' + location.href);
+log('الدومين: ' + location.hostname);
+log('وضع PWA/تطبيق: ' + (window.matchMedia('(display-mode: standalone)').matches ? 'نعم - تطبيق مثبّت' : 'لا - متصفح عادي'));
+log('الكوكيز مفعلة: ' + navigator.cookieEnabled);
+try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); log('التخزين المحلي: شغال'); }catch(e){ log('التخزين المحلي: معطّل - ' + e.message); }
+var CONFIG = { apiKey: "AIzaSyDcg94xo5l-u27lgRT_FYHp9k8ae4HplSk", authDomain: "my-finance-assistant-ee45d.firebaseapp.com", projectId: "my-finance-assistant-ee45d", storageBucket: "my-finance-assistant-ee45d.firebasestorage.app", messagingSenderId: "314382058607", appId: "1:314382058607:web:a8640fec17e004b074b99a" };
+var app = firebase.initializeApp(CONFIG);
+var auth = firebase.auth();
+var provider = new firebase.auth.GoogleAuthProvider();
+document.getElementById('loginBtn').onclick = function(){ log('دوس على الدخول - هروح لصفحة Google...'); auth.signInWithRedirect(provider); };
+document.getElementById('outBtn').onclick = function(){ auth.signOut().then(function(){ big('تم تسجيل الخروج - دوس دخول تاني للتجربة', 'warn'); log('تم تسجيل الخروج'); }); };
+auth.getRedirectResult().then(function(res){
+  if(res && res.user){ log('getRedirectResult: رجع مستخدم - ' + res.user.email); }
+  else { log('getRedirectResult: مفيش مستخدم راجع من Redirect (أول فتح أو رجوع من غير دخول)'); }
+}).catch(function(e){
+  big('خطأ في الدخول: ' + (e.code || e.message), 'err');
+  log('getRedirectResult ERROR: ' + e.code + ' - ' + e.message);
+  if(e.code === 'auth/unauthorized-domain') log('التفسير: الدومين ده مش مضاف في مشروع my-finance-assistant-ee45d نفسه. افتح Firebase Console وتأكد إنك في مشروع ee45d مش مشروع تاني.');
+  if(e.code === 'auth/web-storage-unsupported') log('التفسير: المتصفح مانع الكوكيز/التخزين - افتح Chrome العادي وفعّل الكوكيز.');
+});
+auth.onAuthStateChanged(function(user){
+  if(user){ big('تم الدخول بنجاح ✅\n' + user.email, 'ok'); log('onAuthStateChanged: داخل - ' + user.email + ' | uid: ' + user.uid); }
+  else { log('onAuthStateChanged: مفيش مستخدم داخل'); }
+});
+</script></body></html>
