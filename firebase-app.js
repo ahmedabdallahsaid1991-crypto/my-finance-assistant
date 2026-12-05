@@ -166,7 +166,13 @@
     if(__candUnsub) __candUnsub(); __candUnsub = null;
   }
   function makePC(code, callId){
-    var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    var pc = new RTCPeerConnection({ iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:openrelay.metered.ca:80' },
+        { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+      ] });
     pc.onicecandidate = function(e){ if(e.candidate){ callDoc(code, callId).collection('candidates').add({ from: currentUid, candidate: e.candidate.toJSON() }).catch(function(){}); } };
     pc.ontrack = function(e){ var a = document.getElementById('remoteAudio'); if(a){ a.srcObject = e.streams[0]; a.play().catch(function(){}); } };
     return pc;
@@ -356,5 +362,21 @@
     if(!currentUid || !firebase.storage) return Promise.resolve(null);
     var ref = firebase.storage().ref('photos/' + currentUid + '/' + Date.now() + '.jpg');
     return ref.put(blob).then(function(){ return ref.getDownloadURL(); }).catch(function(e){ console.warn(e); return null; });
+  };
+
+  // ---- Push notifications (FCM) ----
+  // يشتغل لما المستخدم يفعّل الإشعارات من الإعدادات ويلصق مفتاح VAPID من Firebase Console > Cloud Messaging.
+  window.firebaseRequestPush = function(){
+    try{
+      if(!firebase.messaging || !('Notification' in window)) return;
+      if(Notification.permission !== 'granted'){ Notification.requestPermission().then(function(p){ if(p==='granted') window.firebaseRequestPush(); }); return; }
+      var vapid=''; try{ vapid=localStorage.getItem('mfa_fcm_vapid')||''; }catch(e){}
+      if(!vapid) return; // من غير VAPID: إشعارات المتصفح المحلية شغالة من التطبيق نفسه
+      var messaging = firebase.messaging();
+      messaging.getToken({vapidKey: vapid}).then(function(token){
+        if(token && currentUid){ firebase.firestore().collection('users').doc(currentUid).set({pushTokens: firebase.firestore.FieldValue.arrayUnion(token)}, {merge:true}).catch(function(){}); }
+      }).catch(function(e){ console.warn(e); });
+      messaging.onMessage(function(payload){ try{ var t=(payload.notification&&payload.notification.title)||'My Finance Assistant'; var b=(payload.notification&&payload.notification.body)||''; new Notification(t, {body:b}); }catch(e){} });
+    }catch(e){ console.warn(e); }
   };
 })();
