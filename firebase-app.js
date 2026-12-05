@@ -20,12 +20,12 @@
         el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
         document.body.appendChild(el);
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v6.2 شغال ✅</b><br>' + msg;
+      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v6.3 شغال ✅</b><br>' + msg;
       el.style.display = 'block';
     }catch(e){}
   }
   function hideLoginDebug(){ try{ var el = document.getElementById('mfa-login-debug'); if(el) el.style.display = 'none'; }catch(e){} }
-  loginDebug('الرابط: ' + location.pathname + '<br>الحالة: بيستنى نتيجة الدخول...');
+  loginDebug('الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120) + '<br>الحالة: بيستنى نتيجة الدخول...');
   function status(msg, kind){
     try{ if(window.__MFA_setCloudStatus) window.__MFA_setCloudStatus(msg, kind||'gold'); }catch(e){}
     console.log('[MFA cloud]', msg);
@@ -325,14 +325,22 @@
 
   window.firebaseSignIn = function(){
     status('جارٍ فتح Google...', 'gold');
-    var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    var doRedirect = function(){ auth.signInWithRedirect(provider); };
-    if(isTouch){ doRedirect(); return; }
-    auth.signInWithPopup(provider).catch(function(e){
-      console.warn(e);
-      if(e && (e.code==='auth/popup-blocked' || e.code==='auth/popup-closed-by-user' || e.code==='auth/cancelled-popup-request')){ doRedirect(); return; }
-      status('تعذر الدخول بـ Google (' + (e&&e.code||'') + ') - تأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains', 'red');
-    });
+    var doPopup = function(){
+      auth.signInWithPopup(provider).catch(function(e){
+        console.warn(e);
+        if(e && (e.code==='auth/popup-blocked' || e.code==='auth/popup-closed-by-user' || e.code==='auth/cancelled-popup-request' || e.code==='auth/popup-closed-by-user')){
+          loginDebug('الـ Popup اتقفل - هجرّب Redirect...');
+          auth.signInWithRedirect(provider);
+          return;
+        }
+        loginDebug('خطأ في الدخول (Popup): <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||''));
+        status('تعذر الدخول بـ Google (' + (e&&e.code||'') + ')', 'red');
+      });
+    };
+    try{
+      if(auth.setPersistence) auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(doPopup).catch(doPopup);
+      else doPopup();
+    }catch(e){ doPopup(); }
   };
   window.firebaseSignOut = function(){
     auth.signOut().then(function(){
@@ -366,7 +374,7 @@
 
   auth.getRedirectResult().then(function(res){
     if(res && res.user){ loginDebug('رجع من Google: داخل ✅ - ' + (res.user.email||'')); status('تم الدخول بـ Google ✅', 'green'); }
-    else { loginDebug('رجع من Google: مفيش مستخدم راجع (النتيجة ضاعت) - الرابط: ' + location.pathname); }
+    else { loginDebug('رجع من Google: مفيش مستخدم راجع (النتيجة ضاعت) - الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120)); }
   }).catch(function(e){
     console.warn(e);
     loginDebug('خطأ في إكمال الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||''));
@@ -382,7 +390,13 @@
       loadCloud(user.uid);
     } else {
       currentUid = null;
-      loginDebug('مفيش مستخدم داخل - دوس زرار Google. الرابط: ' + location.pathname);
+      loginDebug('مفيش مستخدم داخل - دوس زرار Google. الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120));
+      try{
+        if(navigator.serviceWorker){
+          navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); });
+          if(window.caches) caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
+        }
+      }catch(e){}
       status('سجّل بـ Google للمزامنة السحابية', 'gold');
     }
   });
