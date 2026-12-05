@@ -1,8 +1,6 @@
-/* My Finance Assistant 6.2 - Service Worker: NEVER cache auth/app shell */
-var CACHE='mfa-v6.2';
-/* Only static assets are cached. index.html and firebase-app.js are ALWAYS network-first
-   so a login fix is never hidden behind a stale cache. */
-var CORE=['./manifest.json','./icon-192.png','./icon-512.png'];
+/* My Finance Assistant 6.0 - Service Worker: offline cache + background-ready */
+var CACHE='mfa-v6';
+var CORE=['./','./index.html','./firebase-app.js','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(CORE); }).then(function(){ return self.skipWaiting(); }));
 });
@@ -14,27 +12,17 @@ self.addEventListener('activate',function(e){
 self.addEventListener('fetch',function(e){
   var url=new URL(e.request.url);
   if(e.request.method!=='GET') return;
-  var path=url.pathname;
-  var isShell = path.endsWith('/index.html') || path.endsWith('/') || path.endsWith('firebase-app.js');
-  if(isShell){
-    /* App shell + auth code: network first, cache only as offline fallback */
-    e.respondWith(fetch(e.request).then(function(res){
-      if(res && res.status===200 && url.origin===self.location.origin){
-        var copy=res.clone();
-        caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
-      }
-      return res;
-    }).catch(function(){ return caches.match(e.request); }));
-    return;
-  }
+  // بيانات حية: شبكة أولاً، كاش كبديل
   if(url.hostname.indexOf('firestore')>=0||url.hostname.indexOf('googleapis')>=0||url.hostname.indexOf('firebase')>=0||url.hostname.indexOf('getdaleelak')>=0){
     e.respondWith(fetch(e.request).catch(function(){ return caches.match(e.request); }));
     return;
   }
+  // التنقل: لو أوفلاين رجّع index.html من الكاش
   if(e.request.mode==='navigate'){
     e.respondWith(fetch(e.request).catch(function(){ return caches.match('./index.html'); }));
     return;
   }
+  // ملفات التطبيق: كاش أولاً + تحديث في الخلفية
   e.respondWith(caches.match(e.request).then(function(hit){
     var net=fetch(e.request).then(function(res){
       if(res&&res.status===200&&url.origin===self.location.origin){

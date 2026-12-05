@@ -10,6 +10,22 @@
     messagingSenderId: "314382058607",
     appId: "1:314382058607:web:a8640fec17e004b074b99a"
   };
+  // ---- Visible login diagnostics (v6.2): proves which fb.js is actually served ----
+  function loginDebug(msg){
+    try{
+      var el = document.getElementById('mfa-login-debug');
+      if(!el){
+        el = document.createElement('div');
+        el.id = 'mfa-login-debug';
+        el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
+        document.body.appendChild(el);
+      }
+      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v6.2 شغال ✅</b><br>' + msg;
+      el.style.display = 'block';
+    }catch(e){}
+  }
+  function hideLoginDebug(){ try{ var el = document.getElementById('mfa-login-debug'); if(el) el.style.display = 'none'; }catch(e){} }
+  loginDebug('الرابط: ' + location.pathname + '<br>الحالة: بيستنى نتيجة الدخول...');
   function status(msg, kind){
     try{ if(window.__MFA_setCloudStatus) window.__MFA_setCloudStatus(msg, kind||'gold'); }catch(e){}
     console.log('[MFA cloud]', msg);
@@ -348,16 +364,25 @@
       });
   };
 
-  auth.getRedirectResult().then(function(res){ if(res && res.user){ status('تم الدخول بـ Google ✅', 'green'); } }).catch(function(e){ console.warn(e); status('تعذر إكمال الدخول بـ Google (' + (e&&e.code||'') + ') - تأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains', 'red'); });
+  auth.getRedirectResult().then(function(res){
+    if(res && res.user){ loginDebug('رجع من Google: داخل ✅ - ' + (res.user.email||'')); status('تم الدخول بـ Google ✅', 'green'); }
+    else { loginDebug('رجع من Google: مفيش مستخدم راجع (النتيجة ضاعت) - الرابط: ' + location.pathname); }
+  }).catch(function(e){
+    console.warn(e);
+    loginDebug('خطأ في إكمال الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||''));
+    status('تعذر إكمال الدخول بـ Google (' + (e&&e.code||'') + ') - تأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains', 'red');
+  });
 
   auth.onAuthStateChanged(function(user){
     if(user){
+      hideLoginDebug();
       currentUid = user.uid;
       try{ if(window.__MFA_setProfile) window.__MFA_setProfile(user); }catch(e){}
       try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){}
       loadCloud(user.uid);
     } else {
       currentUid = null;
+      loginDebug('مفيش مستخدم داخل - دوس زرار Google. الرابط: ' + location.pathname);
       status('سجّل بـ Google للمزامنة السحابية', 'gold');
     }
   });
