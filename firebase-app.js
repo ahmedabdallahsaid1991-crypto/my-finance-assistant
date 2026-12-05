@@ -317,6 +317,28 @@
     });
   };
 
+  // Delete account: remove user's cloud doc + their join requests, then delete the Auth user.
+  // Family space docs are kept so other members are not kicked out.
+  window.__MFA_deleteAccount = function(){
+    var user = auth.currentUser;
+    if(!user) return Promise.resolve('no-user');
+    var uid = user.uid;
+    var jobs = [docRef(uid).delete()];
+    try{
+      var dd = window.__MFA_getDB ? window.__MFA_getDB() : null;
+      (dd && dd.spaces || []).forEach(function(sp){
+        if(sp.type !== 'family' || !sp.joinCode) return;
+        jobs.push(famDoc(sp.joinCode).collection('requests').doc(uid).delete().catch(function(){}));
+      });
+    }catch(e){}
+    return Promise.all(jobs).then(function(){ return user.delete(); })
+      .then(function(){ currentUid = null; return 'deleted'; })
+      .catch(function(e){
+        if(e && e.code === 'auth/requires-recent-login') return 'reauth';
+        console.warn(e); return 'error';
+      });
+  };
+
   auth.onAuthStateChanged(function(user){
     if(user){
       currentUid = user.uid;
