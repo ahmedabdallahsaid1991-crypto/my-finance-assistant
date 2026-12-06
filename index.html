@@ -4,7 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f8fafc">
 <link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Finance">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icon-192.png"><title>My Finance Assistant 6.3</title>
 <style>
 :root{--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--line:#263750;--text:#edf4ff;--muted:#91a4bd;--blue:#4d8dff;--cyan:#42d3c5;--green:#48d6a0;--red:#ff7185;--gold:#f5c76a;--shadow:0 14px 40px #0003}
@@ -336,7 +339,7 @@ $('sideNav').onclick=e=>{let b=e.target.closest('[data-page]');if(b){document.bo
 
 // --- PWA INSTALL (real) ---
 (function(){
-  if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(function(){}); }
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').then(function(r){ try{ r.update(); }catch(e){} }).catch(function(){}); }
   var deferred = null;
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; var b = document.getElementById('installBtn'); if(b) b.style.display = ''; });
   window.addEventListener('appinstalled', function(){ var b = document.getElementById('installBtn'); if(b) b.style.display = 'none'; });
@@ -599,7 +602,7 @@ window.__MFA_signOut=()=>{if(window.firebaseSignOut)window.firebaseSignOut();els
 
 render();
 </script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="./firebase-app.js?v=6.3"></script></script><!-- Floating Chat 4.7 -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script><script src="./firebase-app.js?v=6.4"></script><!-- Floating Chat 4.7 -->
 <button id="floatChatBtn" onclick="toggleFloatChat()" style="position:fixed;right:12px;bottom:16px;z-index:9998;width:58px;height:58px;border:0;border-radius:50%;background:#1e6fff;color:#fff;font-size:26px;cursor:pointer;box-shadow:0 8px 22px #1e6fff88">💬</button>
 <div id="floatChatPanel" style="display:none;position:fixed;right:12px;bottom:86px;z-index:9999;width:min(360px,calc(100vw - 24px));max-height:460px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 16px 40px #0006;overflow:hidden">
   <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)"><span style="font-size:20px">💬</span><b style="flex:1">شات العائلة</b><button class="btn" onclick="go('family');toggleFloatChat(true)" style="min-height:34px;padding:4px 10px">افتح صفحة الشات ←</button><button class="btn" onclick="toggleFloatChat(true)" style="min-height:34px;padding:4px 10px">✕</button></div>

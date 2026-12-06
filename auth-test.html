@@ -14,7 +14,8 @@ small{opacity:.7}
 </style></head><body>
 <h1>🔐 اختبار الدخول (صفحة تشخيص فقط)</h1>
 <div class="card"><div id="big" class="warn">بستنى نتيجة الدخول...</div></div>
-<button id="loginBtn">المتابعة باستخدام Google</button>
+<button id="popBtn" style="background:#4285f4;color:#fff">دخول بنافذة Popup (الأسلوب الأساسي)</button>
+<button id="loginBtn">دخول بـ Redirect (للمقارنة)</button>
 <button id="outBtn">تسجيل خروج ومسح الجلسة</button>
 <div class="card"><b>التشخيص:</b><div id="log"></div></div>
 <div class="card"><small>بعد ما تدخل هنا بنجاح، ارجع للتطبيق العادي. لو الصفحة دي دخلت والتطبيق لأ، يبقى المشكلة في ملفات التطبيق. لو الصفحة دي برضه رجعت، صوّر الكود الأحمر اللي فوق.</small></div>
@@ -33,6 +34,7 @@ var CONFIG = { apiKey: "AIzaSyDcg94xo5l-u27lgRT_FYHp9k8ae4HplSk", authDomain: "m
 var app = firebase.initializeApp(CONFIG);
 var auth = firebase.auth();
 var provider = new firebase.auth.GoogleAuthProvider();
+document.getElementById('popBtn').onclick = function(){ log('Popup...'); auth.signInWithPopup(provider).then(function(r){ log('Popup نجح - ' + r.user.email); }).catch(function(e){ big('خطأ Popup: ' + (e.code||e.message), 'err'); log('Popup ERROR: ' + e.code + ' - ' + e.message); }); };
 document.getElementById('loginBtn').onclick = function(){ log('دوس على الدخول - هروح لصفحة Google...'); auth.signInWithRedirect(provider); };
 document.getElementById('outBtn').onclick = function(){ auth.signOut().then(function(){ big('تم تسجيل الخروج - دوس دخول تاني للتجربة', 'warn'); log('تم تسجيل الخروج'); }); };
 auth.getRedirectResult().then(function(res){

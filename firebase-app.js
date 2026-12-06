@@ -1,4 +1,4 @@
-// My Finance Assistant 5.9 - Firebase with membership + WebRTC calls
+// My Finance Assistant 6.4 - Firebase with membership + WebRTC calls
 // Google Auth + per-user Firestore sync (one document per user)
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -10,8 +10,10 @@
     messagingSenderId: "314382058607",
     appId: "1:314382058607:web:a8640fec17e004b074b99a"
   };
-  // ---- Visible login diagnostics (v6.2): proves which fb.js is actually served ----
-  function loginDebug(msg){
+  // ---- Login diagnostics (v6.4): quiet by default; real errors show a dismissible box ----
+  var DEBUG_ON = false;
+  try{ DEBUG_ON = /[?&]debug=1/.test(location.search) || localStorage.getItem('mfa_debug') === '1'; }catch(e){}
+  function showBox(msg){
     try{
       var el = document.getElementById('mfa-login-debug');
       if(!el){
@@ -20,12 +22,27 @@
         el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
         document.body.appendChild(el);
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v6.3 شغال ✅</b><br>' + msg;
+      el.innerHTML = '';
+      var x = document.createElement('button');
+      x.type = 'button'; x.textContent = '✕';
+      x.style.cssText = 'float:left;border:0;border-radius:8px;padding:2px 10px;font-size:15px;cursor:pointer';
+      x.onclick = function(){ el.style.display = 'none'; };
+      var d = document.createElement('div');
+      d.innerHTML = '<b>تشخيص الدخول</b><br>' + msg;
+      el.appendChild(x); el.appendChild(d);
       el.style.display = 'block';
     }catch(e){}
   }
+  function loginDebug(msg){
+    try{ console.log('[MFA login]', String(msg).replace(/<[^>]*>/g, ' ')); }catch(e){}
+    if(DEBUG_ON) showBox(msg);
+  }
+  function loginError(msg){
+    try{ console.warn('[MFA login]', String(msg).replace(/<[^>]*>/g, ' ')); }catch(e){}
+    showBox(msg);
+  }
   function hideLoginDebug(){ try{ var el = document.getElementById('mfa-login-debug'); if(el) el.style.display = 'none'; }catch(e){} }
-  loginDebug('الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120) + '<br>الحالة: بيستنى نتيجة الدخول...');
+  loginDebug('الرابط: ' + location.pathname + '<br>الحالة: بيستنى نتيجة الدخول...');
   function status(msg, kind){
     try{ if(window.__MFA_setCloudStatus) window.__MFA_setCloudStatus(msg, kind||'gold'); }catch(e){}
     console.log('[MFA cloud]', msg);
@@ -72,21 +89,29 @@
     if(!currentUid || famSyncing) return;
     try{
       var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
-      if(!s || s.type !== 'family' || !s.joinCode) return;
+      if(!s || s.type !== 'family' || !s.joinCode || s.status === 'pending') return;
       clearTimeout(famSyncTimer);
       famSyncTimer = setTimeout(function(){
         famSyncing = true;
         var payload = JSON.parse(JSON.stringify(s));
         payload.cloudUpdatedAt = Date.now();
         payload.ownerUid = s.ownerUid || currentUid;
-        var mu = s.memberUids || [];
-        if(mu.indexOf(currentUid) < 0) mu.push(currentUid);
-        payload.memberUids = mu;
-        famDoc(s.joinCode).set({ space: payload, joinCode: s.joinCode, ownerUid: payload.ownerUid, memberUids: mu, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true })
-          .then(function(){ famSyncing = false; })
-          .catch(function(e){ famSyncing = false; console.warn(e); });
+        var isOwner = payload.ownerUid === currentUid;
+        var ref = famDoc(s.joinCode);
+        var ts = firebase.firestore.FieldValue.serverTimestamp(), ms = Date.now();
+        var done = function(){ famSyncing = false; };
+        var fail = function(e){ famSyncing = false; console.warn(e); };
+        // Only the shared space is written. memberUids/ownerUid are changed ONLY by the owner's accept flow.
+        ref.update({ space: payload, updatedAt: ts, updatedMs: ms }).then(done).catch(function(e){
+          var c = (e && e.code) || '';
+          if(isOwner && (c === 'permission-denied' || c === 'not-found')){
+            // First sync of a new family: create it (rules require the creator as the only member).
+            payload.memberUids = [currentUid];
+            ref.set({ space: payload, joinCode: s.joinCode, ownerUid: currentUid, memberUids: [currentUid], updatedAt: ts, updatedMs: ms }).then(done).catch(fail);
+          } else { fail(e); }
+        });
       }, 1500);
-    }catch(e){}
+    }catch(e){ famSyncing = false; }
   };
   window.firebaseJoinFamily = function(code){
     if(!currentUid || !code) return Promise.resolve('no-user');
@@ -101,7 +126,7 @@
         var payload = JSON.parse(JSON.stringify(s));
         payload.cloudUpdatedAt = Date.now();
         payload.ownerUid = s.ownerUid || currentUid;
-        payload.memberUids = s.memberUids && s.memberUids.length ? s.memberUids : [currentUid];
+        payload.memberUids = [currentUid];
         return famDoc(code).set({ space: payload, joinCode: code, ownerUid: payload.ownerUid, memberUids: payload.memberUids, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() })
           .then(function(){ window.firebaseWatchFamily(code); return 'created'; });
       }
@@ -111,7 +136,7 @@
   // Join = write ONE request doc under the family. No read of the family doc needed.
   window.firebaseSendJoinRequest = function(code, profile){
     if(!currentUid || !code) return Promise.resolve('no-user');
-    return reqDoc(code, currentUid).set({ uid: currentUid, name: profile.name||'عضو', email: profile.email||'', photo: profile.photo||'', familyRole: profile.familyRole||'', time: new Date().toLocaleString('ar-EG'), status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() })
+    return reqDoc(code, currentUid).delete().catch(function(){}).then(function(){ return reqDoc(code, currentUid).set({ uid: currentUid, name: profile.name||'عضو', email: profile.email||'', photo: profile.photo||'', familyRole: profile.familyRole||'', time: new Date().toLocaleString('ar-EG'), status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() }); })
       .then(function(){ status('تم إرسال طلبك ✅ استنى موافقة رب الأسرة', 'green'); window.firebaseWatchMyRequest(code); return 'sent'; })
       .catch(function(e){ console.warn(e); status('تعذر إرسال الطلب - تأكد من الكود وقواعد Firestore', 'red'); return 'error'; });
   };
@@ -325,22 +350,22 @@
 
   window.firebaseSignIn = function(){
     status('جارٍ فتح Google...', 'gold');
-    var doPopup = function(){
-      auth.signInWithPopup(provider).catch(function(e){
-        console.warn(e);
-        if(e && (e.code==='auth/popup-blocked' || e.code==='auth/popup-closed-by-user' || e.code==='auth/cancelled-popup-request' || e.code==='auth/popup-closed-by-user')){
-          loginDebug('الـ Popup اتقفل - هجرّب Redirect...');
-          auth.signInWithRedirect(provider);
-          return;
-        }
-        loginDebug('خطأ في الدخول (Popup): <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||''));
-        status('تعذر الدخول بـ Google (' + (e&&e.code||'') + ')', 'red');
-      });
-    };
-    try{
-      if(auth.setPersistence) auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(doPopup).catch(doPopup);
-      else doPopup();
-    }catch(e){ doPopup(); }
+    // Popup must start synchronously from the tap, otherwise browsers block it.
+    auth.signInWithPopup(provider).catch(function(e){
+      var c = (e && e.code) || '';
+      console.warn(e);
+      if(c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request'){
+        status('اتلغى الدخول - دوس الزرار تاني', 'gold');
+        return;
+      }
+      if(c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment'){
+        loginDebug('الـ Popup اتمنع - هجرّب Redirect...');
+        auth.signInWithRedirect(provider);
+        return;
+      }
+      loginError('خطأ في الدخول: <b>' + c + '</b><br>' + ((e && e.message) || ''));
+      status('تعذر الدخول بـ Google (' + c + ')', 'red');
+    });
   };
   window.firebaseSignOut = function(){
     auth.signOut().then(function(){
@@ -377,7 +402,7 @@
     else { loginDebug('رجع من Google: مفيش مستخدم راجع (النتيجة ضاعت) - الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120)); }
   }).catch(function(e){
     console.warn(e);
-    loginDebug('خطأ في إكمال الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||''));
+    loginError('خطأ في إكمال الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||''));
     status('تعذر إكمال الدخول بـ Google (' + (e&&e.code||'') + ') - تأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains', 'red');
   });
 
@@ -391,12 +416,6 @@
     } else {
       currentUid = null;
       loginDebug('مفيش مستخدم داخل - دوس زرار Google. الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120));
-      try{
-        if(navigator.serviceWorker){
-          navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); });
-          if(window.caches) caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
-        }
-      }catch(e){}
       status('سجّل بـ Google للمزامنة السحابية', 'gold');
     }
   });
