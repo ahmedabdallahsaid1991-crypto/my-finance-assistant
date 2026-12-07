@@ -1,4 +1,4 @@
-// My Finance Assistant 6.5 - Firebase with membership + WebRTC calls
+// My Finance Assistant 6.6 - Firebase with membership + WebRTC calls
 // Google Auth + per-user Firestore sync (one document per user)
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -348,19 +348,41 @@
     });
   }
 
-  // ---- Sign-in v6.5: Google Identity Services (no firebaseapp.com redirect/handler needed) ----
+  // ---- Sign-in v6.6: full-page Google OAuth (no popup, no firebaseapp.com handler) ----
   var GOOGLE_CLIENT_ID = ''; // optional: paste your Web client ID here; otherwise the app asks once and remembers it
   try{ if(/[?&]resetgid=1/.test(location.search)) localStorage.removeItem('mfa_google_client_id'); }catch(e){}
   function getClientId(){
     try{ return GOOGLE_CLIENT_ID || localStorage.getItem('mfa_google_client_id') || ''; }catch(e){ return GOOGLE_CLIENT_ID; }
   }
-  var gisReady = false;
-  (function loadGis(){
-    var sc = document.createElement('script');
-    sc.src = 'https://accounts.google.com/gsi/client';
-    sc.async = true; sc.defer = true;
-    sc.onload = function(){ gisReady = !!(window.google && google.accounts && google.accounts.oauth2); };
-    document.head.appendChild(sc);
+  function redirectUri(){
+    return location.origin + location.pathname.replace(/index\.html$/, '');
+  }
+  window.__MFA_redirectUri = redirectUri;
+
+  // Coming back from Google: the token arrives in the URL fragment.
+  (function handleOAuthReturn(){
+    var h = location.hash || '';
+    if(h.indexOf('access_token=') < 0 && h.indexOf('error=') < 0) return;
+    var p;
+    try{ p = new URLSearchParams(h.replace(/^#/, '')); }catch(e){ return; }
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    var saved = ''; try{ saved = localStorage.getItem('mfa_oauth_state') || ''; localStorage.removeItem('mfa_oauth_state'); }catch(e){}
+    if(p.get('error')){
+      loginError('Google رجّع خطأ: <b>' + p.get('error') + '</b>');
+      status('تعذر الدخول بـ Google', 'red');
+      return;
+    }
+    if(!saved || p.get('state') !== saved){
+      loginError('فشل التحقق من الجلسة (state). جرّب تاني.');
+      return;
+    }
+    status('جارٍ تسجيل الدخول...', 'gold');
+    auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, p.get('access_token')))
+      .catch(function(e){
+        console.warn(e);
+        loginError('خطأ Firebase: <b>' + ((e && e.code) || '') + '</b><br>' + ((e && e.message) || ''));
+        status('تعذر الدخول (' + ((e && e.code) || '') + ')', 'red');
+      });
   })();
 
   function firebasePopupSignIn(){
@@ -369,11 +391,6 @@
       console.warn(e);
       if(c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request'){
         status('اتلغى الدخول - دوس الزرار تاني', 'gold');
-        return;
-      }
-      if(c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment'){
-        loginDebug('الـ Popup اتمنع - هجرّب Redirect...');
-        auth.signInWithRedirect(provider);
         return;
       }
       loginError('خطأ في الدخول: <b>' + c + '</b><br>' + ((e && e.message) || ''));
@@ -389,39 +406,19 @@
       v = (v || '').trim();
       if(/\.apps\.googleusercontent\.com$/.test(v)){ cid = v; try{ localStorage.setItem('mfa_google_client_id', v); }catch(e){} }
     }
-    if(cid && gisReady){
-      status('جارٍ فتح Google...', 'gold');
-      try{
-        var tc = google.accounts.oauth2.initTokenClient({
-          client_id: cid,
-          scope: 'openid email profile',
-          callback: function(resp){
-            if(resp && resp.access_token){
-              status('جارٍ تسجيل الدخول...', 'gold');
-              auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, resp.access_token))
-                .catch(function(e){
-                  console.warn(e);
-                  loginError('خطأ Firebase: <b>' + ((e && e.code) || '') + '</b><br>' + ((e && e.message) || ''));
-                  status('تعذر الدخول (' + ((e && e.code) || '') + ')', 'red');
-                });
-            } else {
-              loginError('Google رجّع خطأ: <b>' + ((resp && (resp.error || resp.error_description)) || 'غير معروف') + '</b>');
-              status('تعذر الدخول بـ Google', 'red');
-            }
-          },
-          error_callback: function(err){
-            var t = (err && err.type) || '';
-            if(t === 'popup_closed'){ status('اتلغى الدخول - دوس الزرار تاني', 'gold'); return; }
-            if(t === 'popup_failed_to_open'){ firebasePopupSignIn(); return; }
-            loginError('خطأ Google: <b>' + t + '</b>');
-          }
-        });
-        tc.requestAccessToken({ prompt: 'select_account' });
-        return;
-      }catch(e){ console.warn(e); }
-    }
-    status('جارٍ فتح Google...', 'gold');
-    firebasePopupSignIn();
+    if(!cid){ status('جارٍ فتح Google...', 'gold'); firebasePopupSignIn(); return; }
+    var state = String(Math.random()).slice(2) + String(Date.now());
+    try{ localStorage.setItem('mfa_oauth_state', state); }catch(e){}
+    status('جارٍ تحويلك لـ Google...', 'gold');
+    var url = 'https://accounts.google.com/o/oauth2/v2/auth'
+      + '?client_id=' + encodeURIComponent(cid)
+      + '&redirect_uri=' + encodeURIComponent(redirectUri())
+      + '&response_type=token'
+      + '&scope=' + encodeURIComponent('openid email profile')
+      + '&prompt=select_account'
+      + '&include_granted_scopes=true'
+      + '&state=' + encodeURIComponent(state);
+    location.href = url;
   };
 
   window.firebaseSignOut = function(){
