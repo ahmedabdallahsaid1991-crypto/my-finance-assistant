@@ -174,7 +174,7 @@ window.firebaseSyncFamilySpace = function(){
     if(!code) return;
     if(famUnsub) famUnsub();
     famUnsub = famDoc(code).onSnapshot(function(snap){
-      if(!snap.exists) return;
+      if(!snap.exists){ try{ if(window.__MFA_onFamilyDeleted) window.__MFA_onFamilyDeleted(code); }catch(e){} return; }
       var d = snap.data(); if(!d || !d.space) return;
       var local = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
       if(local && famCodeOf(local) === code && local.cloudUpdatedAt && d.updatedMs && d.updatedMs <= local.cloudUpdatedAt) return;
@@ -299,7 +299,7 @@ window.firebaseSyncFamilySpace = function(){
       });
     });
   };
-  function markDirty(){ dirty = true; }
+  function markDirty(){ dirty = true; } window.__MFA_cloudSave = function(){ try{ if(currentUid && !saving) saveCloud(); else dirty = true; }catch(e){} };
   // Auto-save: after any click/input + every 15s if changed
   document.addEventListener('click', markDirty, true);
   document.addEventListener('input', markDirty, true);
