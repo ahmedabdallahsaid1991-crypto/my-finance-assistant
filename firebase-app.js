@@ -326,14 +326,11 @@ window.firebaseSyncFamilySpace = function(){
           }catch(e){}
         }catch(e){ status('بيانات السحابة غير صالحة - شغال محلي', 'red'); }
       } else {
-        // First time: migrate local data to cloud after confirmation
-        var go = confirm('أهلاً بيك لأول مرة في السحابة.\nنرفع بياناتك الحالية على حسابك؟\nلو دوست إلغاء هنبدأ بمساحة نضيفة.');
-        if(go){ saveCloud(); }
-        else {
-          try{ if(window.__MFA_seedDB){ window.__MFA_seedDB(); } }catch(e){}
-          saveCloud();
-        }
-        status('تم إنشاء حسابك السحابي ✅', 'green');
+        // First time: migrate local data to cloud after confirmation.
+        // Cancel must NEVER wipe local data - it just keeps working locally.
+        var go = confirm('أهلاً بيك لأول مرة في السحابة.\nنرفع بياناتك الحالية على حسابك؟\nموافق = نرفع بياناتك للسحابة.\nإلغاء = نكمل محلي وبياناتك تفضل زي ما هي من غير مسح.');
+        if(go){ saveCloud(); status('تم إنشاء حسابك السحابي ✅', 'green'); }
+        else { status('شغال محلي - بياناتك على جهازك زي ما هي', 'gold'); }
       }
     }).catch(function(e){
       console.warn(e);
