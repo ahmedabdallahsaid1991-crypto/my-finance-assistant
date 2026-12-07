@@ -13,18 +13,15 @@
   // ---- Visible login diagnostics (v6.2): proves which fb.js is actually served ----
   function loginDebug(msg){
     try{
-      var el = document.getElementById('mfa-login-debug');
-      if(!el){
-        el = document.createElement('div');
-        el.id = 'mfa-login-debug';
-        el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
-        document.body.appendChild(el);
+      var el = document.getElementById('loginDebug') || document.getElementById('mfa-login-debug');
+      if(el){
+        el.innerHTML = msg;
+        el.style.display = 'block';
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9 شغال ✅</b><br>' + msg;
-      el.style.display = 'block';
+      console.log('[MFA auth]', msg);
     }catch(e){}
   }
-  function hideLoginDebug(){ try{ var el = document.getElementById('mfa-login-debug'); if(el) el.style.display = 'none'; }catch(e){} }
+  function hideLoginDebug(){ try{ var el = document.getElementById('loginDebug') || document.getElementById('mfa-login-debug'); if(el) el.style.display = 'none'; }catch(e){} }
   loginDebug('الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120) + '<br>الحالة: بيستنى نتيجة الدخول...');
   function status(msg, kind){
     try{ if(window.__MFA_setCloudStatus) window.__MFA_setCloudStatus(msg, kind||'gold'); }catch(e){}
@@ -179,7 +176,7 @@ window.firebaseSyncFamilySpace = function(){
       var local = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
       if(local && famCodeOf(local) === code && local.cloudUpdatedAt && d.updatedMs && d.updatedMs <= local.cloudUpdatedAt) return;
       if(window.__MFA_applyFamilySpace) window.__MFA_applyFamilySpace(d.space, code);
-    });
+    }, function(e){ console.warn('[MFA family watch]', e); });
   };
   window.firebaseLoadFamily = function(code){
     if(!code) return Promise.resolve();
@@ -286,10 +283,13 @@ window.firebaseSyncFamilySpace = function(){
     if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(false);
     if(code && id) callDoc(code, id).update({ status: 'ended' }).catch(function(){});
   };
+  var __callsWatchUnsub = null, __watchedCallsCode = null;
   window.firebaseWatchCalls = function(code){
-    if(!currentUid || !code) return;
+    if(!currentUid || !code || __watchedCallsCode === code) return;
+    __watchedCallsCode = code;
+    if(__callsWatchUnsub) __callsWatchUnsub();
     window.__MFA_currentFamilyCode = code;
-    famDoc(code).collection('calls').where('status', '==', 'ringing').onSnapshot(function(qs){
+    __callsWatchUnsub = famDoc(code).collection('calls').where('status', '==', 'ringing').onSnapshot(function(qs){
       qs.forEach(function(doc){
         var d = doc.data(); if(!d || d.from === currentUid) return;
         var myEmail = (window.__MFA_getProfileEmail && window.__MFA_getProfileEmail()) || '';
@@ -340,7 +340,6 @@ window.firebaseSyncFamilySpace = function(){
 
   window.firebaseMarkDirty = markDirty;
 window.firebaseSignIn = function(){ status('جارٍ تحويلك لـ Google...', 'gold'); loginDebug('دخول بـ Redirect - هترجع للتطبيق تلقائياً بعد اختيار حسابك، من غير نافذة منبثقة'); try{ auth.signInWithRedirect(provider); }catch(e){ loginDebug('خطأ في الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||'')); status('تعذر الدخول بـ Google', 'red'); } };
-window.firebaseSignInRedirect = window.firebaseSignIn;
 window.__MFA_guestEntry = function(){ try{ localStorage.setItem('mfa_guest','1'); }catch(e){} try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ status('دخول محلي - بياناتك على الجهاز بس، ودوس Google بعدين للمزامنة', 'gold'); }catch(e){} };
   // Redirect is ONLY used when the user taps it explicitly (popup-blocked box).
   // A flag marks the redirect so the return handler knows a redirect really happened.
@@ -386,7 +385,7 @@ window.firebaseSignOut = function(){
     var wasRedirect = false;
     try{ wasRedirect = sessionStorage.getItem('mfa_redirect_started') === '1'; sessionStorage.removeItem('mfa_redirect_started'); }catch(e){}
     if(res && res.user){ loginDebug('رجع من Google: داخل ✅ - ' + (res.user.email||'')); status('تم الدخول بـ Google ✅', 'green'); }
-    else if(wasRedirect){ loginError('النتيجة ضاعت لأن صفحة Google فتحت في تاب تاني.<br>الحل: اسمح بالنوافذ المنبثقة للموقع (علامة القفل \uD83D\uDD12 جنب الرابط) ودوس زر Google تاني من نفس التاب، ومتتنقلش لتاب تاني.'); }
+    else if(wasRedirect){ loginDebug('النتيجة ضاعت لأن صفحة Google فتحت في تاب تاني.<br>الحل: اسمح بالنوافذ المنبثقة للموقع (علامة القفل \uD83D\uDD12 جنب الرابط) ودوس زر Google تاني من نفس التاب، ومتتنقلش لتاب تاني.'); }
     // else: normal fresh load - nothing to report
   }).catch(function(e){
     console.warn(e);
