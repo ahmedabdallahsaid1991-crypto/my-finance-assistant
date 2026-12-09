@@ -1,5 +1,5 @@
-/* My Finance Assistant 7.9.5 - Service Worker: NEVER cache auth/app shell */
-var CACHE='mfa-v7.9.5';
+/* My Finance Assistant 7.9.8 - Service Worker: NEVER cache auth/app shell */
+var CACHE='mfa-v7.9.8';
 /* Only static assets are cached. index.html and firebase-app.js are ALWAYS network-first
    so a login fix is never hidden behind a stale cache. */
 var CORE=['./manifest.json','./icon-192.png','./icon-512.png'];
