@@ -326,11 +326,11 @@ window.firebaseSyncFamilySpace = function(){
           }catch(e){}
         }catch(e){ status('بيانات السحابة غير صالحة - شغال محلي', 'red'); }
       } else {
-        // First time: migrate local data to cloud after confirmation.
-        // Cancel must NEVER wipe local data - it just keeps working locally.
-        var go = confirm('أهلاً بيك لأول مرة في السحابة.\nنرفع بياناتك الحالية على حسابك؟\nموافق = نرفع بياناتك للسحابة.\nإلغاء = نكمل محلي وبياناتك تفضل زي ما هي من غير مسح.');
-        if(go){ saveCloud(); status('تم إنشاء حسابك السحابي ✅', 'green'); }
-        else { status('شغال محلي - بياناتك على جهازك زي ما هي', 'gold'); }
+        // First time: upload silently - NO confirm dialog (user asked to remove it).
+        // Safety: never upload data stamped with ANOTHER account's uid.
+        var _db0 = window.__MFA_getDB ? window.__MFA_getDB() : null;
+        if(_db0 && _db0.ownerUid && _db0.ownerUid !== uid){ status('شغال محلي - بياناتك على جهازك زي ما هي', 'gold'); }
+        else { saveCloud(); status('تم إنشاء حسابك السحابي ✅', 'green'); }
       }
     }).catch(function(e){
       console.warn(e);
@@ -353,7 +353,7 @@ window.__MFA_guestEntry = function(){ try{ localStorage.setItem('mfa_guest','1')
 window.firebaseEmailSignup = function(familyName, email, pass){ status('جارٍ إنشاء العائلة...', 'gold'); return auth.createUserWithEmailAndPassword(email, pass).then(function(res){ try{ window.__MFA_pendingFamilyName = familyName; }catch(e){} try{ var _db = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_db){ _db.familyName = familyName; if(!_db.familyMembers || !_db.familyMembers.length){ _db.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } }catch(e){} loginDebug('تم إنشاء العائلة ✅'); status('تم إنشاء العائلة ✅', 'green'); try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ hideLoginDebug(); }catch(e){} return res; }).catch(function(e){ var msg = (e.code==='auth/email-already-in-use') ? 'البريد ده مسجّل قبل كده - دوس دخول بدل التسجيل' : (e.code==='auth/weak-password') ? 'كلمة المرور ضعيفة - لازم 6 أحرف على الأقل' : (e.code==='auth/invalid-email') ? 'البريد مش صحيح' : (e.message||''); loginDebug('خطأ: <b>' + (e.code||'') + '</b><br>' + msg); status('تعذر إنشاء العائلة', 'red'); throw e; }); };
 window.firebaseForgotPassword = function(email){ return auth.sendPasswordResetEmail(email).then(function(){ loginDebug('بعتنا رابط استعادة كلمة المرور على بريدك ✅'); status('اتبعَت رابط الاستعادة ✅', 'green'); }).catch(function(e){ loginDebug('خطأ: ' + (e.code||'')); status('تعذر إرسال الرابط', 'red'); throw e; }); };
 window.firebaseSignOut = function(){
-    auth.signOut().then(function(){
+    try{ var _k='myfinanceassistant56_html_local_v1'; var _d=localStorage.getItem(_k); if(_d && currentUid) localStorage.setItem(_k+'_backup_'+currentUid, _d); localStorage.removeItem(_k); localStorage.removeItem('mfa_guest'); }catch(e){} auth.signOut().then(function(){
       currentUid = null;
       status('تم تسجيل الخروج - شغال محلي', 'gold');
       location.reload();
@@ -398,6 +398,7 @@ window.firebaseSignOut = function(){
     if(user){ try{ if(window.__MFA_pendingInvite && window.__MFA_pendingInvite.code){ var _inv = window.__MFA_pendingInvite; window.__MFA_pendingInvite = null; try{ window.firebaseSendJoinRequest(_inv.code, {name: _inv.name||'عضو', email: user.email||'', photo: user.photoURL||'', familyRole: ''}).then(function(r){ try{ if(r === 'sent' && window.firebaseWatchMyRequest) window.firebaseWatchMyRequest(_inv.code); }catch(e){} if(window.__MFA_inviteResult) window.__MFA_inviteResult(r === 'sent' ? 'sent' : 'error', r); }).catch(function(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', (e&&e.code)||''); }); }catch(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', ''); } } }catch(e){} try{ if(window.__MFA_pendingFamilyName){ var _pdb = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_pdb){ _pdb.familyName = window.__MFA_pendingFamilyName; if(!_pdb.familyMembers || !_pdb.familyMembers.length){ _pdb.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } window.__MFA_pendingFamilyName = null; } }catch(e){} try{ localStorage.removeItem('mfa_guest'); }catch(e){}
       hideLoginDebug();
       currentUid = user.uid;
+      try{ var _k='myfinanceassistant56_html_local_v1'; var _raw=localStorage.getItem(_k); if(_raw){ var _ld=null; try{ _ld=JSON.parse(_raw); }catch(e){} if(_ld && _ld.ownerUid && _ld.ownerUid!==user.uid){ localStorage.setItem(_k+'_backup_'+_ld.ownerUid, _raw); localStorage.removeItem(_k); if(window.__MFA_seedDB && window.__MFA_setDB) window.__MFA_setDB(window.__MFA_seedDB()); } } }catch(e){}
       try{ if(window.__MFA_setProfile) window.__MFA_setProfile(user); }catch(e){}
       try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='none';_a.style.visibility='hidden';} }catch(e){} try{ hideLoginDebug(); }catch(e){}
       loadCloud(user.uid);
