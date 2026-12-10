@@ -70,6 +70,38 @@
   function makeCode(){ var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o=''; for(var i=0;i<6;i++) o+=c[Math.floor(Math.random()*c.length)]; return o; }
   function famCodeOf(s){ return s && (s.joinCode || s.familyId) || null; }
   window.__MFA_getFirebaseUid = function(){ return currentUid; };
+  
+  // Direct chat by email: shared doc per pair, readable only by its two participants.
+  window.firebaseSendDirect = function(chatId, participants, msg){
+    if(!currentUid || !chatId) return Promise.resolve('no-user');
+    var ref = db.collection('direct_chats').doc(chatId);
+    return ref.set({ participants: participants||[], messages: firebase.firestore.FieldValue.arrayUnion(msg), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, {merge:true})
+      .then(function(){ return 'sent'; }).catch(function(e){ console.warn(e); return 'error'; });
+  };
+  // Discover all direct chats I'm part of + live updates.
+  window.firebaseWatchDirects = function(){
+    if(!currentUid) return;
+    try{ var em = auth.currentUser && auth.currentUser.email; if(!em) return;
+      db.collection('direct_chats').where('participants','array-contains',em).onSnapshot(function(snap){
+        snap.forEach(function(d){ var data=d.data()||{}; if(window.__MFA_mergeDirect) window.__MFA_mergeDirect(d.id, data.messages||[], data.participants||[]); });
+      });
+    }catch(e){ console.warn(e); }
+  };
+  window.__MFA_getFirebaseEmail = function(){ try{ return auth.currentUser ? (auth.currentUser.email||'') : ''; }catch(e){ return ''; } };
+  // Reset cloud data: deletes ONLY this account's own cloud doc + join requests.
+  // Auth account stays - use when an account still shows another account's data.
+  window.__MFA_resetCloudData = function(){
+    var uid = currentUid || (auth.currentUser && auth.currentUser.uid);
+    if(!uid) return Promise.resolve('no-user');
+    var jobs = [docRef(uid).delete()];
+    try{ var dd = window.__MFA_getDB ? window.__MFA_getDB() : null;
+      (dd && dd.spaces || []).forEach(function(sp){
+        if(sp.type !== 'family' || !sp.joinCode) return;
+        jobs.push(famDoc(sp.joinCode).collection('requests').doc(uid).delete().catch(function(){}));
+      });
+    }catch(e){}
+    return Promise.all(jobs).then(function(){ return 'reset'; }).catch(function(e){ console.warn(e); return 'error'; });
+  };
   window.firebaseLeaveFamily = function(code, uid){ if(!currentUid) return Promise.reject(new Error('no-user')); var ref = famDoc(code); return ref.get().then(function(snap){ if(!snap.exists) return false; var d = snap.data(); var sp = d.space||{}; sp.members = (sp.members||[]).filter(function(m){ return m.firebaseUid!==uid && m.id!==uid; }); var uids = (sp.memberUids||[]).filter(function(x){ return x!==uid; }); return ref.update({space: sp, memberUids: uids}).then(function(){ return true; }); }); };
 window.firebaseDeleteFamily = function(code){ if(!currentUid) return Promise.reject(new Error('no-user')); return famDoc(code).delete().then(function(){ return true; }); };
 window.firebaseRemoveSubSpaceRef = function(parentCode, subCode){ if(!currentUid) return Promise.reject(new Error('no-user')); var ref = famDoc(parentCode); return ref.get().then(function(snap){ if(!snap.exists) return false; var d = snap.data(); var sp = d.space||{}; sp.subSpaces = (sp.subSpaces||[]).filter(function(x){ return x.code!==subCode; }); return ref.update({space: sp}).then(function(){ return true; }); }); };
@@ -353,11 +385,11 @@ window.__MFA_guestEntry = function(){ try{ localStorage.setItem('mfa_guest','1')
 window.firebaseEmailSignup = function(familyName, email, pass){ status('جارٍ إنشاء العائلة...', 'gold'); return auth.createUserWithEmailAndPassword(email, pass).then(function(res){ try{ window.__MFA_pendingFamilyName = familyName; }catch(e){} try{ var _db = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_db){ _db.familyName = familyName; if(!_db.familyMembers || !_db.familyMembers.length){ _db.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } }catch(e){} loginDebug('تم إنشاء العائلة ✅'); status('تم إنشاء العائلة ✅', 'green'); try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ hideLoginDebug(); }catch(e){} return res; }).catch(function(e){ var msg = (e.code==='auth/email-already-in-use') ? 'البريد ده مسجّل قبل كده - دوس دخول بدل التسجيل' : (e.code==='auth/weak-password') ? 'كلمة المرور ضعيفة - لازم 6 أحرف على الأقل' : (e.code==='auth/invalid-email') ? 'البريد مش صحيح' : (e.message||''); loginDebug('خطأ: <b>' + (e.code||'') + '</b><br>' + msg); status('تعذر إنشاء العائلة', 'red'); throw e; }); };
 window.firebaseForgotPassword = function(email){ return auth.sendPasswordResetEmail(email).then(function(){ loginDebug('بعتنا رابط استعادة كلمة المرور على بريدك ✅'); status('اتبعَت رابط الاستعادة ✅', 'green'); }).catch(function(e){ loginDebug('خطأ: ' + (e.code||'')); status('تعذر إرسال الرابط', 'red'); throw e; }); };
 window.firebaseSignOut = function(){
-    try{ var _k='myfinanceassistant56_html_local_v1'; var _d=localStorage.getItem(_k); if(_d && currentUid) localStorage.setItem(_k+'_backup_'+currentUid, _d); localStorage.removeItem(_k); localStorage.removeItem('mfa_guest'); }catch(e){} auth.signOut().then(function(){
+    try{ var _k='myfinanceassistant56_html_local_v1'; var _d=localStorage.getItem(_k); if(_d && currentUid) localStorage.setItem(_k+'_backup_'+currentUid, _d); localStorage.removeItem(_k); localStorage.removeItem('mfa_guest'); }catch(e){} try{ sessionStorage.setItem('mfa_just_signed_out','1'); }catch(e){} try{ auth.signOut().then(function(){
       currentUid = null;
       status('تم تسجيل الخروج - شغال محلي', 'gold');
       location.reload();
-    });
+    }).catch(function(){ location.reload(); }); }catch(e){ location.reload(); }
   };
 
   // Delete account: remove user's cloud doc + their join requests, then delete the Auth user.
@@ -395,13 +427,14 @@ window.firebaseSignOut = function(){
   });
 
   auth.onAuthStateChanged(function(user){
-    if(user){ try{ if(window.__MFA_pendingInvite && window.__MFA_pendingInvite.code){ var _inv = window.__MFA_pendingInvite; window.__MFA_pendingInvite = null; try{ window.firebaseSendJoinRequest(_inv.code, {name: _inv.name||'عضو', email: user.email||'', photo: user.photoURL||'', familyRole: ''}).then(function(r){ try{ if(r === 'sent' && window.firebaseWatchMyRequest) window.firebaseWatchMyRequest(_inv.code); }catch(e){} if(window.__MFA_inviteResult) window.__MFA_inviteResult(r === 'sent' ? 'sent' : 'error', r); }).catch(function(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', (e&&e.code)||''); }); }catch(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', ''); } } }catch(e){} try{ if(window.__MFA_pendingFamilyName){ var _pdb = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_pdb){ _pdb.familyName = window.__MFA_pendingFamilyName; if(!_pdb.familyMembers || !_pdb.familyMembers.length){ _pdb.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } window.__MFA_pendingFamilyName = null; } }catch(e){} try{ localStorage.removeItem('mfa_guest'); }catch(e){}
+    if(user){ try{ if(sessionStorage.getItem('mfa_just_signed_out')==='1'){ sessionStorage.removeItem('mfa_just_signed_out'); try{ auth.signOut(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='flex';_a.style.visibility='visible';} }catch(e){} status('تم تسجيل الخروج ✅', 'green'); return; } }catch(e){} try{ if(window.__MFA_pendingInvite && window.__MFA_pendingInvite.code){ var _inv = window.__MFA_pendingInvite; window.__MFA_pendingInvite = null; try{ window.firebaseSendJoinRequest(_inv.code, {name: _inv.name||'عضو', email: user.email||'', photo: user.photoURL||'', familyRole: ''}).then(function(r){ try{ if(r === 'sent' && window.firebaseWatchMyRequest) window.firebaseWatchMyRequest(_inv.code); }catch(e){} if(window.__MFA_inviteResult) window.__MFA_inviteResult(r === 'sent' ? 'sent' : 'error', r); }).catch(function(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', (e&&e.code)||''); }); }catch(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', ''); } } }catch(e){} try{ if(window.__MFA_pendingFamilyName){ var _pdb = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_pdb){ _pdb.familyName = window.__MFA_pendingFamilyName; if(!_pdb.familyMembers || !_pdb.familyMembers.length){ _pdb.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } window.__MFA_pendingFamilyName = null; } }catch(e){} try{ localStorage.removeItem('mfa_guest'); }catch(e){}
       hideLoginDebug();
       currentUid = user.uid;
       try{ var _k='myfinanceassistant56_html_local_v1'; var _raw=localStorage.getItem(_k); if(_raw){ var _ld=null; try{ _ld=JSON.parse(_raw); }catch(e){} if(_ld && _ld.ownerUid && _ld.ownerUid!==user.uid){ localStorage.setItem(_k+'_backup_'+_ld.ownerUid, _raw); localStorage.removeItem(_k); if(window.__MFA_seedDB && window.__MFA_setDB) window.__MFA_setDB(window.__MFA_seedDB()); } } }catch(e){}
       try{ if(window.__MFA_setProfile) window.__MFA_setProfile(user); }catch(e){}
       try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='none';_a.style.visibility='hidden';} }catch(e){} try{ hideLoginDebug(); }catch(e){}
       loadCloud(user.uid);
+      try{ window.firebaseWatchDirects(); }catch(e){}
     } else {
       currentUid = null;
       loginDebug('مفيش مستخدم داخل - دوس زرار Google. الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120));
