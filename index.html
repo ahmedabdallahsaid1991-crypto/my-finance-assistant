@@ -6816,4 +6816,145 @@ function sendDM(){
 #dmFloatInput, #dmInput, #famInput, #floatChatInput{direction:rtl !important;text-align:right !important;color:var(--text) !important;-webkit-text-fill-color:var(--text) !important;background:var(--panel2) !important;opacity:1 !important}
 #dmFloatInput::placeholder, #dmInput::placeholder{color:var(--muted) !important;opacity:.9 !important}
 </style>
+<script>
+/* v1 - private chat: long-press sheet (react / reply / forward / copy) and an emoji row in the composer */
+(function(){
+  var EMOJI=['👍','❤️','😂','🙏','😮','😢'];
+  function me(){ try{ return String((db.profile&&db.profile.email)||'').toLowerCase(); }catch(e){ return ''; } }
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function thread(email){
+    var s=null; try{ s=current(); }catch(e){ return null; }
+    s.directMessages=s.directMessages||[];
+    var em=String(email||'').toLowerCase();
+    var th=s.directMessages.filter(function(t){ return String(t.withEmail||'').toLowerCase()===em; })[0];
+    if(!th){ th={id:(window.uid?uid():('d'+Date.now())), withEmail:em, withName:(window.__mfaDMTarget||{}).name||'عضو', messages:[]}; s.directMessages.push(th); }
+    th.messages=th.messages||[];
+    return th;
+  }
+  function save(){ try{ persist(); }catch(e){} }
+
+  function sheet(msgIndex){
+    close();
+    var th=thread((window.__mfaDMTarget||{}).email); if(!th) return;
+    var m=th.messages[msgIndex]; if(!m) return;
+    var d=document.createElement('div');
+    d.id='dmSheet';
+    d.style.cssText='position:fixed;inset:0;z-index:10060;background:#00000099;display:flex;align-items:flex-end;justify-content:center';
+    d.innerHTML='<div style="width:min(420px,100%);background:var(--panel);border-radius:20px 20px 0 0;padding:14px">'
+      +'<div class="row" style="gap:8px;justify-content:center;font-size:26px;margin-bottom:10px">'
+      +EMOJI.map(function(e,i){ return '<button data-r="'+i+'" style="background:transparent;border:0;font-size:26px;cursor:pointer">'+e+'</button>'; }).join('')
+      +'</div>'
+      +'<button class="btn" style="width:100%;margin-bottom:6px" data-a="reply">↩️ رد على الرسالة</button>'
+      +'<button class="btn" style="width:100%;margin-bottom:6px" data-a="copy">📋 نسخ</button>'
+      +'<button class="btn" style="width:100%;margin-bottom:6px" data-a="fwd">↪️ تحويل لشات العيلة</button>'
+      +'<button class="btn" style="width:100%" data-a="close">إلغاء</button>'
+      +'</div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function(ev){
+      var t=ev.target;
+      if(t===d){ close(); return; }
+      var ri=t.getAttribute&&t.getAttribute('data-r');
+      if(ri!==null && ri!==undefined){ setReaction(th,m,EMOJI[Number(ri)]); close(); return; }
+      var a=t.getAttribute&&t.getAttribute('data-a');
+      if(a==='reply'){ window.__mfaDMReply={who:m.who,text:m.text||''}; close(); render(); }
+      else if(a==='copy'){ try{ navigator.clipboard.writeText(m.text||''); toast('اتنقلت ✅'); }catch(e){} close(); }
+      else if(a==='fwd'){ forward(m); close(); }
+      else if(a==='close'){ close(); }
+    });
+  }
+  function close(){ var d=document.getElementById('dmSheet'); if(d) d.remove(); }
+  function setReaction(th,m,emoji){
+    m.reactions=m.reactions||{};
+    var k=me()||'me';
+    if(m.reactions[k]===emoji) delete m.reactions[k]; else m.reactions[k]=emoji;
+    save(); render();
+  }
+  function forward(m){
+    try{
+      var s=current();
+      s.familyChat=s.familyChat||[];
+      s.familyChat.push({id:(window.uid?uid():('f'+Date.now())), who:(db.profile&&db.profile.name)||'أنت', whoEmail:(db.profile&&db.profile.email)||'',
+        text:(m.text||''), time:new Date().toLocaleString('en-GB'), type:'text', forwarded:true, fwdFrom:(m.who||'')});
+      save(); toast('اتحوّلت لشات العيلة ✅');
+    }catch(e){}
+  }
+
+  // render with reactions, reply strip and long-press hooks
+  var _render=window.__mfaDMRender;
+  window.__mfaDMRender=function(){
+    var t=window.__mfaDMTarget; if(!t) return;
+    var box=document.getElementById('dmFloatBox'); if(!box) return;
+    var th=thread(t.email); if(!th) return;
+    var msgs=th.messages.slice().sort(function(a,b){ return String(a.time||'').localeCompare(String(b.time||'')); });
+    box.innerHTML=msgs.length?msgs.map(function(m,idx){
+      var mine=String(m.whoEmail||'').toLowerCase()===me();
+      var inner='';
+      if(m.type==='photo'&&(m.photoUrl||m.photo)) inner='<img src="'+esc2(m.photoUrl||m.photo)+'" style="max-width:100%;border-radius:10px;display:block" alt="">';
+      else if(m.type==='voice'&&m.audioUrl) inner='<audio controls src="'+esc2(m.audioUrl)+'" style="max-width:190px"></audio>';
+      else inner='<div>'+esc2(m.text||'')+'</div>';
+      var re=m.reactions||{}; var keys=Object.keys(re);
+      var react=keys.length?'<div style="margin-top:4px;font-size:14px">'+keys.map(function(k){ return re[k]; }).join(' ')+'</div>':'';
+      var rep=m.replyTo?'<div style="border-right:3px solid #ffffff88;padding-right:6px;margin-bottom:4px;opacity:.85;font-size:11.5px">'+esc2(m.replyTo.who||'')+': '+esc2(String(m.replyTo.text||'').slice(0,60))+'</div>':'';
+      return '<div class="dm-b'+(mine?' mine':'')+'" data-dmi="'+idx+'">'+rep+inner+react+'<small>'+esc2(m.time||'')+'</small></div>';
+    }).join(''):'<div class="dm-empty">لسه مفيش رسائل بينكم — ابدأ بأول رسالة 🤫</div>';
+    box.scrollTop=box.scrollHeight;
+    // reply strip
+    var comp=document.querySelector('#dmFloat .dm-compose');
+    var old=document.getElementById('dmReplyStrip'); if(old) old.remove();
+    if(comp && window.__mfaDMReply){
+      var r=document.createElement('div'); r.id='dmReplyStrip';
+      r.style.cssText='display:flex;gap:6px;align-items:center;background:var(--panel2);border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:12px';
+      r.innerHTML='<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↩️ '+esc2(window.__mfaDMReply.who||'')+': '+esc2(String(window.__mfaDMReply.text||'').slice(0,50))+'</span><button style="border:0;background:transparent;font-size:16px;cursor:pointer" id="dmReplyX">✕</button>';
+      comp.parentNode.insertBefore(r, comp);
+      r.querySelector('#dmReplyX').onclick=function(){ window.__mfaDMReply=null; window.__mfaDMRender(); };
+    }
+    // emoji row + long press
+    if(comp && !document.getElementById('dmEmojiRow')){
+      var row=document.createElement('div'); row.id='dmEmojiRow';
+      row.style.cssText='display:flex;gap:4px;padding:4px 8px;overflow:auto';
+      row.innerHTML=EMOJI.map(function(e){ return '<button data-e="'+e+'" style="border:0;background:transparent;font-size:20px;cursor:pointer">'+e+'</button>'; }).join('');
+      comp.parentNode.insertBefore(row, comp);
+      row.addEventListener('click', function(ev){
+        var e=ev.target.getAttribute&&ev.target.getAttribute('data-e'); if(!e) return;
+        var inp=document.getElementById('dmFloatInput'); if(!inp) return;
+        inp.value=(inp.value||'')+e; inp.focus();
+      });
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('.dm-b'), function(el){
+      var idx=Number(el.getAttribute('data-dmi'));
+      var timer=null;
+      var start=function(){ clearTimeout(timer); timer=setTimeout(function(){ sheet(idx); }, 450); };
+      var stop=function(){ clearTimeout(timer); };
+      el.addEventListener('touchstart', start, {passive:true});
+      el.addEventListener('touchend', stop);
+      el.addEventListener('touchmove', stop);
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', stop);
+      el.addEventListener('contextmenu', function(ev){ ev.preventDefault(); sheet(idx); });
+    });
+  };
+
+  // attach replyTo when sending
+  var _send=window.__mfaDMSend;
+  if(typeof _send==='function'){
+    window.__mfaDMSend=function(){
+      var t=window.__mfaDMTarget;
+      var inp=document.getElementById('dmFloatInput');
+      var txt=(inp&&inp.value||'').trim();
+      var r=window.__mfaDMReply;
+      var res=_send.apply(this,arguments);
+      if(t && txt && r){
+        try{
+          var th=thread(t.email);
+          var last=th.messages[th.messages.length-1];
+          if(last && !last.replyTo){ last.replyTo={who:r.who,text:r.text}; }
+          window.__mfaDMReply=null;
+          save(); window.__mfaDMRender();
+        }catch(e){}
+      }
+      return res;
+    };
+  }
+})();
+</script>
 </body></html>
