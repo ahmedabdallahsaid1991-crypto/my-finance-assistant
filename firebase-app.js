@@ -1,4 +1,4 @@
-// My Finance Assistant 7.9.25 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
+// My Finance Assistant 7.9.26 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
 // Family spaces use direct Firestore writes (families/{joinCode} + requests) like 6.3 - works with current rules
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -26,7 +26,7 @@
         el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
         document.body.appendChild(el);
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.25 شغال ✅</b><br>' + msg;
+      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.26 شغال ✅</b><br>' + msg;
       el.style.display = 'block';
     }catch(e){}
   }
@@ -71,6 +71,7 @@
   // families/{joinCode}/requests/{uid} : join requests, one per requester
   var famUnsub = null, famSyncTimer = null, famSyncing = false;
   var watchedReqCode = null, reqUnsub = null, watchedMyCode = null, myReqUnsub = null;
+  var watchedChatCode = null, chatUnsub = null;
   function famDoc(code){ return db.collection('families').doc(code); }
   function reqDoc(code, uid){ return famDoc(code).collection('requests').doc(uid); }
   function makeCode(){ var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o=''; for(var i=0;i<6;i++) o+=c[Math.floor(Math.random()*c.length)]; return o; }
@@ -120,6 +121,8 @@ window.firebaseSyncFamilySpace = function(){
       famSyncTimer = setTimeout(function(){
         famSyncing = true;
         var payload = JSON.parse(JSON.stringify(s));
+        delete payload.familyChat;            // chat lives in its own subcollection now
+        delete payload.chat;
         payload.cloudUpdatedAt = Date.now();
         payload.ownerUid = s.ownerUid || currentUid;
         var isOwner = payload.ownerUid === currentUid;
@@ -236,6 +239,47 @@ window.firebaseSyncFamilySpace = function(){
         status('تعذر إرسال الطلب ('+reason+')', 'red');
         return 'error';
       });
+  };
+  // ===== Family chat: one document per message in families/{code}/chat =====
+  // Append-only so two phones can never overwrite each other's messages.
+  window.firebaseSendFamilyChatMsg = function(msg){
+    if(!currentUid || !msg || !msg.id) return Promise.resolve('no-user');
+    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    var code = s && famCodeOf(s);
+    if(!code) return Promise.resolve('no-code');
+    var payload = {
+      id: String(msg.id),
+      uid: currentUid,
+      who: msg.who || '',
+      whoEmail: msg.whoEmail || '',
+      text: msg.text || '',
+      type: msg.type || 'text',
+      time: msg.time || '',
+      photoUrl: (msg.photoUrl && String(msg.photoUrl).length < 600000) ? msg.photoUrl : '',
+      clientMs: Date.now(),
+      serverTime: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    return famDoc(code).collection('chat').doc(payload.id).set(payload, { merge: true })
+      .then(function(){ return 'sent'; })
+      .catch(function(e){
+        console.warn('chat send', e);
+        try{ window.__mfaChatError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){}
+        return 'error';
+      });
+  };
+  window.firebaseWatchFamilyChat = function(code){
+    if(!currentUid || !code) return;
+    if(watchedChatCode === code && chatUnsub) return;
+    watchedChatCode = code;
+    if(chatUnsub) { try{ chatUnsub(); }catch(e){} chatUnsub = null; }
+    chatUnsub = famDoc(code).collection('chat').orderBy('clientMs', 'asc').limit(300).onSnapshot(function(qs){
+      var msgs = [];
+      qs.forEach(function(d){ var m = d.data() || {}; if(!m.id) m.id = d.id; msgs.push(m); });
+      try{ if(window.__MFA_mergeFamilyChat) window.__MFA_mergeFamilyChat(msgs); }catch(e){}
+    }, function(e){
+      console.warn('chat watch', e);
+      try{ window.__mfaChatWatchError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){}
+    });
   };
   // Owner watches pending requests live
   window.firebaseWatchJoinRequests = function(code){
