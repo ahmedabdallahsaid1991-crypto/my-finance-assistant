@@ -6376,8 +6376,10 @@ function sendDM(){
     var f=d.f?PTS.fast:0;
     var a=(d.am?PTS.adhkar:0)+(d.ae?PTS.adhkar:0);
     var t=(Number(d.tz)||0)>=100?PTS.tasbih:0;
+    var wq=(d.wq||[]).length;          /* ربع اتخلص النهاردة = نقطة */
+    var wj=(d.wj||[]).length;          /* جزء كامل = +2 */
     var q=d.q?PTS.quran:0;
-    return p+n+f+a+t+q;
+    return p+n+f+a+t+q+wq+wj*2;
   }
   function monthPts(rec){
     if(!rec||!rec.d) return 0;
@@ -7921,7 +7923,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       d.innerHTML='<div class="bar"><button id="mshBack">✕</button><div class="ttl">المصحف</div>'
         +'<button id="mshMinus">أ−</button><button id="mshPlus">أ+</button><button id="mshList">☰ السور</button></div>'
         +'<div class="row2"><button id="mshM1">بالسورة</button><button id="mshM2">بالصفحة</button><button id="mshM3">بالجزء</button><button id="mshM4">بالحزب</button>'
-        +'<button id="mshFF">خط</button><button id="mshMem">حفظ</button><button id="mshTj">تجويد</button><button id="mshBook">☆ علامة</button></div>'
+        +'<button id="mshFF">خط</button><button id="mshMem">حفظ</button><button id="mshTj">تجويد</button><button id="mshBook">☆ علامة</button><button id="mshWird">الورد</button></div>'
         +'<div class="body" id="mshBody"></div>';
       document.body.appendChild(d);
       d.querySelector('#mshBack').onclick=function(){ d.style.display='none'; };
@@ -7935,6 +7937,12 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       d.querySelector('#mshFF').onclick=function(){ MSH.ff=((MSH.ff||0)+1)%3; persistMsh(); paintRead(); };
       d.querySelector('#mshMem').onclick=function(){ MSH.mem=!MSH.mem; MSH.rev={}; persistMsh(); paintRead(); };
       d.querySelector('#mshTj').onclick=function(){ MSH.tj=!MSH.tj; persistMsh(); paintRead(); if(MSH.tj&&MSH.mode==='surah') loadTajweed(MSH.cur); };
+      d.querySelector('#mshWird').onclick=function(){
+        var st=window.__munaWirdState&&window.__munaWirdState(); if(!st) return;
+        var r=qRange(st.next); if(!r) return;
+        MSH.mode='page'; MSH.page=r.lastPage; MSH.cur=r.first.s; persistMsh(); paintRead();
+        try{ toast('الربع '+st.next+' من ٢٤٠ · الجزء '+st.juz); }catch(e){}
+      };
       d.querySelector('#mshBook').onclick=function(){
         if(MSH.mode==='surah'){ MSH.book={mode:'surah',n:MSH.cur}; } else { MSH.book={mode:'page',n:MSH.page}; }
         persistMsh(); paintRead();
@@ -7952,6 +7960,39 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     });
   };
 
+  /* v1 - ورد الأرباع: ٢٤٠ ربع بالترتيب من الفاتحة للناس، والنقطة بس عند آخر صفحة في الربع */
+  function quartersOf(sn){ var m={}; (MSH.data?surahOf(sn):null); return m; }
+  function qRange(q){
+    if(!MSH.data) return null;
+    var first=null,last=null,lastPage=0,juz=1;
+    MSH.data.surahs.forEach(function(s2){ s2.ayat.forEach(function(a2){
+      if(a2[4]===q){ if(!first) first={s:s2.n,a:a2[2],p:a2[1]}; last={s:s2.n,a:a2[2],p:a2[1]}; lastPage=Math.max(lastPage,a2[1]); juz=a2[3]; }
+    }); });
+    return first?{first:first,last:last,lastPage:lastPage,juz:juz}:null;
+  }
+  function wirdDone(){ try{ var s=window.__MFA_getCurrentSpace&&window.__MFA_getCurrentSpace(); return (s&&s.munaWird&&s.munaWird.done)||[]; }catch(e){ return []; } }
+  function nextQuarter(){ var done=wirdDone(); for(var q=1;q<=240;q++){ if(done.indexOf(q)<0) return q; } return 240; }
+  window.__munaWirdState=function(){
+    var done=wirdDone(); var nq=nextQuarter(); var r=qRange(nq)||{juz:1};
+    return {done:done.length,next:nq,juz:r.juz,page:r.lastPage};
+  };
+  window.__munaQuarterDone=function(q){
+    try{
+      var s=window.__MFA_getCurrentSpace(); if(!s) return;
+      s.munaWird=s.munaWird||{done:[]};
+      if(s.munaWird.done.indexOf(q)<0) s.munaWird.done.push(q);
+      var d=(typeof day==='function')?day(true):null;
+      if(d){ d.wq=d.wq||[]; if(d.wq.indexOf(q)<0) d.wq.push(q); }
+      var r=qRange(q); var juz=r?r.juz:1;
+      var inJuz=s.munaWird.done.filter(function(x){ return x>=(juz-1)*8+1 && x<=juz*8; }).length;
+      if(inJuz>=8&&d){ d.wj=d.wj||[]; if(d.wj.indexOf(juz)<0) d.wj.push(juz); }
+      if(typeof save==='function') save();
+      try{ toast('خلصت الربع '+q+' ✅ +1 نقطة'+(inJuz>=8?(' · الجزء '+juz+' كامل +2'):'')); }catch(e){}
+      try{ if(typeof paint==='function') paint(); }catch(e){}
+      var nx=nextQuarter(); var nr=qRange(nx);
+      if(nr){ MSH.mode='page'; MSH.page=nr.lastPage; MSH.cur=nr.first.s; persistMsh(); paintRead(); }
+    }catch(e){}
+  };
   /* v1 - التجويد: ألوان alquran.cloud نفسها من دليلهم المنشور، مش من عندنا */
   var TJ={'h':'#AAAAAA','s':'#AAAAAA','l':'#AAAAAA','n':'#537FFF','p':'#4050FF','m':'#000EBC','q':'#DD0008','o':'#2144C1','c':'#D500B7','f':'#9400A8','w':'#58B800','i':'#26BFFD','a':'#169777','u':'#169200','d':'#A1A1A1','b':'#A1A1A1','g':'#FF7E1E'};
   function tjHTML(t){
@@ -8068,12 +8109,26 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
         if(r.s.n!==last){ html+='<div style="margin:10px 0 2px;color:#f0d9a8;font-family:\'Noto Naskh Arabic\',Georgia,serif;font-size:19px">سورة '+e2(r.s.plain)+' <span style="font-size:12px;color:#9fc4ba">'+ar(r.s.n)+'</span></div>'; last=r.s.n; }
         html+=ayahHTML(r.s,r.a,false);
       });
+      var qsHere={}; rows.forEach(function(r3){ qsHere[r3.a[4]]=1; });
+      var qList=Object.keys(qsHere).map(Number);
+      var st=window.__munaWirdState?window.__munaWirdState():null;
+      qList.forEach(function(q){
+        var qr=qRange(q); if(!qr) return;
+        var isLast=(pg===qr.lastPage);
+        var doneYet=(wirdDone().indexOf(q)>=0);
+        html+='<div class="src">الربع '+ar(q)+' من ٢٤٠ · الجزء '+ar(qr.juz)+(st?(' · خلصت '+ar(st.done)+' ربع'):'')+'</div>';
+        if(isLast&&!doneYet) html+='<button class="btn primary mshQDone" data-q="'+q+'" style="width:100%;margin-top:8px;padding:14px">خلصت الربع '+ar(q)+' (+1 نقطة)</button>';
+        else if(doneYet) html+='<div class="muted tiny" style="margin-top:6px">الربع ده متسجل خلاص ✅</div>';
+      });
       html+='<div class="nav"><button id="mshPrev">‹ الصفحة اللي قبل</button><button id="mshNext">الصفحة اللي بعد ›</button></div>';
       b.innerHTML=html;
       var pv2=b.querySelector('#mshPrev'), nx2=b.querySelector('#mshNext');
       if(pv2) pv2.onclick=function(){ MSH.page=Math.max(1,pg-1); persistMsh(); paintRead(); b.scrollTop=0; };
       if(nx2) nx2.onclick=function(){ MSH.page=Math.min(604,pg+1); persistMsh(); paintRead(); b.scrollTop=0; };
     }
+    [].forEach.call(b.querySelectorAll('.mshQDone'),function(btn){
+      btn.onclick=function(){ var q=Number(btn.getAttribute('data-q')); if(window.__munaQuarterDone) window.__munaQuarterDone(q); };
+    });
     [].forEach.call(b.querySelectorAll('.ay'),function(el){
       el.onclick=function(){
         var sn=Number(el.getAttribute('data-s')), an=Number(el.getAttribute('data-a'));
@@ -8129,7 +8184,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212005202';
+window.__MFA_BUILD_ID='20261212005553';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
