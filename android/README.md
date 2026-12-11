@@ -1,52 +1,25 @@
 # My Finance Assistant — Android app
 
-This folder builds a small Android wrapper around the existing web app
-(`https://ahmedabdallahsaid1991-crypto.github.io/my-finance-assistant/`) and adds
-bank-SMS reading on the phone.
+A small Android shell around the existing web app
+(`https://ahmedabdallahsaid1991-crypto.github.io/my-finance-assistant/`).
 
-- The app opens the **same live web app** in a WebView, so it looks and works like
-  the browser version, uses the same Firebase project, and picks up web updates
-  automatically.
-- Incoming SMS are read on the phone. A message that looks like a deduction
-  (خصم / debited / purchase / withdrawal …) becomes a suggested expense: a
-  notification plus a card inside the app.
-- Pressing **تسجيل في التطبيق** opens the app's own "حركة مالية" form, filled in with
-  the amount, merchant, card and date. The expense is saved only when the user taps
-  **حفظ الحركة**.
-- No bank account or card is linked, nothing is withdrawn, and the SMS text never
-  leaves the phone. The only thing that syncs is the expense the user confirms,
-  through the web app's own Firebase sync.
+It opens the **same live web app** in a WebView, so it looks and works like the
+browser version, uses the same Firebase project and data, and picks up web updates.
 
-## Build
+## Permissions
 
-No Gradle, no Android Studio. A GitHub Actions workflow (`.github/workflows/build-apk.yml`)
-builds the APK on a runner and commits it to `app/my-finance-assistant.apk`.
+The app declares exactly one permission: `INTERNET`, so it can open the web app.
+It asks for nothing at install or at runtime. No SMS, no notification access, no
+contacts, no storage, no location, no bank account, no card.
 
-Locally, with a JDK 11+ and the Android build-tools + platform android.jar:
+You can check the built APK yourself:
 
 ```bash
-ANDROID_SDK_ROOT=/path/to/sdk \
-BUILD_TOOLS=/path/to/sdk/build-tools/34.0.0 \
-PLATFORM_JAR=/path/to/sdk/platforms/android-34/android.jar \
-bash android/build.sh
+aapt2 dump badging app/my-finance-assistant.apk | grep uses-permission
+# uses-permission: name='android.permission.INTERNET'
 ```
 
-The signing key is `android/myfinance.jks` (store/key password `myfinance2026`,
-alias `myfinance`). Keep it: Android only accepts an update that is signed with the
-same key as the installed app.
-
-## Install on the phone
-
-1. Download `my-finance-assistant.apk` from
-   `https://ahmedabdallahsaid1991-crypto.github.io/my-finance-assistant/app/my-finance-assistant.apk`
-2. Open the downloaded file. Android asks to allow installs from this source the
-   first time — allow it, then press تثبيت / Install.
-3. Open **My Finance Assistant** and allow SMS access when asked.
-4. Sign in with the same email and password as the web app.
-
 ## Staying on the current web build
-
-The app never trusts a cached copy of the web app:
 
 - It opens `index.html?app=android&d=YYYYMMDD`, a URL the WebView has not cached,
   so the first launch of each day always goes to the network.
@@ -55,13 +28,41 @@ The app never trusts a cached copy of the web app:
 - Pull down while the page is at the top: a pill shows "أفلت للتحديث", release and
   it reloads with a unique timestamp URL. That forces the newest build without
   reinstalling the APK.
-- The build actually loaded is logged as `MFA: loaded page title: ...` and the
+- The build actually loaded is logged as `MFA: loaded page title: ...`, and the
   sign-in screen shows it ("الإصدار 7.9.32").
+
+## Build
+
+No Gradle, no Android Studio. With a JDK 11+ and the Android build-tools plus
+platform `android.jar`:
+
+```bash
+ANDROID_SDK_ROOT=/path/to/sdk \
+BUILD_TOOLS=/path/to/sdk/build-tools/34.0.0 \
+PLATFORM_JAR=/path/to/sdk/platforms/android-34/android.jar \
+bash android/build.sh
+```
+
+The output is `app/my-finance-assistant.apk`.
+
+The signing key is `android/myfinance.jks` (store and key password
+`myfinance2026`, alias `myfinance`). Keep it: Android only accepts an update
+signed with the same key as the installed app.
+
+## Install on the phone
+
+1. Download `my-finance-assistant.apk` from
+   `https://ahmedabdallahsaid1991-crypto.github.io/my-finance-assistant/app/my-finance-assistant.apk`
+2. Open the downloaded file. Android asks to allow installs from this source the
+   first time — allow it, then press تثبيت / Install.
+3. Open **My Finance Assistant** and sign in with the same email and password as
+   the web app.
 
 ## Versions
 
 | versionName | versionCode | what changed |
 |---|---|---|
-| 1.0 | 1 | first build: WebView wrapper, SMS receiver, suggested expense |
+| 1.0 | 1 | first build: WebView shell |
 | 1.1 | 2 | pull-to-refresh, cache-busted load |
-| 1.2 | 3 | daily cache bucket + once-a-day cache clear, build title logged |
+| 1.2 | 3 | daily cache bucket, once-a-day cache clear, build title logged |
+| 1.3 | 4 | SMS reading removed at Ahmed's request: no SMS receiver, no SMS or notification permission, nothing but INTERNET |
