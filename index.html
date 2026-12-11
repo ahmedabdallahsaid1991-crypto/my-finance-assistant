@@ -8190,7 +8190,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212005830';
+window.__MFA_BUILD_ID='20261212010153';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8333,6 +8333,110 @@ window.__MFA_BUILD_ID='20261212005830';
       else v.appendChild(c);
     }catch(e){}
   },900);
+})();
+</script>
+<script>
+/* v1 - ترتيب الأقسام السبعة + بلوك الإنجاز والتشجيع فوق كل حاجة */
+(function(){
+  var ORDER=[
+    ['صلاة',['مواقيت الصلاة','النهاردة']],
+    ['قرآن',['القرآن والتفسير','قراءة التفسير','ختمة العيلة']],
+    ['حديث',['أحاديث','الأربعون النووية']],
+    ['فقه',['قراءة كتب']],
+    ['أذكار وأسماء الله الحسنى',['أذكار الصباح والمسا','أدعية من حصن المسلم']],
+    ['تسبيح',['المسبحة']],
+    ['الحاسبة',['حاسبة الزكاة']]
+  ];
+  function e2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function ar(n){ return String(n).replace(/[0-9]/g,function(d){ return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+
+  function dayRec(){ try{ var s=window.__MFA_getCurrentSpace&&window.__MFA_getCurrentSpace(); if(!s) return null;
+    var em=(window.__MFA_getProfileEmail&&window.__MFA_getProfileEmail())||'me';
+    var w=s.worship&&(s.worship[em]||s.worship[Object.keys(s.worship||{})[0]]);
+    if(!w||!w.d) return null;
+    var t=new Date(); var k=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);
+    return w.d[k]||null; }catch(e){ return null; } }
+
+  function achievementHTML(){
+    var d=dayRec()||{};
+    var pt=(d.pt&&d.pt.length)?d.pt:(d.p||[]).map(function(v){ return v?1:0; });
+    var inT=0; (d.p||[]).forEach(function(v,i){ if(v&&(pt[i]===1||pt[i]===undefined)) inT++; });
+    var targets=[
+      ['الصلوات في وقتها',inT,5,''],
+      ['ورد القرآن (ربع)',(d.wq||[]).length?1:0,1,''],
+      ['تسبيح',Math.min(100,Number(d.tz)||0),100,''],
+      ['قراءة قرآن',d.q?1:0,1,''],
+      ['قراءة حديث',d.h?1:0,1,'']
+    ];
+    var all=targets.every(function(t){ return t[1]>=t[2]; });
+    var rows=targets.map(function(t){
+      var pct=Math.round(100*Math.min(1,t[1]/t[2]));
+      return '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px;color:#b9d7ce"><span>'+t[0]+'</span><span>'+ar(t[1])+' / '+ar(t[2])+'</span></div>'
+        +'<div style="height:7px;background:#0a2420;border-radius:99px;overflow:hidden;margin-top:3px"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#c8a24a,#e6c877)"></div></div></div>';
+    }).join('');
+    var streak=0; try{ streak=window.__munaStreakPts?0:0; }catch(e){}
+    return '<div class="card section" id="munaAchCard" style="border-color:#2b6a5e"><h3>🏆 إنجاز النهاردة</h3>'
+      +(all?'<div style="background:#123f38;border:1px solid #e6c877;border-radius:12px;padding:10px;margin-bottom:8px;color:#f0d9a8;font-weight:800">خلصت كل أهداف النهاردة ✅ بارك الله فيك</div>':'')
+      +rows+'</div>';
+  }
+
+  /* آية التشجيع: النص من المصحف المحمّل نفسه، والمرجع من بياناته، وبتتغير كل يوم بشكل ثابت */
+  var QD=null;
+  function ayahOfDay(){
+    try{
+      var m=(window.__msh&&window.__msh.data)?window.__msh.data:QD;
+      if(!m){ if(!QD){ fetch('quran.json',{cache:'force-cache'}).then(function(r){ return r.json(); }).then(function(j){ QD=j; }).catch(function(){}); } return ''; }
+      var pool=[];
+      m.surahs.forEach(function(s){
+        s.ayat.forEach(function(a){
+          var t=a[0]||'';
+          if(t.length>200) return;
+          if(t.indexOf('الصلاة')>=0||t.indexOf('ٱلصَّلَوٰة')>=0||t.indexOf('ٱذْكُرُوا۟')>=0||t.indexOf('ٱلْقُرْءَان')>=0) pool.push({s:s.n,sn:s.plain,a:a[2],t:t});
+        });
+      });
+      if(!pool.length) return '';
+      var now=new Date(); var day=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000)+now.getFullYear()*0;
+      var pick=pool[day%pool.length];
+      return '<div class="card section" id="munaEncCard" style="border-color:#2b6a5e"><h3>✨ تشجيع النهاردة</h3>'
+        +'<div style="font-family:\'Noto Naskh Arabic\',Georgia,serif;font-size:19px;line-height:2.1;color:#f3fbf8">'+e2(pick.t)+'</div>'
+        +'<div class="muted tiny" style="margin-top:6px">سورة '+e2(pick.sn)+' · آية '+ar(pick.a)+' — النص من مصحف المدينة (quran-uthmani) على alquran.cloud</div></div>';
+    }catch(e){ return ''; }
+  }
+
+  function reorder(){
+    try{
+      var v=document.getElementById('view');
+      if(!v||!(v.classList.contains('muna-page')||document.body.classList.contains('muna-on'))) return;
+      var cards=[].slice.call(v.children).filter(function(el){ return el.classList&&el.classList.contains('card'); });
+      if(!cards.length) return;
+      var groups={}, rest=[];
+      ORDER.forEach(function(g){ groups[g[0]]=[]; });
+      cards.forEach(function(c){
+        var t=(c.innerText||'').split('\n')[0];
+        var hit=null;
+        ORDER.forEach(function(g){ g[1].forEach(function(k){ if(!hit&&t.indexOf(k)>=0) hit=g[0]; }); });
+        if(hit) groups[hit].push(c); else rest.push(c);
+      });
+      /* بلوك الإنجاز والتشجيع فوق الكل */
+      if(!document.getElementById('munaAchCard')){
+        var top=document.createElement('div'); top.innerHTML=achievementHTML()+ayahOfDay();
+        var nodes=[].slice.call(top.children);
+        for(var k=nodes.length-1;k>=0;k--) v.insertBefore(nodes[k], v.firstChild);
+      }
+      ORDER.forEach(function(g){
+        var head=document.getElementById('munaSec_'+g[0]);
+        if(!head){ head=document.createElement('div'); head.id='munaSec_'+g[0];
+          head.style.cssText='margin:14px 2px 6px;color:#f0d9a8;font-family:"Noto Naskh Arabic",Georgia,serif;font-size:19px;font-weight:800';
+          head.textContent=g[0]; }
+        if(!head.parentNode) v.appendChild(head);
+        groups[g[0]].forEach(function(c){ v.appendChild(head); v.appendChild(c); });
+      });
+      rest.forEach(function(c){ v.appendChild(c); });
+    }catch(e){}
+  }
+  window.__munaReorder=reorder;
+  setInterval(reorder,700);
+  document.addEventListener('click',function(){ setTimeout(reorder,400); },true);
 })();
 </script>
 </body></html>
