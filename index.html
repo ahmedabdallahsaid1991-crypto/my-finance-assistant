@@ -6318,4 +6318,501 @@ function sendDM(){
   if(typeof _send==='function'){ window.__mfaDMSend=function(){ var r=_send.apply(this,arguments); setTimeout(function(){ try{ if(window.persist) window.persist(); }catch(e){} ensure(); },60); return r; }; }
 })();
 </script>
+<script>
+/* v1 - «المتنافسون»: family worship competition. All religious text is fetched from published sources
+   (alquran.cloud for Quran + tafsir الميسر, hisnmuslim.com for adhkar, fawazahmed0/hadith-api for hadith). */
+(function(){
+  var META=['المتنافسون','نافس عيلتك في الطاعات — نقاط بس، مفيش فلوس'];
+  var DATA=null, QURAN=null, curSurah=1, curTafsir='ar.muyassar';
+
+  function me(){ try{ return String((db.profile&&db.profile.email)||'').toLowerCase(); }catch(e){ return ''; } }
+  function today(){ try{ return today2(); }catch(e){ return new Date().toISOString().slice(0,10); } }
+  function today2(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function sp(){ try{ return current(); }catch(e){ return null; } }
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function mkey(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+
+  var PTS={ pray:10, late:6, nafl:4, naflMax:12, fast:20, adhkar:5, tasbih:5, quran:1, hadith:1, recite:5 };
+
+  function store(create){
+    var s=sp(); if(!s) return null;
+    if(!s.worship){ if(!create) return {}; s.worship={}; }
+    var em=me(); if(!em){ if(!create) return {}; em='me'; }
+    if(!s.worship[em]){ if(!create) return {}; s.worship[em]={ d:{} }; }
+    s.worship[em].d=s.worship[em].d||{};
+    return s.worship[em];
+  }
+  function day(create){
+    var w=store(create); if(!w) return null;
+    var t=today();
+    if(!w.d[t]){ if(!create) return {p:[0,0,0,0,0],n:0,f:0,am:0,ae:0,tz:0,q:0}; w.d[t]={p:[0,0,0,0,0],n:0,f:0,am:0,ae:0,tz:0,q:0}; }
+    return w.d[t];
+  }
+  function dayPts(d){
+    if(!d) return 0;
+    var p=(d.p||[]).filter(Boolean).length*PTS.pray;
+    var n=Math.min((Number(d.n)||0)*PTS.nafl, PTS.naflMax);
+    var f=d.f?PTS.fast:0;
+    var a=(d.am?PTS.adhkar:0)+(d.ae?PTS.adhkar:0);
+    var t=(Number(d.tz)||0)>=100?PTS.tasbih:0;
+    var q=d.q?PTS.quran:0;
+    return p+n+f+a+t+q;
+  }
+  function monthPts(rec){
+    if(!rec||!rec.d) return 0;
+    var mk=mkey(), total=0;
+    Object.keys(rec.d).forEach(function(k){ if(k.indexOf(mk)===0) total+=dayPts(rec.d[k]); });
+    return total;
+  }
+
+  function save(){ try{ persist(); }catch(e){} }
+
+  function members(){
+    var s=sp(); if(!s) return [];
+    var list=(s.members||[]).map(function(m){ return {name:m.name||'عضو', email:String(m.email||'').toLowerCase()}; });
+    var my=me(), mine=(s.members||[]).filter(function(m){ return String(m.email||'').toLowerCase()===my; })[0];
+    if(!mine && my) list.push({name:(db.profile&&db.profile.name)||'أنت', email:my});
+    return list;
+  }
+  function rank(){
+    var s=sp(); if(!s||!s.worship) return [];
+    return Object.keys(s.worship).map(function(em){
+      var m=members().filter(function(x){ return x.email===em; })[0];
+      return {name:(m&&m.name)||em.split('@')[0], email:em, pts:monthPts(s.worship[em])};
+    }).sort(function(a,b){ return b.pts-a.pts; });
+  }
+
+  /* ---------- marks ---------- */
+  window.munaPray=function(i){
+    var d=day(true); if(!d) return;
+    d.p=d.p||[0,0,0,0,0]; d.p[i]=d.p[i]?0:1; save(); paint();
+  };
+  window.munaNafl=function(){
+    var d=day(true); if(!d) return;
+    d.n=(Number(d.n)||0)+1; if(d.n>3) d.n=0; save(); paint();
+  };
+  window.munaFast=function(){ var d=day(true); if(!d) return; d.f=d.f?0:1; save(); paint(); };
+  window.munaAdhkar=function(which){ var d=day(true); if(!d) return; if(which==='m') d.am=d.am?0:1; else d.ae=d.ae?0:1; save(); paint(); };
+  window.munaQuranRead=function(){ var d=day(true); if(!d) return; d.q=d.q?0:1; save(); paint(); };
+  window.munaHadithRead=function(){ var d=day(true); if(!d) return; d.h=d.h?0:1; save(); paint(); };
+  window.munaTasbih=function(){
+    var d=day(true); if(!d) return;
+    d.tz=(Number(d.tz)||0)+1; save();
+    var el=document.getElementById('munaTzCount'); if(el) el.textContent=d.tz;
+    var bar=document.getElementById('munaTzBar'); if(bar) bar.style.width=Math.min(100,(d.tz%100))+'%';
+    if(d.tz%100===0){ try{ toast('كمّلت 100 تسبيحة ✅ +'+PTS.tasbih+' نقطة'); }catch(e){} paint(); }
+  };
+  window.munaTzReset=function(){ var d=day(true); if(!d) return; d.tz=0; save(); paint(); };
+
+  /* ---------- adhkar progress ---------- */
+  function adhKey(){ return 'mfa_adh_'+me()+'_'+today(); }
+  function adhState(){ try{ return JSON.parse(localStorage.getItem(adhKey())||'{}'); }catch(e){ return {}; } }
+  function adhSet(o){ try{ localStorage.setItem(adhKey(),JSON.stringify(o)); }catch(e){} }
+  window.munaAdhTap=function(i){
+    var st=adhState(); st[i]=(Number(st[i])||0)+1; adhSet(st);
+    var el=document.getElementById('munaAdhC_'+i); var it=DATA&&DATA.adhkar[i];
+    if(el) el.textContent=(st[i]||0)+' / '+((it&&it.r)||1);
+    if(it && st[i]>=((it.r)||1)){ try{ toast('خلصت الذكر ده ✅'); }catch(e){} }
+  };
+  window.munaAdhReset=function(){ adhSet({}); paint(); };
+
+  /* ---------- quran ---------- */
+  window.munaLoadSurah=function(n){
+    curSurah=Number(n)||1;
+    var box=document.getElementById('munaQuranBox');
+    if(box) box.innerHTML='<div class="muted tiny">بيجيب السورة من alquran.cloud…</div>';
+    var url='https://api.alquran.cloud/v1/surah/'+curSurah+'/editions/quran-uthmani,'+curTafsir;
+    fetch(url).then(function(r){ return r.json(); }).then(function(j){
+      QURAN=j;
+      paintQuran();
+    }).catch(function(){
+      if(box) box.innerHTML='<div class="muted tiny">مش قادر أوصل للمصدر دلوقتي. جرّب تاني والنت شغال.</div>';
+    });
+  };
+  function paintQuran(){
+    var box=document.getElementById('munaQuranBox'); if(!box||!QURAN||!QURAN.data) return;
+    var text=QURAN.data[0], taf=QURAN.data[1]||{ayahs:[]};
+    var html='<div style="font-size:13px" class="muted">'+esc2(text.name||'')+' — '+esc2(text.englishName||'')+'</div>';
+    html+=(text.ayahs||[]).map(function(a,i){
+      var t=(taf.ayahs||[])[i]||{};
+      return '<div class="card" style="padding:10px;margin:8px 0;background:var(--panel2)">'
+        +'<div style="font-size:19px;line-height:2;direction:rtl">'+esc2(a.text||'')+' <span class="pill">'+a.numberInSurah+'</span></div>'
+        +'<div class="muted tiny" style="margin-top:6px;line-height:1.9">'+esc2(t.text||'')+'</div></div>';
+    }).join('');
+    html+='<div class="muted tiny">المصدر: alquran.cloud — نص المصحف (quran-uthmani) والتفسير «الميسر» (ar.muyassar، مجمع الملك فهد). مفيش حرف مكتوب هنا من عندي.</div>';
+    box.innerHTML=html;
+  }
+  window.munaTafsir=function(id){ curTafsir=id; window.munaLoadSurah(curSurah); };
+
+  /* ---------- hadith ---------- */
+  window.munaHadithSearch=function(q){
+    var box=document.getElementById('munaHadithBox'); if(!box||!DATA) return;
+    q=String(q||'').trim();
+    var list=DATA.hadith.filter(function(h){ return !q || String(h.t).indexOf(q)>=0; }).slice(0,40);
+    box.innerHTML=list.length?list.map(function(h){
+      return '<div class="card" style="padding:10px;margin:8px 0;background:var(--panel2)">'
+        +'<div class="muted tiny">'+esc2(h.b)+' — حديث رقم '+esc2(h.n)+'</div>'
+        +'<div style="line-height:1.9;margin-top:4px">'+esc2(h.t)+'</div></div>';
+    }).join('')+'<div class="muted tiny">المصدر: مجموعة hadith-api (fawazahmed0) — نص صحيح البخاري وصحيح مسلم بأرقام الأحاديث. الأحاديث من الصحيحين، وده تصنيف الكتاب نفسه.</div>'
+    :'<div class="muted tiny">مفيش حديث فيه الكلمة دي في اللي محمّل.</div>';
+  };
+
+  /* ---------- zakat ---------- */
+  window.munaZakat=function(){
+    var cash=Number((document.getElementById('munaZCash')||{}).value)||0;
+    var goldG=Number((document.getElementById('munaZGold')||{}).value)||0;
+    var goldRate=Number((db.settings&&db.settings.gold21)||0);
+    var goldVal=goldG*goldRate;
+    var nisab=85*goldRate;
+    var total=cash+goldVal;
+    var out=document.getElementById('munaZOut'); if(!out) return;
+    if(!goldRate){ out.innerHTML='<div class="muted tiny">سعر الذهب مش متسجل في الإعدادات، ومحتاجه لحساب النصاب (85 جرام). سجّله من الإعدادات الأول.</div>'; return; }
+    if(total<nisab){
+      out.innerHTML='<div class="muted tiny">مجموعك '+Math.round(total).toLocaleString('en-GB')+' ج، والنصاب '+Math.round(nisab).toLocaleString('en-GB')+' ج (85 جرام × '+Math.round(goldRate).toLocaleString('en-GB')+'). يعني لسه تحت النصاب، مفيش زكاة.</div>';
+      return;
+    }
+    out.innerHTML='<div style="font-size:20px;font-weight:800">الزكاة: '+Math.round(total*0.025).toLocaleString('en-GB')+' ج</div><div class="muted tiny">٢٫٥٪ من '+Math.round(total).toLocaleString('en-GB')+' ج، والنصاب '+Math.round(nisab).toLocaleString('en-GB')+' ج. الحساب تقديري على اللي كتبته انت.</div>';
+  };
+
+  /* ---------- paint ---------- */
+  var PRAYERS=['الفجر','الظهر','العصر','المغرب','العشاء'];
+  function paint(){
+    var view=document.getElementById('view'); if(!view) return;
+    var d=day(false)||{p:[0,0,0,0,0],n:0,f:0,am:0,ae:0,tz:0,q:0};
+    var mine=monthPts((store(false)||{}));
+    var rk=rank();
+    var rankPos=rk.findIndex(function(x){ return x.email===me(); })+1;
+
+    var html='<div class="card" style="background:linear-gradient(135deg,#1754c8,#0e9aa7);color:#fff">'
+      +'<div class="row between"><div><div style="font-size:13px;opacity:.9">نقاطك الشهر ده</div><div style="font-size:34px;font-weight:800">'+mine+'</div></div>'
+      +'<div style="text-align:left"><div style="font-size:13px;opacity:.9">ترتيبك</div><div style="font-size:24px;font-weight:800">'+(rankPos||'—')+'</div></div></div>'
+      +'<div class="muted tiny" style="color:#fff;opacity:.85;margin-top:6px">نقاط بس — مفيش تحويل لفلوس في النسخة دي.</div></div>';
+
+    if(rk.length>1){
+      html+='<div class="card section"><h3>🏆 ترتيب العيلة</h3><div class="list">'+rk.map(function(x,i){
+        return '<div class="item"><div class="item-main"><b>'+(i+1)+'. '+esc2(x.name)+'</b></div><span class="pill">'+x.pts+' نقطة</span></div>';
+      }).join('')+'</div></div>';
+    }
+
+    html+='<div class="card section"><h3>النهاردة</h3>'
+      +'<div class="row wrap" style="gap:6px">'+PRAYERS.map(function(p,i){
+          var on=(d.p||[])[i];
+          return '<button class="btn small" onclick="munaPray('+i+')" style="'+(on?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(on?'✅ ':'')+p+'</button>';
+        }).join('')+'</div>'
+      +'<div class="row wrap section" style="gap:6px">'
+      +'<button class="btn small" onclick="munaNafl()">🕌 نوافل: '+(d.n||0)+'/3</button>'
+      +'<button class="btn small" onclick="munaFast()" style="'+(d.f?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.f?'✅ صايم':'🤍 صيام')+'</button>'
+      +'<button class="btn small" onclick="munaAdhkar(\'m\')" style="'+(d.am?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.am?'✅':'🌅')+' أذكار الصبح</button>'
+      +'<button class="btn small" onclick="munaAdhkar(\'e\')" style="'+(d.ae?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.ae?'✅':'🌙')+' أذكار المسا</button>'
+      +'<button class="btn small" onclick="munaQuranRead()" style="'+(d.q?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.q?'✅':'📖')+' ورد قرآن</button>'
+      +'<button class="btn small" onclick="munaHadithRead()" style="'+(d.h?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.h?'✅':'📚')+' قرأت حديث</button>'
+      +'</div>'
+      +'<div class="muted tiny" style="margin-top:10px">نقاط النهاردة: <b>'+dayPts(d)+'</b></div></div>';
+
+    html+='<div class="card section"><h3>📿 المسبحة</h3>'
+      +'<div style="text-align:center"><div id="munaTzCount" style="font-size:44px;font-weight:800">'+(d.tz||0)+'</div>'
+      +'<div style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:8px 0"><div id="munaTzBar" style="height:100%;width:'+Math.min(100,(d.tz||0)%100)+'%;background:linear-gradient(90deg,#1754c8,#0e9aa7)"></div></div>'
+      +'<button class="btn primary" style="width:100%;padding:18px;font-size:20px" onclick="munaTasbih()">سبّح +</button>'
+      +'<button class="btn small section" onclick="munaTzReset()">تصفير</button>'
+      +'<div class="muted tiny">كل 100 تسبيحة = '+PTS.tasbih+' نقطة</div></div></div>';
+
+    html+='<div class="card section"><h3>🎯 قواعد النقاط</h3><div class="list">'
+      +'<div class="item"><span>فرض</span><span class="pill">'+PTS.pray+'</span></div>'
+      +'<div class="item"><span>نافلة (بحد أقصى 3 في اليوم)</span><span class="pill">'+PTS.nafl+' لكل واحدة</span></div>'
+      +'<div class="item"><span>صيام يوم</span><span class="pill">'+PTS.fast+'</span></div>'
+      +'<div class="item"><span>أذكار الصبح</span><span class="pill">'+PTS.adhkar+'</span></div>'
+      +'<div class="item"><span>أذكار المسا</span><span class="pill">'+PTS.adhkar+'</span></div>'
+      +'<div class="item"><span>قراءة ورد قرآن</span><span class="pill">'+PTS.quran+'</span></div>'
+      +'<div class="item"><span>قراءة حديث</span><span class="pill">'+PTS.hadith+'</span></div>'
+      +'<div class="item"><span>تسميع قرآن أو حديث (بعد موافقة المشرف)</span><span class="pill">'+PTS.recite+'</span></div>'
+      +'<div class="item"><span>100 تسبيحة</span><span class="pill">'+PTS.tasbih+'</span></div>'
+      +'</div><div class="muted tiny">النقاط بتتحسب من اللي انت معلّمه بنفسك، وبتتخزن في مساحة العيلة عشان الكل يشوف الترتيب.</div></div>';
+
+    html+='<div class="card section"><h3>🌅🌙 أذكار الصبح والمسا</h3>'
+      +'<div class="row wrap"><button class="btn small" onclick="munaShowAdh(\'all\')">اعرض الأذكار</button><button class="btn small" onclick="munaAdhReset()">تصفير العدّادات</button></div>'
+      +'<div id="munaAdhBox" class="section"></div></div>';
+
+    html+='<div class="card section"><h3>📖 القرآن والتفسير</h3>'
+      +'<div class="row wrap" style="gap:6px"><select id="munaSurahSel" class="field" style="max-width:190px" onchange="munaLoadSurah(this.value)">'
+      +Array.from({length:114},function(_,i){ return '<option value="'+(i+1)+'">سورة '+(i+1)+'</option>'; }).join('')
+      +'</select><button class="btn small" onclick="munaTafsir(\'ar.muyassar\')">تفسير الميسر</button><button class="btn small" onclick="munaTafsir(\'ar.jalalayn\')">الجلالين</button></div>'
+      +'<div id="munaQuranBox" class="section"></div></div>';
+
+    html+='<div class="card section"><h3>📚 أحاديث</h3>'
+      +'<div class="row"><input id="munaHadithQ" class="field" placeholder="دوّر في الأحاديث..." oninput="munaHadithSearch(this.value)"></div>'
+      +'<div id="munaHadithBox" class="section"></div></div>';
+
+    html+='<div class="card section"><h3>💰 حاسبة الزكاة</h3>'
+      +'<label>كاش ومدخرات (ج)<input id="munaZCash" class="field" type="number" inputmode="decimal" placeholder="0"></label>'
+      +'<label>ذهب بالجرام (عيار 21)<input id="munaZGold" class="field" type="number" inputmode="decimal" placeholder="0"></label>'
+      +'<button class="btn primary section" onclick="munaZakat()">احسب</button>'
+      +'<div id="munaZOut" class="section"></div>'
+      +'<div class="muted tiny">النصاب 85 جرام ذهب بسعر الجرام اللي في إعداداتك، والزكاة ٢٫٥٪. ده تقدير مبدئي مش فتوى.</div></div>';
+
+    view.innerHTML=html;
+    loadData(function(){ try{ window.munaHadithSearch(''); }catch(e){} });
+  }
+
+  window.munaShowAdh=function(){
+    var box=document.getElementById('munaAdhBox'); if(!box) return;
+    if(!DATA){ box.innerHTML='<div class="muted tiny">بيجيب الأذكار…</div>'; loadData(function(){ window.munaShowAdh(); }); return; }
+    var st=adhState();
+    box.innerHTML=DATA.adhkar.map(function(it,i){
+      return '<div class="card" style="padding:10px;margin:8px 0;background:var(--panel2)">'
+        +'<div style="line-height:2">'+esc2(it.t)+'</div>'
+        +'<div class="row between section"><small class="muted" id="munaAdhC_'+i+'">'+(st[i]||0)+' / '+(it.r||1)+'</small>'
+        +'<button class="btn small" onclick="munaAdhTap('+i+')">زد +</button></div></div>';
+    }).join('')+'<div class="muted tiny">المصدر: حصن المسلم (hisnmuslim.com) — أذكار الصباح والمساء زي ما هي منشورة.</div>';
+  };
+
+  function loadData(cb){
+    if(DATA){ if(cb) cb(); return; }
+    fetch('./munafisun.json?cb='+Date.now()).then(function(r){ return r.json(); }).then(function(j){ DATA=j; if(cb) cb(); }).catch(function(){ if(cb) cb(); });
+  }
+
+  function ensureMeta(){ try{ if(window.meta && !window.meta.munafisun) window.meta.munafisun=META; }catch(e){} }
+  function ensureNav(){
+    try{
+      var bar=document.getElementById('bottomBar'); if(!bar || document.getElementById('munaNavBtn')) return;
+      var b=document.createElement('button');
+      b.id='munaNavBtn'; b.className='bb-item'; b.setAttribute('data-bnav','munafisun');
+      b.innerHTML='<span class="ico">🕌</span><span class="lbl">المتنافسون</span>';
+      b.onclick=function(){ goPage('munafisun'); };
+      bar.appendChild(b);
+    }catch(e){}
+  }
+  ensureMeta(); ensureNav();
+  var _render=window.render;
+  if(typeof _render==='function'){
+    window.render=function(){
+      try{ _render.apply(this,arguments); }catch(e){ console.warn('render',e); }
+      try{ ensureMeta(); ensureNav(); if(window.page==='munafisun'){ paint(); } }catch(e){}
+    };
+  }
+  window.__munaPaint=paint;
+})();
+</script>
+<script>
+/* v1 - «المتنافسون»: money terms as settings. The app only computes; nothing is charged or paid. */
+(function(){
+  function sp(){ try{ return current(); }catch(e){ return null; } }
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function me(){ try{ return String((db.profile&&db.profile.email)||'').toLowerCase(); }catch(e){ return ''; } }
+  function mk(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+  function todayStr(){ var d=new Date(); return mk()+'-'+String(d.getDate()).padStart(2,'0'); }
+  function n(x){ return Number(x)||0; }
+  function egp(x){ return Math.round(n(x)).toLocaleString('en-GB'); }
+
+  var DEF={ pv:1, cap:300, minPts:0, finePrayer:1, fineWird:1, dir:'deduct' };
+  function cfg(create){
+    var s=sp(); if(!s) return DEF;
+    if(!s.worshipCfg){ if(!create) return DEF; s.worshipCfg={}; }
+    var c=s.worshipCfg;
+    Object.keys(DEF).forEach(function(k){ if(c[k]===undefined) c[k]=DEF[k]; });
+    return c;
+  }
+  var PTS={ pray:10, nafl:4, naflMax:12, fast:20, adhkar:5, tasbih:5, quran:1, hadith:1, recite:5 };
+  function dayPts(d){
+    if(!d) return 0;
+    var p=(d.p||[]).filter(Boolean).length*PTS.pray;
+    var nafl=Math.min(n(d.n)*PTS.nafl, PTS.naflMax);
+    return p+nafl+(d.f?PTS.fast:0)+((d.am?PTS.adhkar:0)+(d.ae?PTS.adhkar:0))+(n(d.tz)>=100?PTS.tasbih:0)+(d.q?PTS.quran:0)+(d.h?PTS.hadith:0)+(n(d.r)*PTS.recite);
+  }
+  function monthOf(rec){
+    var out={pts:0,prayers:0,wirdDays:0,days:0,first:''};
+    if(!rec||!rec.d) return out;
+    var m=mk(), keys=Object.keys(rec.d).filter(function(k){ return k.indexOf(m)===0; }).sort();
+    keys.forEach(function(k){
+      var d=rec.d[k]; out.pts+=dayPts(d);
+      out.prayers+=(d.p||[]).filter(Boolean).length;
+      if(d.q) out.wirdDays++;
+      out.days++;
+      if(!out.first) out.first=k;
+    });
+    return out;
+  }
+  function elapsedDays(first){
+    var t=new Date();
+    var start=first?new Date(first+'T00:00:00'):new Date(t.getFullYear(),t.getMonth(),t.getDate());
+    var days=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-start)/86400000)+1;
+    return Math.max(1,days);
+  }
+  function rows(){
+    var s=sp(); if(!s) return [];
+    var c=cfg(false), list=[];
+    var ems=Object.keys(s.worship||{});
+    if(!ems.length && me()) ems=[me()];
+    ems.forEach(function(em){
+      var rec=s.worship[em]||{};
+      var m=monthOf(rec);
+      var days=elapsedDays(m.first);
+      var missedPrayers=Math.max(0, days*5-m.prayers);
+      var missedWird=Math.max(0, days-m.wirdDays);
+      var gross=m.pts*n(c.pv);
+      var earned=Math.min(gross, n(c.cap));
+      var capped=gross>n(c.cap);
+      var fines=missedPrayers*n(c.finePrayer)+missedWird*n(c.fineWird);
+      var net=c.dir==='deduct' ? earned-fines : earned;
+      var mem=(s.members||[]).filter(function(x){ return String(x.email||'').toLowerCase()===em; })[0];
+      list.push({email:em, name:(mem&&mem.name)||(em?em.split('@')[0]:'أنت'), pts:m.pts, days:days,
+                 earned:earned, capped:capped, gross:gross, missedPrayers:missedPrayers, missedWird:missedWird,
+                 fines:fines, net:net, belowMin: n(c.minPts)>0 && m.pts<n(c.minPts)});
+    });
+    return list.sort(function(a,b){ return b.pts-a.pts; });
+  }
+
+  window.munaSaveCfg=function(){
+    var c=cfg(true); if(!c) return;
+    c.pv=n((document.getElementById('munaCfgPv')||{}).value);
+    c.cap=n((document.getElementById('munaCfgCap')||{}).value);
+    c.minPts=n((document.getElementById('munaCfgMin')||{}).value);
+    c.finePrayer=n((document.getElementById('munaCfgFP')||{}).value);
+    c.fineWird=n((document.getElementById('munaCfgFW')||{}).value);
+    var sel=document.getElementById('munaCfgDir'); if(sel) c.dir=sel.value;
+    try{ persist(); }catch(e){}
+    try{ toast('اتحفظت شروط الحساب ✅'); }catch(e){}
+    try{ if(window.render) window.render(); }catch(e){}
+  };
+
+  function card(){
+    var c=cfg(false), R=rows();
+    var totalEarned=R.reduce(function(a,x){ return a+n(x.earned); },0);
+    var totalFines=R.reduce(function(a,x){ return a+n(x.fines); },0);
+    var html='<div class="card section" id="munaMoneyCard"><h3>💵 حساب الشهر (بالجنيه)</h3>'
+      +'<div class="muted tiny">التطبيق بيحسب بس — مفيش أي دفع حقيقي ولا كارت ولا خصم من حساب. انت اللي بتسدد بينكم.</div>'
+      +'<div class="row wrap section" style="gap:6px">'
+      +'<label style="flex:1;min-width:140px">قيمة النقطة (ج)<input id="munaCfgPv" class="field" type="number" inputmode="decimal" value="'+c.pv+'"></label>'
+      +'<label style="flex:1;min-width:140px">سقف الفرد في الشهر (ج)<input id="munaCfgCap" class="field" type="number" inputmode="decimal" value="'+c.cap+'"></label>'
+      +'<label style="flex:1;min-width:140px">الحد الأدنى (نقطة)<input id="munaCfgMin" class="field" type="number" inputmode="numeric" value="'+c.minPts+'"></label>'
+      +'<label style="flex:1;min-width:140px">غرامة الصلاة الفايتة (ج)<input id="munaCfgFP" class="field" type="number" inputmode="decimal" value="'+c.finePrayer+'"></label>'
+      +'<label style="flex:1;min-width:140px">غرامة الورد (ج)<input id="munaCfgFW" class="field" type="number" inputmode="decimal" value="'+c.fineWird+'"></label>'
+      +'<label style="flex:1;min-width:200px">الغرامة تتحسب إزاي<select id="munaCfgDir" class="field">'
+      +'<option value="deduct"'+(c.dir==='deduct'?' selected':'')+'>تتخصم من مستحق الشخص</option>'
+      +'<option value="record"'+(c.dir==='record'?' selected':'')+'>تتسجل على العيلة بس</option>'
+      +'</select></label>'
+      +'<button class="btn primary" onclick="munaSaveCfg()">حفظ الشروط</button></div>';
+
+    if(!R.length){
+      html+='<div class="muted tiny">لسه مفيش تسجيلات الشهر ده.</div></div>';
+      return html;
+    }
+    html+='<div class="list">'+R.map(function(x){
+      return '<div class="item" style="align-items:flex-start"><div class="item-main">'
+        +'<b>'+esc2(x.name)+'</b>'
+        +'<small>'+x.pts+' نقطة · '+x.earned+' ج'+(x.capped?' (وصل للسقف، كان هياخد '+x.gross+' ج)':'')+'</small>'
+        +'<small>فايت '+x.missedPrayers+' صلاة و '+x.missedWird+' ورد · غرامات '+x.fines+' ج'+(x.belowMin?' · تحت الحد الأدنى':'')+'</small>'
+        +(c.dir==='deduct'?'<small><b>الصافي: '+x.net+' ج</b></small>':'<small>الصافي قبل الغرامة: '+x.earned+' ج</small>')
+        +'</div></div>';
+    }).join('')+'</div>';
+    html+='<div class="muted tiny section">مجموع المكافآت '+egp(totalEarned)+' ج · مجموع الغرامات '+egp(totalFines)+' ج · '
+      +(c.dir==='deduct'?'الغرامات بتتخصم من مستحق كل واحد.':'الغرامات متسجلة على العيلة بس ومش بتتخصم من حد.')
+      +' · السقف '+c.cap+' ج للفرد في الشهر.</div></div>';
+    return html;
+  }
+
+  // paint the money card after the page paints, and make sure the page title exists before render reads it
+  function meta(){ try{ window.meta=window.meta||{}; if(!window.meta.munafisun) window.meta.munafisun=['المتنافسون','نافس عيلتك في الطاعات']; }catch(e){} }
+  var _render=window.render;
+  if(typeof _render==='function'){
+    window.render=function(){
+      meta();
+      try{ _render.apply(this,arguments); }catch(e){ console.warn('render',e); }
+      try{
+        meta();
+        if(window.page==='munafisun'){
+          var view=document.getElementById('view');
+          if(view && !document.getElementById('munaMoneyCard')){
+            var d=document.createElement('div'); d.innerHTML=card(); view.appendChild(d.firstChild);
+          }
+        }
+      }catch(e){}
+    };
+  }
+  meta();
+})();
+</script>
+<script>
+/* v1 - «المتنافسون»: recitation (تسميع) requests approved by a family supervisor.
+   The app never judges a recitation. A person approves, and only then do the 5 points land. */
+(function(){
+  function sp(){ try{ return current(); }catch(e){ return null; } }
+  function me(){ try{ return String((db.profile&&db.profile.email)||'').toLowerCase(); }catch(e){ return ''; } }
+  function myName(){ try{ return (db.profile&&db.profile.name)||'عضو'; }catch(e){ return 'عضو'; } }
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function isSupervisor(){
+    try{
+      var s=sp(); if(!s) return false;
+      var m=(s.members||[]).filter(function(x){ return String(x.email||'').toLowerCase()===me(); })[0];
+      if(m && (m.role==='owner'||m.role==='admin')) return true;
+      if(window.isOwner) return !!window.isOwner(s);
+    }catch(e){}
+    return false;
+  }
+
+  window.munaAskRecite=function(kind){
+    var s=sp(); if(!s) return;
+    s.worshipReq=s.worshipReq||[];
+    var ref=(document.getElementById('munaRecRef')||{}).value||'';
+    if(!String(ref).trim()){ try{ toast('اكتب اسم السورة أو رقم الحديث'); }catch(e){} return; }
+    s.worshipReq.push({id:(window.uid?uid():('r'+Date.now())), email:me(), name:myName(), kind:kind, ref:String(ref).trim(), status:'pending', at:todayStr()});
+    try{ persist(); }catch(e){}
+    try{ toast('اتبعت للمشرف يراجعه ✅'); }catch(e){}
+    try{ window.render(); }catch(e){}
+  };
+  window.munaAnswerRecite=function(id,ok){
+    var s=sp(); if(!s||!s.worshipReq) return;
+    if(!isSupervisor()){ try{ toast('الموافقة للمشرف بس'); }catch(e){} return; }
+    var r=s.worshipReq.filter(function(x){ return x.id===id; })[0]; if(!r) return;
+    r.status=ok?'approved':'rejected';
+    if(ok){
+      var em=r.email||'me';
+      s.worship=s.worship||{};
+      s.worship[em]=s.worship[em]||{d:{}};
+      var t=todayStr();
+      s.worship[em].d[t]=s.worship[em].d[t]||{p:[0,0,0,0,0],n:0,f:0,am:0,ae:0,tz:0,q:0,h:0,r:0};
+      s.worship[em].d[t].r=(Number(s.worship[em].d[t].r)||0)+1;
+    }
+    try{ persist(); }catch(e){}
+    try{ toast(ok?'اتقبل التسميع، والنقاط نزلت ✅':'اترفض التسميع'); }catch(e){}
+    try{ window.render(); }catch(e){}
+  };
+
+  function card(){
+    var s=sp(); if(!s) return '';
+    var req=(s.worshipReq||[]).filter(function(x){ return x.status==='pending'; });
+    var sup=isSupervisor();
+    var html='<div class="card section" id="munaReciteCard"><h3>🧠 تسميع (٥ نقاط)</h3>'
+      +'<div class="muted tiny">التطبيق مش بيصحح التسميع بنفسه. انت بتكتب هتسمّع إيه، والمشرف في العيلة هو اللي يوافق، وبعد موافقته بتنزل النقاط.</div>'
+      +'<div class="row section"><input id="munaRecRef" class="field" placeholder="اسم السورة أو رقم الحديث"></div>'
+      +'<div class="row wrap" style="gap:6px"><button class="btn small" onclick="munaAskRecite(\'quran\')">📖 قرآنه</button><button class="btn small" onclick="munaAskRecite(\'hadith\')">📚 حديثه</button></div>';
+    if(req.length){
+      html+='<div class="section"><div class="muted tiny">طلبات مستنية ('+req.length+')</div><div class="list">'+req.map(function(r){
+        return '<div class="item"><div class="item-main"><b>'+esc2(r.name)+'</b><small>'+(r.kind==='quran'?'قرآن':'حديث')+' · '+esc2(r.ref)+' · '+esc2(r.at)+'</small></div>'
+          +(sup?'<button class="btn primary small" onclick="munaAnswerRecite(\''+r.id+'\',true)">✅ موافقة</button><button class="btn danger small" onclick="munaAnswerRecite(\''+r.id+'\',false)">❌ رفض</button>':'<span class="pill">مستني المشرف</span>')
+          +'</div>';
+      }).join('')+'</div></div>';
+    } else {
+      html+='<div class="muted tiny section">مفيش طلبات تسميع مستنية.</div>';
+    }
+    html+='<div class="muted tiny">الصوت مش بيتسجل جوه التطبيق في النسخة دي: تسجيل الصوت محتاج تخزين مدفوع، ومساحة العيلة مستند واحد مايستحملش صوت.</div></div>';
+    return html;
+  }
+
+  var _render=window.render;
+  if(typeof _render==='function'){
+    window.render=function(){
+      try{ _render.apply(this,arguments); }catch(e){}
+      try{
+        if(window.page==='munafisun'){
+          var view=document.getElementById('view');
+          if(view && !document.getElementById('munaReciteCard')){
+            var d=document.createElement('div'); d.innerHTML=card(); view.appendChild(d.firstChild);
+          }
+        }
+      }catch(e){}
+    };
+  }
+})();
+</script>
 </body></html>
