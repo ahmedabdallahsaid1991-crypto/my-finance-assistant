@@ -7984,7 +7984,6 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
   };
 
   /* v1 - ورد الأرباع: ٢٤٠ ربع بالترتيب من الفاتحة للناس، والنقطة بس عند آخر صفحة في الربع */
-  function quartersOf(sn){ var m={}; (MSH.data?surahOf(sn):null); return m; }
   function qRange(q){
     if(!MSH.data) return null;
     var first=null,last=null,lastPage=0,juz=1;
@@ -8359,7 +8358,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212013327';
+window.__MFA_BUILD_ID='20261212013544';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8604,7 +8603,6 @@ window.__MFA_BUILD_ID='20261212013327';
       rest.forEach(function(c){ v.appendChild(c); });
     }catch(e){}
   }
-  window.__munaReorder=reorder;
   setInterval(reorder,700);
   document.addEventListener('click',function(){ setTimeout(reorder,400); },true);
 })();
