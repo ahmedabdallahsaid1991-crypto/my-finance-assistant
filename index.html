@@ -6351,7 +6351,7 @@ function sendDM(){
   }
   function dayPts(d){
     if(!d) return 0;
-    var p=(d.p||[]).filter(Boolean).length*PTS.pray;
+    var p=((d.pt&&d.pt.some(function(x){return x;}))?d.pt:(d.p||[])).filter(Boolean).length*PTS.pray;
     var n=Math.min((Number(d.n)||0)*PTS.nafl, PTS.naflMax);
     var f=d.f?PTS.fast:0;
     var a=(d.am?PTS.adhkar:0)+(d.ae?PTS.adhkar:0);
@@ -6386,7 +6386,17 @@ function sendDM(){
   /* ---------- marks ---------- */
   window.munaPray=function(i){
     var d=day(true); if(!d) return;
-    d.p=d.p||[0,0,0,0,0]; d.p[i]=d.p[i]?0:1; save(); paint();
+    d.p=d.p||[0,0,0,0,0];
+    d.pt=d.pt||[0,0,0,0,0];
+    if(d.p[i]){ d.p[i]=0; d.pt[i]=0; }
+    else{
+      d.p[i]=1;
+      var inTime=1;
+      try{ if(window.__munaPrayerWindow) inTime=window.__munaPrayerWindow(i)?1:0; }catch(e){ inTime=1; }
+      d.pt[i]=inTime;
+      if(!inTime){ try{ toast('اتسجلت، بس بعد وقتها — مفيش نقاط'); }catch(e){} }
+    }
+    save(); paint();
   };
   window.munaNafl=function(){
     var d=day(true); if(!d) return;
@@ -6508,6 +6518,7 @@ function sendDM(){
       +'<button class="btn small" onclick="munaQuranRead()" style="'+(d.q?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.q?'✅':'📖')+' ورد قرآن</button>'
       +'<button class="btn small" onclick="munaHadithRead()" style="'+(d.h?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.h?'✅':'📚')+' قرأت حديث</button>'
       +'</div>'
+      +((function(){ try{ var late=(d.p||[]).filter(function(v,i){ return v && d.pt && d.pt[i]===0; }).length; return late?('<div class="muted tiny" style="margin-top:6px;color:#e6c877">'+late+' صلاة اتسجلت بعد وقتها — بتتحسب عبادة من غير نقاط.</div>'):''; }catch(e){ return ''; } })())
       +'<div class="muted tiny" style="margin-top:10px">نقاط النهاردة: <b>'+dayPts(d)+'</b>'+(window.__munaStreakPts?(' · سلسلة: '+window.__munaStreakPts()+' نقطة'):'')+'</div></div>';
 
     html+='<div class="card section"><h3>📿 المسبحة</h3>'
@@ -6518,7 +6529,8 @@ function sendDM(){
       +'<div class="muted tiny">كل 100 تسبيحة = '+PTS.tasbih+' نقطة</div></div></div>';
 
     html+='<div class="card section"><h3>🎯 قواعد النقاط</h3><div class="list">'
-      +'<div class="item"><span>فرض</span><span class="pill">'+PTS.pray+'</span></div>'
+      +'<div class="item"><span>فرض في وقته</span><span class="pill">'+PTS.pray+'</span></div>'
+      +'<div class="item"><span>فرض بعد وقته (يتسجل، من غير نقاط)</span><span class="pill">0</span></div>'
       +'<div class="item"><span>نافلة (بحد أقصى 3 في اليوم)</span><span class="pill">'+PTS.nafl+' لكل واحدة</span></div>'
       +'<div class="item"><span>صيام يوم</span><span class="pill">'+PTS.fast+'</span></div>'
       +'<div class="item"><span>أذكار الصبح</span><span class="pill">'+PTS.adhkar+'</span></div>'
@@ -7219,6 +7231,17 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
     box.innerHTML=html;
   }
   window.munaReloadTimes=function(){ loadTimes(); };
+  window.__munaPrayerWindow=function(i){
+    try{
+      if(!times || !times.t) return true;
+      var start=mins(times.t[KEYS[i]]);
+      var end=(i<KEYS.length-1)?mins(times.t[KEYS[i+1]]):(24*60);
+      if(isNaN(start)) return true;
+      var now=nowMins();
+      if(i===KEYS.length-1 && now<start) return true; /* after midnight counts as the same night */
+      return now>=start && now<end;
+    }catch(e){ return true; }
+  };
 
   window.__munaStreakPts=streakPts;
   window.__munaHeroHtml=function(){
