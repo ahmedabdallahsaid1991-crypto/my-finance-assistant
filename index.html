@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
-<title>My Finance Assistant 7.9.32</title>
+<title>My Finance Assistant 7.9.33</title>
 <style>
 :root{--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--line:#263750;--text:#edf4ff;--muted:#91a4bd;--blue:#4d8dff;--cyan:#42d3c5;--green:#48d6a0;--red:#ff7185;--gold:#f5c76a;--shadow:0 14px 40px #0003}
 html.light,body.light{--bg:#f8fafc;--panel:#ffffff;--panel2:#eef2f7;--line:#dce4ef;--text:#172235;--muted:#66758b;--shadow:0 10px 30px #23334a12}
@@ -451,7 +451,7 @@ body.topmenu-open .top-dropdown{display:block}
         </span>
         <div class="auth-brand">
           <b>My Finance Assistant</b>
-          <small>الإصدار 7.9.32</small>
+          <small>الإصدار 7.9.33</small>
         </div>
       </div>
 
@@ -502,7 +502,7 @@ body.topmenu-open .top-dropdown{display:block}
 </div>
 <div class="shell">
 <aside class="sidebar">
- <div class="brand"><div class="logo">₣</div><div><b>My Finance Assistant</b><small>Version 7.9.32</small></div></div><div class="card" style="display:flex;gap:10px;align-items:center;padding:10px;margin:6px 2px 0"><img id="sideProfilePhoto" src="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div style="min-width:0"><b id="sideProfileName" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">مستخدم</b><small class="muted" id="sideProfileEmail" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small><small id="sideProfileStatus" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2,#888);font-size:12px"></small><button class="btn small" style="margin-top:6px" onclick="goPage('settings')">✏️ عدّل بروفايلي</button></div></div>
+ <div class="brand"><div class="logo">₣</div><div><b>My Finance Assistant</b><small>Version 7.9.33</small></div></div><div class="card" style="display:flex;gap:10px;align-items:center;padding:10px;margin:6px 2px 0"><img id="sideProfilePhoto" src="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div style="min-width:0"><b id="sideProfileName" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">مستخدم</b><small class="muted" id="sideProfileEmail" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small><small id="sideProfileStatus" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2,#888);font-size:12px"></small><button class="btn small" style="margin-top:6px" onclick="goPage('settings')">✏️ عدّل بروفايلي</button></div></div>
  <div class="card" id="familyMembersCard" style="padding:12px;margin:6px 2px 0">
   <div class="row between"><b>👨‍👩‍👧 أفراد العائلة</b><small class="muted" id="famNameLabel"></small></div>
   <div id="familyMembersList" style="display:grid;gap:6px;margin-top:10px"></div>
@@ -557,7 +557,7 @@ body.topmenu-open .top-dropdown{display:block}
 
 <div class="top-dropdown" id="topDropdown">
 <div class="row between"><div class="row"><div class="logo">₣</div><b>القايمة</b></div><button class="btn icon" onclick="toggleTopMenu(false)">✕</button></div>
-<div class="dd-head-sub">My Finance Assistant <span id="ddVer">7.9.32</span></div>
+<div class="dd-head-sub">My Finance Assistant <span id="ddVer">7.9.33</span></div>
 <div class="dd-ctl" id="ddCtl"></div>
 <div class="top-dropdown-grid"><button data-bnav="dashboard" onclick="goPage('dashboard');toggleTopMenu(false)"><span class="ico">⌂</span>لوحة التحكم</button><button data-bnav="transactions" onclick="goPage('transactions');toggleTopMenu(false)"><span class="ico">⇄</span>الحركات المالية</button><button data-bnav="wallets" onclick="goPage('wallets');toggleTopMenu(false)"><span class="ico">▣</span>الحسابات والمحافظ</button><button data-bnav="budgets" onclick="goPage('budgets');toggleTopMenu(false)"><span class="ico">▤</span>الميزانيات</button><button data-bnav="prices" onclick="goPage('prices');toggleTopMenu(false)"><span class="ico">💰</span>الأسعار الحية</button><button data-bnav="bills" onclick="goPage('bills');toggleTopMenu(false)"><span class="ico">◷</span>الالتزامات والفواتير</button><button data-bnav="goals" onclick="goPage('goals');toggleTopMenu(false)"><span class="ico">◎</span>أهداف الادخار</button><button data-bnav="assets" onclick="goPage('assets');toggleTopMenu(false)"><span class="ico">◇</span>الأصول والديون</button><button data-bnav="reports" onclick="goPage('reports');toggleTopMenu(false)"><span class="ico">▥</span>التقارير والتحليلات</button><button data-bnav="planner" onclick="goPage('planner');toggleTopMenu(false)"><span class="ico">✧</span>التخطيط المالي</button><button data-bnav="assistant" onclick="goPage('assistant');toggleTopMenu(false)"><span class="ico">✦</span>المساعد المالي</button><button data-bnav="family" onclick="goPage('family');toggleTopMenu(false)"><span class="ico">♧</span>كوّن عائلة</button><button data-bnav="settings" onclick="goPage('settings');toggleTopMenu(false)"><span class="ico">⚙</span>الإعدادات والنسخ الاحتياطي</button></div><div class="dropdown-grip"></div>
 </div>
@@ -967,7 +967,7 @@ function openGroupChat(gid){ var s=current(); var g=(s.groups||[]).find(function
 function sendGroupMsg(gid){ var s=current(); var g=(s.groups||[]).find(function(x){return x.id===gid;}); if(!g) return; var inp=document.getElementById('groupMsgInput'); var txt=(inp.value||'').trim(); if(!txt) return; g.msgs=g.msgs||[]; g.msgs.push({id:uid(), who:db.profile.name||'عضو', email:db.profile.email||'', photo:db.profile.photo||'', text:txt, time:new Date().toLocaleString('en-GB')}); persist(); openGroupChat(gid); }
 function groupsCard(s){ var gs=s.groups||[]; return `<div class="card section"><div class="row between"><h3 style="margin:0">👥 جروبات العائلة</h3><button class="btn primary" onclick="createGroup()">＋ جروب جديد</button></div><div class="list section">${gs.length? gs.map(function(g){ return `<div class="item" onclick="openGroupChat('${g.id}')" style="cursor:pointer"><div class="item-main"><b>👥 ${esc(g.name)}</b><small>${(g.msgs||[]).length? esc((g.msgs[g.msgs.length-1]||{}).text||'') : 'لسه مفيش رسائل'}</small></div><span>›</span></div>`; }).join('') : '<p class="muted">مفيش جروبات لسه — اعمل جروب لموضوع معين (البيت، المصاريف، المدارس...)</p>'}</div></div>`; }
 function family(s){if(window.firebaseWatchJoinRequests && s.type==='family' && s.joinCode) window.firebaseWatchJoinRequests(s.joinCode);if(window.firebaseWatchCalls && s.type==='family' && s.joinCode) window.firebaseWatchCalls(s.joinCode);let chat=s.familyChat||[];let members=s.members||[];return `${s.type!=='family' ? (db.spaces.find(x=>x.type==='family') ? `<div class="card section" style="text-align:center;padding:22px;border:2px solid var(--blue)"><h2 style="margin:0">👨‍👩‍👧 عندك مساحة عائلة جاهزة</h2><p class="muted">انت دلوقتي في مساحتك الشخصية. مساحة العائلة <b>${esc(db.spaces.find(x=>x.type==='family').name)}</b> موجودة وجاهزة.</p><button class="btn primary" onclick="switchToFamilySpace()" style="font-size:17px;padding:13px 26px">👨‍👩‍👧 افتح مساحة العائلة</button></div>` : `<div class="card section" style="text-align:center;padding:22px"><h2 style="margin:0">👨‍👩‍👧 كوّن عائلة</h2><p class="muted">اعمل مساحة عائلة، ابعت الكود لعيلتك، وهم يبعتولك طلبات انضمام تقبلها أو ترفضها.</p><button class="btn primary" onclick="createFamilySpace()" style="font-size:17px;padding:13px 26px">＋ كوّن عائلتي</button></div>`) : ''}<div class="card section" style="background:linear-gradient(135deg,var(--blue),var(--cyan));color:#fff;text-align:center;padding:18px"><div style="font-size:15px;opacity:.9">🔑 كود دعوة عيلتك - ابعته لعيلتك بس</div><div style="font-size:38px;font-weight:800;letter-spacing:6px;margin:8px 0">${esc(s.joinCode||'')}</div><button class="btn" onclick="copyJoinCode()" style="background:#fff;color:#0f1b2e;font-weight:700">📋 نسخ الكود</button><div style="font-size:12px;opacity:.85;margin-top:8px">اللي معاه الكود ده يقدر ينضم لمساحة العائلة دي من أي جهاز</div></div>${familyTreeCard(s)}${spaceMembersCard(s)}${approvalsCard(s)}${spaceManageCard(s)}${directChatsCard()}${statusesStrip(s)}${groupsCard(s)}<div class="grid two"><div class="card"><div class="row between wrap"><div><h3>💬 شات العائلة</h3><p class="muted tiny">مساحة ${esc(s.name)} - ${members.length} أعضاء - شات زي الواتس - نص وصور وفويس ومكالمات</p></div><span class="pill green">● متصل - ${esc(db.profile.name||'أنت')}</span><button class="btn small" onclick="clearFamilyChat()" title="مسح كل رسائل شات العائلة">🗑️ مسح الشات</button></div><div id="famBox" style="height:380px;overflow:auto;display:grid;gap:8px;padding:12px;background:var(--panel2);border-radius:12px;margin:12px 0">${chat.map(c=>chatBubble(c)).join('')||`<div class="empty">لا توجد رسائل بعد - ابدأ بأول رسالة للعائلة 👋</div>`}</div><div class="row"><input id="famInput" class="field" placeholder="اكتب رسالة للعائلة..."><label class="btn" style="cursor:pointer">📷<input id="famPhotoInput" type="file" accept="image/*" hidden></label><button class="btn" id="famVoiceBtn" onclick="toggleVoiceNote()">🎤</button><button class="btn" onclick="startVoiceCall()">📞 مكالمة</button><button class="btn primary" onclick="sendFamilyMsg()">إرسال ➤</button></div><div class="row wrap section"><button class="btn small" onclick="sendFamilyQuick('💰 صرفت كام النهاردة؟ حد سجل مصاريفه؟')">💰 صرفتوا كام؟</button><button class="btn small" onclick="sendFamilyQuick('📊 فاضل كام للإيجار الشهر ده؟')">🏠 الإيجار</button><button class="btn small" onclick="sendFamilyQuick('🎯 مين وصل لهدفه؟')">🎯 الأهداف</button><button class="btn small" onclick="sendFamilyQuick('🛒 محتاجين نشتري إيه من السوبر ماركت؟')">🛒 السوبر ماركت</button></div><p class="muted tiny" style="margin-top:10px">💡 الصور والفويس بتتحفظ مع بياناتك. المكالمة بتفتح شاشة مكالمة بالميكروفون - الربط بين جهازين محتاج الخطوة الجاية.</p></div><div class="card"><div class="row between wrap"><div><h3>أعضاء ${esc(s.name)}</h3><p class="muted tiny">صلاحيات كل عضو - مين يقدر يشوف إيه ويعدل إيه</p></div>${(isOwner(s)||myPerms(s).members)?`<button class="btn primary" data-action="new-member">＋ إضافة عضو</button>`:``}</div><div class="list" style="margin-top:12px">${members.map(m=>`<div class="item"><div class="item-main"><b>${esc(m.name)}</b><small>${esc(m.email||(m.noAccount||!m.email?'من غير حساب':'بدون بريد'))} · ${m.role==='owner'?'مالك':m.role==='admin'?'مدير':'عضو'}</small><small>الصلاحيات: ${Object.entries(m.permissions||{}).filter(x=>x[1]).map(x=>x[0]).join('، ')||'لا توجد'}</small></div><button class="btn small" onclick="openDM('${esc(m.email||'')}','${esc(m.name)}')">💬 كلمه لوحده</button>${(isOwner(s)||myPerms(s).members)?`<button class="btn small" data-edit-member="${m.id}">الصلاحيات</button>`:``}${(isOwner(s)&&m.role!=='owner')?`<button class="btn small danger" onclick="window.__mfaRemoveMember('${esc(m.email||m.id||'')}','${esc(m.name||'')}')" title="حذف العضو">🗑️ حذف</button>`:``}</div>`).join('')}</div><div class="card section" style="background:var(--panel2);border:1px dashed var(--blue)"><h3>🔑 دعوة العائلة - كود الانضمام</h3><p class="muted tiny">الكود ده تبعته <b>انت بنفسك</b> لعيلتك بس. اللي معهوش الكود مش هيعرف يدخل المساحة دي.</p><div class="row wrap" style="margin:10px 0"><span style="font-size:26px;font-weight:800;letter-spacing:4px;background:var(--panel);padding:8px 18px;border-radius:12px;border:1px solid var(--line)">${esc(s.joinCode||'')}</span><button class="btn" onclick="copyJoinCode()">📋 نسخ الكود</button><button class="btn" onclick="regenJoinCode()">🔄 كود جديد</button></div><p class="muted tiny">⚠️ لو غيّرت الكود، الكود القديم بيقف، ولازم تبعت الجديد لعيلتك.</p><div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h4 style="margin:0 0 8px">انضم لعائلة بكود</h4><div class="row"><input id="joinCodeInput" class="field" placeholder="اكتب كود الدعوة اللي وصلك" style="text-transform:uppercase"><button class="btn primary" onclick="joinFamilyByCode()">انضم ✅</button></div></div></div><div class="card section" style="background:var(--panel2);border:1px solid var(--blue)"><h3>📩 رسالة دعوة جاهزة - ابعتها لأي حد عايز ينضم</h3><p class="muted tiny">انسخ النص ده وابعتهوله على الواتس، وبعدين ابعتله لينك التطبيق من زرار المشاركة اللي في صفحة التطبيق.</p><div style="background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;line-height:2;margin-top:10px">أنا عملت عيلتنا على تطبيق <b>My Finance Assistant</b> 👨‍👩‍👧<br>حمّل التطبيق من اللينك اللي هبعتهولك، واعمل حساب ببريدك وكلمة مرور من اختيارك،<br>بعدين افتح <b>(كوّن عائلة)</b> واكتب كود الدعوة: <b style="font-size:20px;letter-spacing:3px">${esc(s.joinCode||'')}</b><br>بعدين ابعتلي <b>طلب انضمام</b>، وأنا هقبلك وتدخل معانا في <b>شات العائلة</b> وتشوف <b>مساحة العائلة كلها</b>.</div></div><div class="card section" style="background:var(--panel2)"><h3>📩 طلبات الانضمام</h3>${(s.joinRequests||[]).filter(r=>r.status==='pending').length ? (s.joinRequests||[]).filter(r=>r.status==='pending').map(r=>`<div class="item"><div class="item-main"><b>${esc(r.name||'عضو جديد')}</b><small>${esc(r.email||'')}</small><small>${esc(r.time||'')}</small></div><button class="btn primary small" onclick="answerJoinRequest('${r.id}',true)">✅ قبول</button><button class="btn danger small" onclick="answerJoinRequest('${r.id}',false)">❌ رفض</button></div>`).join('') : `<p class="muted tiny">مفيش طلبات معلقة دلوقتي.</p>`}${s.status==='pending' ? `<div class="card" style="background:#fef3c7;color:#92400e;margin-top:12px"><b>⏳ طلبك مستني موافقة رب الأسرة</b><p style="margin:6px 0">أول ما يقبلك هتشوف مساحة العائلة والشات.</p><button class="btn" onclick="checkJoinStatus()">🔄 تحديث حالة الطلب</button></div>` : ''}</div><div class="card section" style="background:var(--panel2)"><h3>المساحات</h3><div class="row wrap"><button class="btn" data-action="new-space">＋ إنشاء مساحة شخصية أو عائلية</button><span class="muted tiny">كل مساحة لها بيانات ومحافظ مستقلة.</span></div><p class="muted tiny">المساحة الحالية: <b>${esc(s.name)}</b> - لو عملت مساحة عائلية، الشات والأعضاء بتوعها مستقلين عن مساحتك الشخصية.</p></div></div></div>`}
-function settings(){return `<div class="grid two"><div class="card"><h3>التفضيلات</h3><div class="form-grid"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="profilePhotoPreview" src="${esc(db.profile.photo||'')}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div><label class="btn" style="cursor:pointer">📸 اختار صورتك<input id="profilePhotoInput" type="file" accept="image/*" hidden></label><small class="muted" style="display:block;margin-top:6px">صورتك بتتصغّر أوتوماتيك وبتتحفظ مع بياناتك — هتظهر في الشات جنب اسمك</small></div></div><label>الاسم<input id="profileName" class="field" value="${esc(db.profile.name)}"></label><label>الحالة 💬 (زي واتساب)<input id="profileStatus" class="field" placeholder="مثال: متاح، مشغول، في الشغل..." value="${esc(db.profile.status||'')}"></label><div class="row wrap" style="gap:6px;margin:-4px 0 10px">${['🟢 متاح','🔴 مشغول','💼 في الشغل','😴 نايم','✈️ مسافر','🏠 في البيت'].map(function(t){return `<button type="button" class="btn small" onclick="document.getElementById('profileStatus').value='${t}'">${t}</button>`}).join('')}</div><label>البريد الإلكتروني (مش بيتغير)<input id="profileEmail" class="field" value="${esc(db.profile.email)}" disabled style="opacity:.6"></label><label>العملة الأساسية<select id="baseCurrency" class="field">${['EGP','USD','EUR','SAR','AED','GBP'].map(c=>`<option ${db.settings.baseCurrency===c?'selected':''}>${c}</option>`).join('')}</select></label><label>سعر الدولار بالجنيه<input id="rateUSD" class="field" type="number" value="${db.settings.rates.USD}"></label><label>سعر اليورو بالجنيه<input id="rateEUR" class="field" type="number" value="${db.settings.rates.EUR}"></label><label>سعر الريال بالجنيه<input id="rateSAR" class="field" type="number" value="${db.settings.rates.SAR}"></label><label>سعر الدرهم بالجنيه<input id="rateAED" class="field" type="number" value="${db.settings.rates.AED}"></label><label>سعر الإسترليني بالجنيه<input id="rateGBP" class="field" type="number" value="${db.settings.rates.GBP}"></label><label>سعر الذهب عيار 21/جرام<input id="goldRate" class="field" type="number" value="${db.settings.gold21}"></label><label>سعر جرام الفضة<input id="silverRate" class="field" type="number" value="${db.settings.silverGram||55}"></label><div class="row wrap" style="margin-top:8px"><button class="btn primary" id="refreshRatesBtn">🔄 تحديث أسعار العملات والذهب تلقائياً</button><small class="muted" id="ratesUpdatedAt"></small></div><div class="row wrap" style="margin-top:8px"><button class="btn" id="enableNotifBtn">🔔 فعّل إشعارات المتصفح</button><small class="muted">للتنبيهات والفواتير حتى لو التبويب مفتوح</small></div><label>مفتاح VAPID للإشعارات (اختياري - من Firebase Console > Cloud Messaging)<input id="vapidKey" class="field" type="password" placeholder="الصقه هنا لو فعّلت FCM"></label><p class="muted tiny">المصدر الأساسي: <a href="https://getdaleelak.com" target="_blank">Daleelak</a> - أسعار السوق المصري المرخص (بنوك + تجار دهب) لحظياً، مجاني وبدون مفتاح، وبيعرض سعر البيع والشراء. لو المصدر المصري مش متاح، التطبيق بيرجع تلقائياً لأسعار العملات من Frankfurter وسعر الذهب العالمي من goldprice.org. سعر الذهب هنا بدون مصنعية أو دمغة — عدّله يدوياً لو عايز سعر محلّك.</p></div><div class="card"><h3>🖼️ صورة خلفية التطبيق</h3><p class="muted">اختار صورة تفضل ورا التطبيق كله.</p><label class="btn section" style="cursor:pointer">📷 اختار صورة<input id="bgImageInput" type="file" accept="image/*" hidden></label><button class="btn section" id="bgRemoveBtn">🗑️ إزالة الخلفية</button><p class="muted tiny">الصورة بتتضغط أوتوماتيك وبتتخزن مع بياناتك.</p></div><div class="card"><h3>🔠 حجم الخط</h3><p class="muted">كبّر الخط لو بتحب القراءة المريحة.</p><select id="fontSizeSelect" class="field"><option value="">عادي</option><option value="lg">كبير</option><option value="xl">كبير جدًا</option></select></div><button class="btn primary section" id="saveSettings">حفظ الإعدادات</button><button class="btn danger section" style="margin-top:8px" onclick="if(confirm('تسجيل الخروج من حسابك؟')){window.__MFA_signOut&&window.__MFA_signOut()}">🚪 تسجيل خروج</button><p class="muted tiny">لو خرجت، التطبيق هيرجع لشاشة الدخول وهتدخل تاني بالبريد وكلمة المرور.</p><button class="btn danger section" style="margin-top:8px" id="deleteAccountBtn">🗑️ حذف الحساب نهائيًا</button><p class="muted tiny">بيمسح حسابك من Firebase وكل بياناتك السحابية وبيانات المتصفح. الإجراء ده مش بيرجع.</p><button class="btn danger section" style="margin-top:8px" onclick="if(confirm('هتمسح بيانات حسابك ده من السحابة وتبدأ نضيف؟ حساب الدخول نفسه هيفضل موجود وهتدخل بيه عادي.')){if(window.__MFA_resetCloudData){window.__MFA_resetCloudData().then(function(){try{localStorage.removeItem(KEY);}catch(e){}toast('اتمسحت بياناتك السحابية ✅');setTimeout(function(){location.reload();},600);});}else{try{localStorage.removeItem(KEY);}catch(e){}location.reload();}}">🧹 امسح بياناتي السحابية وابدأ نضيف</button><p class="muted tiny">بيمسح بياناتك من السحابة بس، وحساب الدخول بيفضل موجود. استخدمه لو حسابك لسه شايف بيانات حساب تاني.</p><button class="btn section" id="notifPermBtn">🔔 إشعارات المتصفح (والتطبيق مفتوح)</button><label class="row between" style="margin-top:10px"><span>🔊 المؤثرات الصوتية - أصوات قصيرة للتنبيهات والتأكيدات</span><input id="soundEffectsChk" type="checkbox" style="width:22px;height:22px"></label><button class="btn small" id="soundTestBtn">🔊 جرّب الصوت</button></div><div class="card"><h3>🔒 قفل التطبيق</h3><p class="muted">رقم سري من 4 أرقام بيطلب كل ما التطبيق يفتح.</p><label>الرقم السري (4 أرقام - سيبه فاضي لإلغاء القفل)<input id="pinInput" class="field" type="password" inputmode="numeric" maxlength="4" placeholder="••••" value="${(db.settings&&db.settings.pin)||''}"></label><button class="btn section" id="lockNowBtn">🔒 قفل التطبيق دلوقتي</button></div><div class="card"><h3>🏷️ الفئات المخصصة</h3><p class="muted">ضيف فئات بتاعتك، وهتظهر في قايمة التصنيف وانت بتسجل حركة.</p><div class="row"><input id="newCatInput" class="field" placeholder="مثال: مصاريف المدرسة"><button class="btn primary" id="addCatBtn">＋ إضافة</button></div><div class="list" id="customCatsList">${((db.settings&&db.settings.customCats)||[]).map(function(c){return '<div class="item"><span>'+esc(c)+'</span><button class="btn small" data-del-cat="'+esc(c)+'">حذف</button></div>';}).join('')||'<p class="muted tiny">مفيش فئات مخصصة لسه.</p>'}</div></div><div class="card"><h3>النسخ الاحتياطي والاستعادة</h3><p class="muted">احتفظ بنسخة JSON دورية. الاستعادة تستبدل بيانات هذا التطبيق في المتصفح.</p><p class="tiny muted">تنبيه: التخزين المحلي مرتبط ببيانات المتصفح والجهاز؛ مسح بيانات الموقع أو حذف ملف المتصفح قد يؤدي لفقدها.</p><div class="list"><button class="btn" id="exportBackup">⬇ تصدير نسخة احتياطية JSON</button><button class="btn" id="importBackup">⬆ استعادة نسخة JSON</button><input id="backupFile" type="file" accept="application/json" hidden><button class="btn" id="exportCSV">تصدير الحركات CSV</button><button class="btn danger" id="resetData">إعادة ضبط بيانات التطبيق</button></div></div></div><div class="card section"><h3>حالة النسخة</h3><p>My Finance Assistant 7.9.32 – دخول بالبريد + دعوات + شجرة عائلة</p><p class="muted">شغال على GitHub Pages + Firebase. الدخول بالبريد وكلمة المرور، والبيانات بتتزامن في السحابة، وشات العائلة بنظام عضوية (المالك والأعضاء بس). المكالمات الصوتية شغالة عبر WebRTC — لو المكالمة ما اشتغلتش بين شبكتين مختلفتين، اتأكد من إذن الميكروفون وجرّب تاني.</p></div>`}
+function settings(){return `<div class="grid two"><div class="card"><h3>التفضيلات</h3><div class="form-grid"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="profilePhotoPreview" src="${esc(db.profile.photo||'')}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div><label class="btn" style="cursor:pointer">📸 اختار صورتك<input id="profilePhotoInput" type="file" accept="image/*" hidden></label><small class="muted" style="display:block;margin-top:6px">صورتك بتتصغّر أوتوماتيك وبتتحفظ مع بياناتك — هتظهر في الشات جنب اسمك</small></div></div><label>الاسم<input id="profileName" class="field" value="${esc(db.profile.name)}"></label><label>الحالة 💬 (زي واتساب)<input id="profileStatus" class="field" placeholder="مثال: متاح، مشغول، في الشغل..." value="${esc(db.profile.status||'')}"></label><div class="row wrap" style="gap:6px;margin:-4px 0 10px">${['🟢 متاح','🔴 مشغول','💼 في الشغل','😴 نايم','✈️ مسافر','🏠 في البيت'].map(function(t){return `<button type="button" class="btn small" onclick="document.getElementById('profileStatus').value='${t}'">${t}</button>`}).join('')}</div><label>البريد الإلكتروني (مش بيتغير)<input id="profileEmail" class="field" value="${esc(db.profile.email)}" disabled style="opacity:.6"></label><label>العملة الأساسية<select id="baseCurrency" class="field">${['EGP','USD','EUR','SAR','AED','GBP'].map(c=>`<option ${db.settings.baseCurrency===c?'selected':''}>${c}</option>`).join('')}</select></label><label>سعر الدولار بالجنيه<input id="rateUSD" class="field" type="number" value="${db.settings.rates.USD}"></label><label>سعر اليورو بالجنيه<input id="rateEUR" class="field" type="number" value="${db.settings.rates.EUR}"></label><label>سعر الريال بالجنيه<input id="rateSAR" class="field" type="number" value="${db.settings.rates.SAR}"></label><label>سعر الدرهم بالجنيه<input id="rateAED" class="field" type="number" value="${db.settings.rates.AED}"></label><label>سعر الإسترليني بالجنيه<input id="rateGBP" class="field" type="number" value="${db.settings.rates.GBP}"></label><label>سعر الذهب عيار 21/جرام<input id="goldRate" class="field" type="number" value="${db.settings.gold21}"></label><label>سعر جرام الفضة<input id="silverRate" class="field" type="number" value="${db.settings.silverGram||55}"></label><div class="row wrap" style="margin-top:8px"><button class="btn primary" id="refreshRatesBtn">🔄 تحديث أسعار العملات والذهب تلقائياً</button><small class="muted" id="ratesUpdatedAt"></small></div><div class="row wrap" style="margin-top:8px"><button class="btn" id="enableNotifBtn">🔔 فعّل إشعارات المتصفح</button><small class="muted">للتنبيهات والفواتير حتى لو التبويب مفتوح</small></div><label>مفتاح VAPID للإشعارات (اختياري - من Firebase Console > Cloud Messaging)<input id="vapidKey" class="field" type="password" placeholder="الصقه هنا لو فعّلت FCM"></label><p class="muted tiny">المصدر الأساسي: <a href="https://getdaleelak.com" target="_blank">Daleelak</a> - أسعار السوق المصري المرخص (بنوك + تجار دهب) لحظياً، مجاني وبدون مفتاح، وبيعرض سعر البيع والشراء. لو المصدر المصري مش متاح، التطبيق بيرجع تلقائياً لأسعار العملات من Frankfurter وسعر الذهب العالمي من goldprice.org. سعر الذهب هنا بدون مصنعية أو دمغة — عدّله يدوياً لو عايز سعر محلّك.</p></div><div class="card"><h3>🖼️ صورة خلفية التطبيق</h3><p class="muted">اختار صورة تفضل ورا التطبيق كله.</p><label class="btn section" style="cursor:pointer">📷 اختار صورة<input id="bgImageInput" type="file" accept="image/*" hidden></label><button class="btn section" id="bgRemoveBtn">🗑️ إزالة الخلفية</button><p class="muted tiny">الصورة بتتضغط أوتوماتيك وبتتخزن مع بياناتك.</p></div><div class="card"><h3>🔠 حجم الخط</h3><p class="muted">كبّر الخط لو بتحب القراءة المريحة.</p><select id="fontSizeSelect" class="field"><option value="">عادي</option><option value="lg">كبير</option><option value="xl">كبير جدًا</option></select></div><button class="btn primary section" id="saveSettings">حفظ الإعدادات</button><button class="btn danger section" style="margin-top:8px" onclick="if(confirm('تسجيل الخروج من حسابك؟')){window.__MFA_signOut&&window.__MFA_signOut()}">🚪 تسجيل خروج</button><p class="muted tiny">لو خرجت، التطبيق هيرجع لشاشة الدخول وهتدخل تاني بالبريد وكلمة المرور.</p><button class="btn danger section" style="margin-top:8px" id="deleteAccountBtn">🗑️ حذف الحساب نهائيًا</button><p class="muted tiny">بيمسح حسابك من Firebase وكل بياناتك السحابية وبيانات المتصفح. الإجراء ده مش بيرجع.</p><button class="btn danger section" style="margin-top:8px" onclick="if(confirm('هتمسح بيانات حسابك ده من السحابة وتبدأ نضيف؟ حساب الدخول نفسه هيفضل موجود وهتدخل بيه عادي.')){if(window.__MFA_resetCloudData){window.__MFA_resetCloudData().then(function(){try{localStorage.removeItem(KEY);}catch(e){}toast('اتمسحت بياناتك السحابية ✅');setTimeout(function(){location.reload();},600);});}else{try{localStorage.removeItem(KEY);}catch(e){}location.reload();}}">🧹 امسح بياناتي السحابية وابدأ نضيف</button><p class="muted tiny">بيمسح بياناتك من السحابة بس، وحساب الدخول بيفضل موجود. استخدمه لو حسابك لسه شايف بيانات حساب تاني.</p><button class="btn section" id="notifPermBtn">🔔 إشعارات المتصفح (والتطبيق مفتوح)</button><label class="row between" style="margin-top:10px"><span>🔊 المؤثرات الصوتية - أصوات قصيرة للتنبيهات والتأكيدات</span><input id="soundEffectsChk" type="checkbox" style="width:22px;height:22px"></label><button class="btn small" id="soundTestBtn">🔊 جرّب الصوت</button></div><div class="card"><h3>🔒 قفل التطبيق</h3><p class="muted">رقم سري من 4 أرقام بيطلب كل ما التطبيق يفتح.</p><label>الرقم السري (4 أرقام - سيبه فاضي لإلغاء القفل)<input id="pinInput" class="field" type="password" inputmode="numeric" maxlength="4" placeholder="••••" value="${(db.settings&&db.settings.pin)||''}"></label><button class="btn section" id="lockNowBtn">🔒 قفل التطبيق دلوقتي</button></div><div class="card"><h3>🏷️ الفئات المخصصة</h3><p class="muted">ضيف فئات بتاعتك، وهتظهر في قايمة التصنيف وانت بتسجل حركة.</p><div class="row"><input id="newCatInput" class="field" placeholder="مثال: مصاريف المدرسة"><button class="btn primary" id="addCatBtn">＋ إضافة</button></div><div class="list" id="customCatsList">${((db.settings&&db.settings.customCats)||[]).map(function(c){return '<div class="item"><span>'+esc(c)+'</span><button class="btn small" data-del-cat="'+esc(c)+'">حذف</button></div>';}).join('')||'<p class="muted tiny">مفيش فئات مخصصة لسه.</p>'}</div></div><div class="card"><h3>النسخ الاحتياطي والاستعادة</h3><p class="muted">احتفظ بنسخة JSON دورية. الاستعادة تستبدل بيانات هذا التطبيق في المتصفح.</p><p class="tiny muted">تنبيه: التخزين المحلي مرتبط ببيانات المتصفح والجهاز؛ مسح بيانات الموقع أو حذف ملف المتصفح قد يؤدي لفقدها.</p><div class="list"><button class="btn" id="exportBackup">⬇ تصدير نسخة احتياطية JSON</button><button class="btn" id="importBackup">⬆ استعادة نسخة JSON</button><input id="backupFile" type="file" accept="application/json" hidden><button class="btn" id="exportCSV">تصدير الحركات CSV</button><button class="btn danger" id="resetData">إعادة ضبط بيانات التطبيق</button></div></div></div><div class="card section"><h3>حالة النسخة</h3><p>My Finance Assistant 7.9.33 – دخول بالبريد + دعوات + شجرة عائلة</p><p class="muted">شغال على GitHub Pages + Firebase. الدخول بالبريد وكلمة المرور، والبيانات بتتزامن في السحابة، وشات العائلة بنظام عضوية (المالك والأعضاء بس). المكالمات الصوتية شغالة عبر WebRTC — لو المكالمة ما اشتغلتش بين شبكتين مختلفتين، اتأكد من إذن الميكروفون وجرّب تاني.</p></div>`}
 function modal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
 function closeModal(){$('modal').classList.remove('show')}
 function field(label,id,placeholder='',type='text',value=''){return `<label>${label}<input class="field" id="${id}" type="${type}" placeholder="${placeholder}" value="${esc(value)}"></label>`}
@@ -1060,7 +1060,7 @@ if(q.includes('ملخص')||q.includes('تقرير')){return 'ملخص الشهر
 if(q.includes('نصيح')||q.includes('نصايح')){var tips=[];var cats={};s.transactions.filter(function(x){return x.type==='expense'&&x.date&&x.date.startsWith(monthKey());}).forEach(function(x){cats[x.category||'عام']=(cats[x.category||'عام']||0)+toBase(x.amount,x.currency);});var top=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];})[0];if(top)tips.push('أكتر حاجة صرفت عليها الشهر ده: '+top+' ('+money(cats[top])+') — راجعها الأول لو عايز توفر.');s.budgets.forEach(function(b){var spent=sum(s.transactions.filter(function(x){return x.type==='expense'&&x.date&&x.date.startsWith(monthKey())&&x.category===b.category;}),function(x){return toBase(x.amount,x.currency);});if(Number(b.limit)&&spent>=Number(b.limit)*0.8)tips.push('ميزانية '+b.category+' قربت تخلص ('+Math.round(spent/Number(b.limit)*100)+'%) — هدّي فيها باقي الشهر.');});if(t.income>0&&t.income-t.expense<0)tips.push('الشهر ده مصروفك أكتر من دخلك بـ '+money(t.expense-t.income)+' — حاول تأجل أي مصروف مش ضروري.');if(t.income>0&&t.income-t.expense>0)tips.push('وفرت '+money(t.income-t.expense)+' الشهر ده 🎉 — حوّل جزء منهم لهدف ادخار وقولي "ادخرت 500 لهدف".');if(!tips.length)tips.push('الوضع مستقر — سجل مصاريفك أول بأول وقولي "ملخص الشهر" في أي وقت.');return 'نصايح من بياناتك:\n'+tips.join('\n');}return `أقدر أساعدك في: تسجيل مصروف ("صرفت 200 أكل")، تسجيل دخل ("قبضت 5000")، ادخار ("ادخرت 500 لهدف")، وأسئلة: "ملخص الشهر" / "ميزانيتي" / "أهدافي" / "فواتيري" / "قارن بالشهر اللي فات" / "نصيحة" / "صرفت كام؟" / "دخلي كام؟" / "صافي ثروتي كام؟"`}
 function calcYear(){let inc=Number($('yearIncome').value)||0,exp=Number($('yearExpense').value)||0,ann=Number($('yearAnnual').value)||0;let monthly=inc-exp;let yearly=monthly*12-ann;$('yearResult').value=money(yearly)+' في السنة ('+money(monthly)+' شهرياً)';toast(yearly>=0?'خطة السنة: هتحوش '+money(yearly):'خطة السنة: هتصرف زيادة '+money(-yearly)+' - راجع مصاريفك')}
 function calcGold(){let g=Number($('goldGrams').value)||0,p=Number($('goldPrice').value)||0;$('goldTotal').value=money(g*p);toast('قيمة '+g+' جرام = '+money(g*p))}
-function printAnnualReport(){let s=current();let y=new Date().getFullYear();let ytd=s.transactions.filter(x=>x.date?.startsWith(String(y))&&!x.transfer);let inc=sum(ytd.filter(x=>x.type==='income'),x=>toBase(x.amount,x.currency)),exp=sum(ytd.filter(x=>x.type==='expense'),x=>toBase(x.amount,x.currency));let net=totalBase(s)+sum(s.assets,a=>a.value)-sum(s.liabilities,a=>a.balance);let w=window.open('','_blank');w.document.write('<html dir=rtl><head><title>تقرير '+y+'</title><style>body{font-family:Tahoma;padding:30px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:10px;text-align:right}h1{color:#1a3c6e}</style></head><body><h1>💰 تقرير My Finance Assistant السنوي - '+y+'</h1><p>الاسم: '+db.profile.name+' - البريد: '+db.profile.email+'</p><table><tr><th>البند</th><th>المبلغ</th></tr><tr><td>دخل السنة</td><td>'+money(inc)+'</td></tr><tr><td>مصروف السنة</td><td>'+money(exp)+'</td></tr><tr><td>صافي التدفق</td><td>'+money(inc-exp)+'</td></tr><tr><td>صافي الثروة</td><td>'+money(net)+'</td></tr></table><h3>الممتلكات</h3><ul>'+s.assets.map(a=>'<li>'+a.name+' - '+money(a.value)+'</li>').join('')+'</ul><h3>الديون</h3><ul>'+s.liabilities.map(a=>'<li>'+a.name+' - '+money(a.balance)+'</li>').join('')+'</ul><p>تم إنشاء التقرير من My Finance Assistant 7.9.32 - Developed by Dr. Ahmed Abdullah Said</p><button onclick="window.print()">🖨 طباعة / حفظ PDF</button></body></html>');w.document.close()}
+function printAnnualReport(){let s=current();let y=new Date().getFullYear();let ytd=s.transactions.filter(x=>x.date?.startsWith(String(y))&&!x.transfer);let inc=sum(ytd.filter(x=>x.type==='income'),x=>toBase(x.amount,x.currency)),exp=sum(ytd.filter(x=>x.type==='expense'),x=>toBase(x.amount,x.currency));let net=totalBase(s)+sum(s.assets,a=>a.value)-sum(s.liabilities,a=>a.balance);let w=window.open('','_blank');w.document.write('<html dir=rtl><head><title>تقرير '+y+'</title><style>body{font-family:Tahoma;padding:30px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:10px;text-align:right}h1{color:#1a3c6e}</style></head><body><h1>💰 تقرير My Finance Assistant السنوي - '+y+'</h1><p>الاسم: '+db.profile.name+' - البريد: '+db.profile.email+'</p><table><tr><th>البند</th><th>المبلغ</th></tr><tr><td>دخل السنة</td><td>'+money(inc)+'</td></tr><tr><td>مصروف السنة</td><td>'+money(exp)+'</td></tr><tr><td>صافي التدفق</td><td>'+money(inc-exp)+'</td></tr><tr><td>صافي الثروة</td><td>'+money(net)+'</td></tr></table><h3>الممتلكات</h3><ul>'+s.assets.map(a=>'<li>'+a.name+' - '+money(a.value)+'</li>').join('')+'</ul><h3>الديون</h3><ul>'+s.liabilities.map(a=>'<li>'+a.name+' - '+money(a.balance)+'</li>').join('')+'</ul><p>تم إنشاء التقرير من My Finance Assistant 7.9.33 - Developed by Dr. Ahmed Abdullah Said</p><button onclick="window.print()">🖨 طباعة / حفظ PDF</button></body></html>');w.document.close()}
 function wireView(){const applyTxFilters=()=>{if(!$('txFilterType'))return;txFilters.query=$('txFilterQuery').value;txFilters.type=$('txFilterType').value;txFilters.wallet=$('txFilterWallet').value;txFilters.category=$('txFilterCategory').value;txFilters.from=$('txFilterFrom').value;txFilters.to=$('txFilterTo').value;render()};['txFilterType','txFilterWallet','txFilterCategory','txFilterFrom','txFilterTo'].forEach(id=>{if($(id))$(id).onchange=applyTxFilters});if($('txFilterQuery'))$('txFilterQuery').oninput=()=>{txFilters.query=$('txFilterQuery').value;let pos=$('txFilterQuery').selectionStart;render();if($('txFilterQuery')){$('txFilterQuery').focus();$('txFilterQuery').setSelectionRange(pos,pos)}};if($('clearTxFilters'))$('clearTxFilters').onclick=()=>{Object.assign(txFilters,{from:'',to:'',type:'all',wallet:'all',category:'all',query:''});render()};if($('txViewListBtn'))$('txViewListBtn').onclick=()=>{txView='list';render();};if($('txViewDailyBtn'))$('txViewDailyBtn').onclick=()=>{txView='daily';render();};if($('exportFilteredCSV'))$('exportFilteredCSV').onclick=()=>exportCSV(true);if($('exportReportCSV'))$('exportReportCSV').onclick=exportReportCSV;document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>({ 'new-tx':newTx,'new-wallet':()=>newWallet(),'new-budget':newBudget,'new-bill':newBill,'new-recurring':newRecurring,'new-goal':newGoal,'new-asset':newAsset,'new-liability':newLiability,'new-member':addMember,'new-space':newSpace}[b.dataset.action]||(()=>{}))());document.querySelectorAll('[data-delete-recurring]').forEach(b=>b.onclick=()=>{if(confirm('حذف المصروف المتكرر؟')){let s=current();s.recurring=(s.recurring||[]).filter(r=>r.id!==b.dataset.deleteRecurring);persist();}});document.querySelectorAll('[data-toggle-recurring]').forEach(b=>b.onclick=()=>{let s=current();let r=(s.recurring||[]).find(x=>x.id===b.dataset.toggleRecurring);if(r){r.active=r.active===false;persist();}});document.querySelectorAll('[data-edit-tx]').forEach(b=>b.onclick=()=>editTx(b.dataset.editTx));document.querySelectorAll('[data-delete-tx]').forEach(b=>b.onclick=()=>{if(confirm('حذف الحركة؟')){pushUndo('الحركة');let s=current();let removed=s.transactions.find(t=>t.id===b.dataset.deleteTx);s.transactions=s.transactions.filter(t=>t.id!==b.dataset.deleteTx);if(removed?.billId){let linked=s.bills.find(x=>x.id===removed.billId);if(linked)linked.paidMonth=''}if(removed?.liabilityId){let linked=s.liabilities.find(x=>x.id===removed.liabilityId);if(linked)linked.balance=Number(linked.balance||0)+Number(removed.amount||0)}if(removed?.goalId){let gg=s.goals.find(x=>x.id===removed.goalId);if(gg){if(removed.isWithdrawal)gg.saved=Number(gg.saved||0)+Number(removed.amount||0);else gg.saved=Math.max(0,Number(gg.saved||0)-Number(removed.amount||0))}}persist()}});document.querySelectorAll('[data-edit-wallet]').forEach(b=>b.onclick=()=>newWallet(b.dataset.editWallet));document.querySelectorAll('[data-delete-wallet]').forEach(b=>b.onclick=()=>{let s=current(),id=b.dataset.deleteWallet;if(s.transactions.some(t=>t.walletId===id||t.toWalletId===id))return toast('لا يمكن حذف محفظة مرتبطة بحركات مالية');if(confirm('حذف المحفظة؟')){pushUndo('المحفظة');s.wallets=s.wallets.filter(w=>w.id!==id);persist()}});document.querySelectorAll('[data-transfer]').forEach(b=>b.onclick=()=>{newTx();$('txType').value='transfer';$('txType').dispatchEvent(new Event('change'));$('txWallet').value=b.dataset.transfer;let w=current().wallets.find(x=>x.id===b.dataset.transfer);if(w)$('txCurrency').value=w.currency});document.querySelectorAll('[data-delete-budget]').forEach(b=>b.onclick=()=>{pushUndo('الميزانية');current().budgets=current().budgets.filter(x=>x.id!==b.dataset.deleteBudget);persist()});document.querySelectorAll('[data-edit-budget]').forEach(b=>b.onclick=()=>newBudget(b.dataset.editBudget));if($('budgetMonth'))$('budgetMonth').onchange=()=>{budgetMonth=$('budgetMonth').value||monthKey();render()};document.querySelectorAll('[data-pay-bill]').forEach(b=>b.onclick=()=>payBill(b.dataset.payBill));document.querySelectorAll('[data-delete-bill]').forEach(b=>b.onclick=()=>{pushUndo('الالتزام / الفاتورة');current().bills=current().bills.filter(x=>x.id!==b.dataset.deleteBill);persist()});document.querySelectorAll('[data-add-goal]').forEach(b=>b.onclick=()=>addGoalAmount(b.dataset.addGoal));document.querySelectorAll('[data-withdraw-goal]').forEach(b=>b.onclick=()=>withdrawGoalAmount(b.dataset.withdrawGoal));document.querySelectorAll('[data-edit-goal]').forEach(b=>b.onclick=()=>newGoal(b.dataset.editGoal));document.querySelectorAll('[data-delete-goal]').forEach(b=>b.onclick=()=>{let s=current(),g=s.goals.find(x=>x.id===b.dataset.deleteGoal);if(!g)return;let sav=s.wallets.find(w=>w.id===g.savingsWalletId);let bal=sav?walletBalance(s,sav):0;let msg='حذف هدف الادخار؟';if(sav&&bal>0)msg+='\nمحفظة الادخار فيها '+money(bal)+' - هتفضل موجودة كمحفظة عادية ومش هتتمسح، عشان فلوسك متضيعش.';if(confirm(msg)){pushUndo('هدف الادخار');s.goals=s.goals.filter(x=>x.id!==b.dataset.deleteGoal);if(sav){sav.isSavings=false;sav.goalName='';sav.name=sav.name.replace('💰 ادخار: ','💰 كان هدف: ')}persist();toast('تم حذف الهدف - محفظة الادخار فضلت موجودة عشان فلوسك')}});document.querySelectorAll('[data-delete-asset]').forEach(b=>b.onclick=()=>{pushUndo('الأصل');current().assets=current().assets.filter(x=>x.id!==b.dataset.deleteAsset);persist()});document.querySelectorAll('[data-pay-liability]').forEach(b=>b.onclick=()=>payLiability(b.dataset.payLiability));document.querySelectorAll('[data-delete-liability]').forEach(b=>b.onclick=()=>{let s=current(),id=b.dataset.deleteLiability;if(s.transactions.some(t=>t.liabilityId===id)&&!confirm('يوجد سجل سداد لهذا الدين. حذفه سيحذف بيانات الدين فقط مع الاحتفاظ بالحركات المالية. هل تريد المتابعة؟'))return;pushUndo('الدين');s.liabilities=s.liabilities.filter(x=>x.id!==id);persist()});document.querySelectorAll('[data-edit-member]').forEach(b=>b.onclick=()=>editMember(b.dataset.editMember));if($('calcBtn'))$('calcBtn').onclick=()=>{let need=Math.max(0,Number($('calcTarget').value)-Number($('calcSaved').value)),n=Number($('calcMonths').value);$('calcResult').value=n>0?money(need/n):'أدخل مدة صحيحة'};if($('installmentRate')){let t=txTotals(current(),'month');$('installmentOutput').textContent=`بناءً على الدخل المسجل (${money(t.income)}): الحد التقديري عند النسبة المدخلة = ${money(t.income*Number($('installmentRate').value||0)/100)}.`;$('installmentRate').oninput=()=>{$('installmentOutput').textContent=`بناءً على الدخل المسجل (${money(t.income)}): الحد التقديري = ${money(t.income*Number($('installmentRate').value||0)/100)}.`}}if($('askBtn'))$('askBtn').onclick=()=>{let input=$('ask'),text=input.value.trim();if(!text)return;let s=current();if(current().type==='family' && !canViewPage('transactions') && /(صرفت|صرف|دفعت|اشتريت)/.test(text) && /\d/.test(text)){ s.chat.push({role:'أنت',text},{role:'المساعد',text:'ماعندكش صلاحية تسجيل مصاريف في مساحة العائلة دي 🔒 اطلب من رب الأسرة يفعّل صلاحية الحركات.'}); } else { s.chat.push({role:'أنت',text},{role:'المساعد',text:smartAssistant(text)}); }persist()};if($('famInput')){$('famInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendFamilyMsg()});let fb=$('famBox');if(fb)fb.scrollTop=fb.scrollHeight}if($('famPhotoInput'))$('famPhotoInput').onchange=()=>{let f=$('famPhotoInput').files[0];sendChatPhoto(f);$('famPhotoInput').value='';};
 if($('floatPhotoInput'))$('floatPhotoInput').onchange=()=>{let f=$('floatPhotoInput').files[0];sendChatPhoto(f);$('floatPhotoInput').value='';};
 if($('profilePhotoInput'))$('profilePhotoInput').onchange=()=>{let f=$('profilePhotoInput').files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{let img=new Image();img.onload=()=>{try{let max=200,sc=Math.min(1,max/Math.max(img.width,img.height));let cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*sc));cv.height=Math.max(1,Math.round(img.height*sc));let cx=cv.getContext('2d');cx.drawImage(img,0,0,cv.width,cv.height);let url=cv.toDataURL('image/jpeg',0.6);db.profile.photo=url;let p=$('profilePhotoPreview');if(p){p.src=url;p.style.display='block';}persist();toast('تم حفظ صورتك ✅');}catch(e){toast('تعذر حفظ الصورة - جرب صورة أصغر');}};img.onerror=()=>toast('تعذر قراءة الصورة');img.src=rd.result;};rd.readAsDataURL(f);$('profilePhotoInput').value='';};
@@ -1353,7 +1353,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=7.9.32"></script><script>
+<script src="./firebase-app.js?v=7.9.33"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 window.__MFA_doFamilyAuth = function(){ var email = (document.getElementById('famEmailInput').value||'').trim(); var pass = document.getElementById('famPassInput').value||''; var msg = document.getElementById('authMsg'); var btn = document.getElementById('famAuthBtn'); if(window.__MFA_inviteMode){ var code = (document.getElementById('inviteCodeInput').value||'').trim().toUpperCase(); var nm = (document.getElementById('inviteNameInput').value||'').trim(); if(code.length < 4){ msg.textContent='اكتب كود الدعوة الأول.'; return; } if(!nm){ msg.textContent='اكتب اسمك زي ما مكتوب في الدعوة.'; return; } if(!email || email.indexOf('@')<0){ msg.textContent='اكتب بريد إلكتروني صحيح.'; return; } if(pass.length < 6){ msg.textContent='كلمة المرور لازم 6 أحرف على الأقل.'; return; } window.__MFA_pendingInvite = {code: code, name: nm}; if(btn) btn.disabled = true; msg.textContent='جارٍ إنشاء حسابك وإرسال طلب الانضمام...'; if(window.firebaseEmailLogin) window.firebaseEmailLogin(email, pass).catch(function(e){ if(e && (e.code==='auth/user-not-found' || e.code==='auth/invalid-credential')){ if(window.firebaseEmailSignup) return window.firebaseEmailSignup('', email, pass).catch(function(se){ if(se && se.code==='auth/email-already-in-use') throw {code:'auth/wrong-password'}; throw se; }); } throw e; }).then(function(){ if(btn) btn.disabled = false; }).catch(function(e){ if(btn) btn.disabled = false; if(e && (e.code==='auth/wrong-password' || e.code==='auth/invalid-credential')) msg.textContent='كلمة المرور غلط - أو دوس "نسيت كلمة المرور".'; else msg.textContent = window.__MFA_authErrorText(e); }); return; } if(!email || email.indexOf('@')<0){ msg.textContent='اكتب بريد إلكتروني صحيح.'; return; } if(pass.length < 6){ msg.textContent='كلمة المرور لازم 6 أحرف على الأقل.'; return; } if(btn) btn.disabled = true; msg.textContent='جارٍ...'; if(window.__MFA_authMode==='signup'){ var fam = (document.getElementById('famNameInput').value||'').trim(); if(!fam){ msg.textContent='اكتب اسم العائلة الأول.'; if(btn) btn.disabled = false; return; } if(window.firebaseEmailSignup) window.firebaseEmailSignup(fam, email, pass).catch(function(e){ if(btn) btn.disabled = false; msg.textContent = window.__MFA_authErrorText(e); }); } else { if(window.firebaseEmailLogin) window.firebaseEmailLogin(email, pass).then(function(){ msg.textContent=''; }).catch(function(e){ if(btn) btn.disabled = false; msg.textContent = window.__MFA_authErrorText(e); }); } };
@@ -2573,7 +2573,7 @@ function sendDM(){
           box.insertBefore(warn,box.firstChild);
         } else if(!err&&warn&&warn.parentNode){ warn.parentNode.removeChild(warn); }
       }
-      var base='My Finance Assistant 7.9.32';
+      var base='My Finance Assistant 7.9.33';
       document.title=(n?('('+n+') '):'')+base;
     }catch(e){}
   };
@@ -3196,6 +3196,318 @@ function sendDM(){
       return out;
     };
   }
+})();
+
+</script>
+<script>
+/* ===== 7.9.33: the assistant answers the question, from his own data ===== */
+(function(){
+  function n(x){ return Number(x)||0; }
+  function S(){ try{ return current(); }catch(e){ return null; } }
+  function base(x){ try{ return toBase(x.amount,x.currency); }catch(e){ return n(x.amount); } }
+  function mk(){ try{ return monthKey(); }catch(e){ return new Date().toISOString().slice(0,7); } }
+  function todayStr(){ try{ return today(); }catch(e){ return new Date().toISOString().slice(0,10); } }
+  function M(x){ try{ return money(x); }catch(e){ return String(Math.round(n(x))); } }
+  function fmtDay(d){ return d?String(d):''; }
+
+  /* ---------- normalise the way he actually types ---------- */
+  var AR='٠١٢٣٤٥٦٧٨٩', FA='۰۱۲۳۴۵۶۷۸۹';
+  function norm(s){
+    var t=String(s==null?'':s);
+    t=t.replace(/[٠-٩]/g,function(c){return String(AR.indexOf(c));});
+    t=t.replace(/[۰-۹]/g,function(c){return String(FA.indexOf(c));});
+    t=t.replace(/[\u064B-\u0652\u0670\u0640]/g,'');           // tashkeel + tatweel
+    t=t.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+    t=t.replace(/[؟?؟!.,،؛:;'"«»\(\)\[\]]/g,' ');
+    t=t.replace(/[ـ]/g,'');
+    t=t.replace(/\s+/g,' ').trim().toLowerCase();
+    return t;
+  }
+  function words(q){ return q?q.split(' ').filter(Boolean):[]; }
+  function has(q,re){ return re.test(q); }
+
+  /* ---------- money out of free text ---------- */
+  function amountIn(raw){
+    var t=norm(raw);
+    var m=t.match(/(\d+(?:\.\d+)?)\s*(الف|ألف|k|الاف|آلاف)?/);
+    if(!m) return 0;
+    var v=parseFloat(m[1]);
+    if(m[2]&&/الف|ألف|الاف|آلاف|k/.test(m[2])) v*=1000;
+    return v||0;
+  }
+
+  /* ---------- vocabulary ---------- */
+  var V={
+    bill:/(فاضل|باقي|متبقي|متبقي|لسه|مستحق|عليا|عليه|دفعت|سددت|اتدفع|اتسدد|متسدد|مسدد|خلاص|سداد|ميعاد|استحقاق|موعد)/,
+    billWord:/(فاتوره|فواتير|التزام|التزامات|ايجار|قسط|اقساط|اقساط|نت|انترنت|كهربا|كهرباء|مياه|ميه|تامين|مدرسه|مدارس|تعليم|اشتراك|فاتوره|تليفون|موبايل|جيم|نادي)/,
+    due:/(قريب|جاي|الجاي|الشهر ده|الاسبوع ده|مستحق|متاخر|فات|عليه|لسه)/,
+    spend:/(صرفت|مصروف|مصاريف|صرف|دفعت|اشتريت|طلع)/,
+    askHowMuch:/(كام|قد ايه|كم|بكام)/,
+    wallet:/(محفظه|محفظتي|المحفظه|رصيد|رصيدي|الحساب|حسابي|البنك|بنكي|كاش|الكاش|في جيبي|جيبي)/,
+    after:/(لو|بعد ما|بعد|هيتبقي|هيتبقالي|يفضل|هيفضل|ابقى|يبقى)/,
+    assets:/(اصل|اصول|الاصول|املاك|ممتلكات|دهب|ذهب|الدهب|الذهب|عقار|شقه|عربيه|سياره|استثمار|قيمته|قيمتها|قيمتهم|بكام|تساوي)/,
+    net:/(صافي|ثرو|الثروه|ثروتي|صافي الثروه)/,
+    income:/(دخل|دخلت|قبضت|قبض|مرتب|المرتب|راتب)/,
+    top:/(اكتر|اكثر|اعلي|اعلى|اكبر|اهم)/,
+    compare:/(قارن|مقارنه|الفرق|الشهر اللي فات|الشهر اللي فات|الشهر الماضي)/,
+    budget:/(ميزانيه|ميزانيات|ميزانيتي)/,
+    goal:/(هدف|اهداف|اهدافي|حوشت|ادخرت|ادخار)/,
+    clarify:/(تقصد|انهي|ايه بالظبط)/
+  };
+  var SYN=[
+    ['ايجار','ايجار|شقه|سكن'],
+    ['نت','نت|انترنت|واي فاي|wifi'],
+    ['تامين','تامين|تأمين'],
+    ['قسط','قسط|اقساط|تقسيط|تليفون|موبايل'],
+    ['كهربا','كهربا|كهرباء|نور'],
+    ['مياه','مياه|ميه|مياه'],
+    ['مدرسه','مدرسه|مدارس|تعليم|دراسه'],
+    ['جيم','جيم|نادي|رياضه']
+  ];
+
+  /* ---------- bills ---------- */
+  function bills(s){ return (s.bills||[]).filter(Boolean); }
+  function isPaid(b,month){ return String(b.paidMonth||'').slice(0,7)===month || (b.paid&&!b.paidMonth); }
+  function billLine(b,month){
+    var paid=isPaid(b,month), day=fmtDay(b.day||b.due);
+    if(paid) return '• '+b.name+': '+M(b.amount)+' — متسدد الشهر ده ✅'+(day?' (ميعاده يوم '+day+')':'');
+    return '• '+b.name+': '+M(b.amount)+' — لسه ما اتدفعش'+(day?('، مستحق يوم '+day):'');
+  }
+  function matchBills(s,q){
+    var qq=' '+q+' ', out=[];
+    bills(s).forEach(function(b){
+      var bn=norm(b.name), hit=false;
+      words(bn).forEach(function(w){ if(w.length>2 && qq.indexOf(' '+w+' ')>=0) hit=true; });
+      if(!hit){
+        SYN.forEach(function(pair){
+          var key=pair[0], rx=new RegExp('('+pair[1]+')');
+          if(rx.test(q) && rx.test(bn)) hit=true;
+        });
+      }
+      if(hit) out.push(b);
+    });
+    return out;
+  }
+  function remaining(s,month){
+    return bills(s).filter(function(b){ return !isPaid(b,month); });
+  }
+  function sumBills(list){ return list.reduce(function(a,b){ return a+n(b.amount); },0); }
+  function breakdown(list){ return list.map(function(b){ return b.name+' '+M(b.amount); }).join(' + '); }
+
+  function billAnswer(q,s){
+    var month=mk();
+    var named=matchBills(s,q);
+    var all=bills(s);
+    if(!all.length) return 'مفيش التزامات مسجلة عندك. ضيفها من صفحة الالتزامات وأنا أتابعها معاك.';
+    if(named.length===1){
+      var b=named[0], paid=isPaid(b,month), rest=remaining(s,month).filter(function(x){ return x.id!==b.id; });
+      var out='';
+      if(paid){
+        out=b.name+': '+M(b.amount)+' — متسدد الشهر ده ✅، مفيش عليه حاجة فاضلة.';
+        out+= rest.length ? ('\nاللي لسه عليك الشهر ده: '+breakdown(rest)+' = '+M(sumBills(rest))+'.')
+                          : '\nومفيش أي التزام تاني فاضل عليك الشهر ده.';
+      } else {
+        out=b.name+': '+M(b.amount)+' — لسه ما اتدفعش'+(b.day?('، مستحق يوم '+b.day):'')+'. فاضل عليه '+M(b.amount)+'.';
+        var others=rest;
+        if(others.length) out+='\nمعاه لسه عليك: '+breakdown(others)+' = '+M(sumBills(others))+'.';
+        out+='\nإجمالي اللي فاضل عليك الشهر ده: '+M(sumBills(remaining(s,month)))+'.';
+      }
+      return out;
+    }
+    if(named.length>1){
+      return 'في أكتر من التزام بيطابق سؤالك، تقصد أنهي واحد؟\n'+named.map(function(b){ return billLine(b,month); }).join('\n')+'\nقولي اسم واحد منهم بالظبط.';
+    }
+    // no name in the question: the whole picture
+    var paidList=all.filter(function(b){ return isPaid(b,month); });
+    var unpaid=remaining(s,month);
+    var lines=[];
+    lines.push(unpaid.length? ('اللي فاضل عليك الشهر ده '+M(sumBills(unpaid))+' في '+unpaid.length+' التزام:\n'+unpaid.map(function(b){ return billLine(b,month); }).join('\n'))
+                            : 'مفيش أي التزام فاضل عليك الشهر ده — كله متسدد ✅');
+    if(paidList.length) lines.push('ومتسدد خلاص: '+paidList.map(function(b){ return b.name+' '+M(b.amount); }).join(' + ')+'.');
+    return lines.join('\n');
+  }
+
+  function dueAnswer(q,s){
+    var month=mk(), td=new Date().getDate();
+    var unpaid=remaining(s,month);
+    if(!unpaid.length) return 'مفيش أي التزام فاضل عليك الشهر ده — كله متسدد ✅';
+    var soon=unpaid.filter(function(b){ var d=n(b.day); return d && d>=td && d-td<=7; });
+    var late=unpaid.filter(function(b){ var d=n(b.day); return d && d<td; });
+    var later=unpaid.filter(function(b){ var d=n(b.day); return !d || d-td>7; });
+    var out=[];
+    if(late.length) out.push('متأخر عن ميعاده:\n'+late.map(function(b){ return billLine(b,month)+' (كان يوم '+b.day+')'; }).join('\n'));
+    if(soon.length) out.push('مستحق خلال أسبوع:\n'+soon.map(function(b){ return billLine(b,month); }).join('\n'));
+    if(later.length) out.push('بعد كده:\n'+later.map(function(b){ return billLine(b,month); }).join('\n'));
+    out.push('إجمالي الفاضل الشهر ده: '+M(sumBills(unpaid))+'.');
+    return out.join('\n');
+  }
+
+  /* ---------- spending ---------- */
+  function monthTx(s){ var m=mk(); return (s.transactions||[]).filter(function(x){ return x.type==='expense'&&!x.transfer&&String(x.date||'').slice(0,7)===m; }); }
+  function byCat(list){
+    var o={};
+    list.forEach(function(x){ var k=x.category||'عام'; o[k]=(o[k]||0)+base(x); });
+    return o;
+  }
+  function catMatch(q,list){
+    var cats=Object.keys(byCat(list));
+    var found=null;
+    cats.forEach(function(c){
+      var cn=norm(c);
+      words(cn).forEach(function(w){ if(w.length>2 && q.indexOf(w)>=0) found=found||c; });
+    });
+    if(found) return found;
+    var alias=[['اكل','اكل|مطاعم|مطعم|قهوه|كافيه'],['مواصلات','مواصلات|بنزين|وقود|تاكسي|اوبر'],['فواتير','فواتير|فواتير والتزامات|كهربا|نت'],['تعليم','تعليم|مدارس|مدرسه|دروس'],['صحه','صحه|علاج|دوا|صيدليه'],['ملابس','ملابس|هدايا']];
+    for(var i=0;i<alias.length;i++){
+      var rx=new RegExp(alias[i][1]);
+      if(rx.test(q)){
+        for(var j=0;j<cats.length;j++){ if(rx.test(norm(cats[j]))) return cats[j]; }
+        return alias[i][0];
+      }
+    }
+    return null;
+  }
+  function spendMonthAnswer(s){
+    var list=monthTx(s), total=list.reduce(function(a,x){ return a+base(x); },0);
+    if(!list.length) return 'مفيش مصاريف مسجلة الشهر ده لسه.';
+    var cats=byCat(list), keys=Object.keys(cats).sort(function(a,b){ return cats[b]-cats[a]; });
+    var top=keys.slice(0,4).map(function(k){ return k+' '+M(cats[k]); }).join('، ');
+    var rest=keys.slice(4);
+    var restSum=rest.reduce(function(a,k){ return a+cats[k]; },0);
+    return 'صرفت الشهر ده '+M(total)+' في '+list.length+' حركة.\nأكبر البنود: '+top+(rest.length?('، وباقي '+rest.length+' بند '+M(restSum)):'')+'.';
+  }
+  function spendCatAnswer(q,s){
+    var list=monthTx(s), cat=catMatch(q,list);
+    if(!cat) return null;
+    var mine=list.filter(function(x){ return (x.category||'عام')===cat; });
+    var total=mine.reduce(function(a,x){ return a+base(x); },0);
+    if(!mine.length) return 'مفيش مصاريف مسجلة على "'+cat+'" الشهر ده.';
+    var all=list.reduce(function(a,x){ return a+base(x); },0);
+    var pct=all?Math.round(total/all*100):0;
+    var last=mine.slice().sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); })[0];
+    return 'صرفت على '+cat+' '+M(total)+' الشهر ده في '+mine.length+' حركة ('+pct+'% من مصروف الشهر '+M(all)+').'
+      +(last?('\nآخر حركة: '+String(last.title||'')+' '+M(base(last))+' يوم '+String(last.date||'')):'');
+  }
+  function todayAnswer(s){
+    var d=todayStr();
+    var list=(s.transactions||[]).filter(function(x){ return x.type==='expense'&&!x.transfer&&x.date===d; });
+    if(!list.length) return 'مفيش مصاريف مسجلة النهاردة.';
+    var total=list.reduce(function(a,x){ return a+base(x); },0);
+    return 'صرفت النهاردة '+M(total)+' في '+list.length+' حركة: '+list.map(function(x){ return (x.title||x.category||'مصروف')+' '+M(base(x)); }).join('، ')+'.';
+  }
+
+  /* ---------- wallets and balances ---------- */
+  var GENERIC={ 'محفظه':1,'المحفظه':1,'محفظتي':1,'رصيد':1,'رصيدي':1,'حساب':1,'الحساب':1,'حسابي':1,'بنك':1,'البنك':1,'بنكي':1,'كاش':1,'الكاش':1,'فلوس':1,'الفلوس':1,'جيبي':1,'في':1,'كام':1 };
+  function walletMatch(q,s){
+    var best=null,bestScore=0;
+    (s.wallets||[]).forEach(function(w){
+      var wn=norm(w.name), score=0;
+      words(wn).forEach(function(x){ if(x.length>2 && !GENERIC[x] && q.indexOf(x)>=0) score++; });
+      if(score>bestScore){ bestScore=score; best=w; }
+    });
+    if(best) return best;
+    if(/بنك|حسابي|الحساب/.test(q)){ var b=(s.wallets||[]).filter(function(w){ return /بنك|حساب/.test(norm(w.name)); })[0]; if(b) return b; }
+    if(/كاش|جيبي/.test(q)){ var c=(s.wallets||[]).filter(function(w){ return /كاش|نقد/.test(norm(w.name)); })[0]; if(c) return c; }
+    return null;
+  }
+  function walletAnswer(q,s){
+    var w=walletMatch(q,s);
+    if(w){
+      var bal=walletBalance(s,w);
+      return 'رصيد '+w.name+' '+M(bal)+(bal<0?' — الرصيد سالب، راجعه.':'.')
+        +'\nإجمالي كل المحافظ بعد التحويل للعملة الأساسية: '+M(totalBase(s))+'.';
+    }
+    var lines=(s.wallets||[]).map(function(x){ return '• '+x.name+': '+M(walletBalance(s,x)); }).join('\n');
+    return 'إجمالي أرصدة المحافظ '+M(totalBase(s))+':\n'+lines;
+  }
+  function afterAnswer(q,s){
+    var amt=amountIn(q);
+    var named=matchBills(s,q);
+    var target=null;
+    if(!amt && named.length===1){ amt=n(named[0].amount); target=named[0]; }
+    if(!amt) return 'لو هتصرف كام؟ اكتب المبلغ مع السؤال، مثال: "لو صرفت 500 هيتبقى كام".';
+    var total=totalBase(s);
+    var left=total-amt;
+    var out=(target?('لو دفعت '+target.name+' ('+M(amt)+'):'):('لو صرفت '+M(amt)+':'))+'\nإجمالي المحافظ دلوقتي '+M(total)+'، هيبقى '+M(left)+'.';
+    if(left<0) out+='\n⚠️ ده أكتر من اللي في محافظك بـ'+M(-left)+'.';
+    return out;
+  }
+
+  /* ---------- assets ---------- */
+  function assetsAnswer(q,s){
+    var list=(s.assets||[]).filter(Boolean);
+    if(!list.length) return 'مفيش أصول مسجلة عندك لسه.';
+    var wantGold=/دهب|ذهب/.test(q);
+    var mine=wantGold? list.filter(function(a){ return a.kind==='gold'||a.type==='gold'; }) : list;
+    if(!mine.length) return 'مفيش أصول دهب مسجلة عندك.';
+    var total=mine.reduce(function(a,x){ return a+n(x.value); },0);
+    var lines=mine.map(function(a){
+      var g=(a.cost>0&&a.value>0)?Math.round((n(a.value)-n(a.cost))/n(a.cost)*1000)/10:null;
+      return '• '+a.name+': '+M(n(a.value))+(g!==null?(' ('+(g>=0?'+':'')+g+'%)'):'')+(a.priceDate?(' — سعر '+a.priceDate):'');
+    }).join('\n');
+    return (wantGold?'الدهب اللي عندك قيمته دلوقتي ':'أصولك قيمتها دلوقتي ')+M(total)+':\n'+lines;
+  }
+
+  /* ---------- the router ---------- */
+  function ask(text){
+    var s=S(); if(!s) return null;
+    var q=norm(text); if(!q) return null;
+    var amt=amountIn(q);
+
+    var isBillish = V.bill.test(q) || (V.billWord.test(q) && (V.askHowMuch.test(q)||V.due.test(q)||matchBills(s,q).length>0));
+    var namedBills=matchBills(s,q);
+
+    if(V.compare.test(q)) return null;            // keep the old compare answer
+    if(V.budget.test(q)||V.goal.test(q)) return null;
+
+    if(V.after.test(q) && (amt>0 || namedBills.length===1) && /هيتبقي|هيتبقالي|هيفضل|يبقي|يبقى|ابقى|هيبقي/.test(q)) return afterAnswer(q,s);
+    if(V.assets.test(q) && !V.wallet.test(q)) return assetsAnswer(q,s);
+    if(V.net.test(q)) return 'صافي ثروتك: '+M(totalBase(s)+(s.assets||[]).reduce(function(a,x){ return a+n(x.value); },0)-(s.liabilities||[]).reduce(function(a,x){ return a+n(x.balance); },0))+'\n(المحافظ '+M(totalBase(s))+' + الأصول '+M((s.assets||[]).reduce(function(a,x){ return a+n(x.value); },0))+' − الديون '+M((s.liabilities||[]).reduce(function(a,x){ return a+n(x.balance); },0))+')';
+    if(isBillish || namedBills.length) {
+      if(V.due.test(q) && !namedBills.length && /مستحق|قريب|جاي|الجاي|الاسبوع|متاخر/.test(q)) return dueAnswer(q,s);
+      return billAnswer(q,s);
+    }
+    if(V.wallet.test(q)) {
+      if(V.after.test(q)&&amt>0) return afterAnswer(q,s);
+      return walletAnswer(q,s);
+    }
+    if(V.spend.test(q) && V.askHowMuch.test(q)){
+      if(/النهارده|اليوم/.test(q)) return todayAnswer(s);
+      var byCat1=spendCatAnswer(q,s);
+      if(byCat1) return byCat1;
+      return spendMonthAnswer(s);
+    }
+    if(V.income.test(q)){ var m=mk(); var inc=(s.transactions||[]).filter(function(x){ return x.type==='income'&&String(x.date||'').slice(0,7)===m; }).reduce(function(a,x){ return a+base(x); },0);
+      return 'الدخل المسجل الشهر ده '+M(inc)+((s.transactions||[]).filter(function(x){ return x.type==='income'&&String(x.date||'').slice(0,7)===m; }).length?(' في '+(s.transactions||[]).filter(function(x){ return x.type==='income'&&String(x.date||'').slice(0,7)===m; }).length+' حركة'):'')+'.'; }
+    if(V.top.test(q) && V.spend.test(q)){
+      var list=monthTx(s); if(!list.length) return 'مفيش مصاريف مسجلة الشهر ده لسه.';
+      var cats=byCat(list), keys=Object.keys(cats).sort(function(a,b){ return cats[b]-cats[a]; });
+      var tot=list.reduce(function(a,x){ return a+base(x); },0);
+      return 'أكتر حاجة صرفت فيها الشهر ده: '+keys[0]+' بـ'+M(cats[keys[0]])+' ('+Math.round(cats[keys[0]]/tot*100)+'% من '+M(tot)+').'
+        +(keys[1]?('\nبعده '+keys[1]+' '+M(cats[keys[1]])):'');
+    }
+    if(V.spend.test(q)){ var byCat2=spendCatAnswer(q,s); if(byCat2) return byCat2; return spendMonthAnswer(s); }
+    if(V.billWord.test(q)) return billAnswer(q,s);
+    return null;
+  }
+
+  /* ---------- install over the old assistant ---------- */
+  var prev=window.smartAssistant;
+  function looksLikeWrite(q){
+    return /^\s*(صرفت|دفعت|قبضت|استلمت|ادخرت|حوشت|سجلت)\b/.test(q) && amountIn(q)>0 && !/(كام|قد ايه|فاضل|باقي|متبقي)/.test(q);
+  }
+  window.__mfaAsk=function(text){ try{ return ask(text); }catch(e){ return null; } };
+  window.smartAssistant=function(text){
+    var q=norm(text);
+    if(looksLikeWrite(q) && typeof prev==='function') return prev.apply(this,arguments);
+    var a=null; try{ a=ask(text); }catch(e){ a=null; }
+    if(a) return a;
+    if(typeof prev==='function'){
+      var old=prev.apply(this,arguments);
+      if(typeof old==='string' && !/^أقدر أساعدك في:/.test(old.trim())) return old;
+    }
+    return 'مش متأكد من السؤال ده. أقدر أجاوبك على: فاضل كام على أي فاتورة أو قسط، صرفت كام الشهر ده وعلى إيه، رصيد أي محفظة، لو صرفت مبلغ هيتبقى كام، اللي مستحق قريب، قيمة الدهب والأصول، أو صافي ثروتك.';
+  };
 })();
 
 </script>
