@@ -6549,16 +6549,12 @@ function sendDM(){
       +((function(){ try{ var late=(d.p||[]).filter(function(v,i){ return v && d.pt && d.pt[i]===0; }).length; return late?('<div class="muted tiny" style="margin-top:6px;color:#e6c877">'+late+' صلاة اتسجلت بعد وقتها — بتتحسب عبادة من غير نقاط.</div>'):''; }catch(e){ return ''; } })())
       +'<div class="muted tiny" style="margin-top:10px">نقاط النهاردة: <b>'+dayPts(d)+'</b>'+(window.__munaStreakPts?(' · سلسلة: '+window.__munaStreakPts()+' نقطة'):'')+'</div></div>';
 
-    html+='<div class="card section"><h3>📿 المسبحة</h3>'+'<div class="row wrap" style="gap:6px;justify-content:center">'+[['s','سبحان الله'],['h','الحمد لله'],['a','الله أكبر']].map(function(x){
-          var on=(d.tzx||'s')===x[0];
-          return '<button class="tz-chip'+(on?' on':'')+'" onclick="munaTzPick(\''+x[0]+'\')">'+x[1]+'<b>'+((d.tzb&&d.tzb[x[0]])||0)+'</b></button>';
-        }).join('')+'</div>'
-      +'<div style="text-align:center;margin-top:10px"><div id="munaTzCount" style="font-size:44px;font-weight:800">'+((d.tzb&&d.tzb[d.tzx||'s'])||0)+'</div>'
-      +'<div style="height:6px;background:#0a2420;border-radius:99px;overflow:hidden;margin:8px 0"><div id="munaTzBar" style="height:100%;width:'+Math.min(100,((d.tzb&&d.tzb[d.tzx||'s'])||0)%100)+'%;background:linear-gradient(90deg,#c8a24a,#e6c877)"></div></div>'
+    html+='<div class="card section"><h3>📿 المسبحة</h3>'
+      +'<div style="text-align:center"><div id="munaTzCount" style="font-size:44px;font-weight:800">'+(d.tz||0)+'</div>'
+      +'<div style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:8px 0"><div id="munaTzBar" style="height:100%;width:'+Math.min(100,(d.tz||0)%100)+'%;background:linear-gradient(90deg,#c8a24a,#e6c877)"></div></div>'
       +'<button class="btn primary" style="width:100%;padding:18px;font-size:20px" onclick="munaTasbih()">سبّح +</button>'
-      +'<div class="row" style="gap:8px;margin-top:8px"><button class="btn small" style="flex:1" onclick="munaTzReset()">تصفير الذكر ده</button>'
-      +'<button class="btn small" style="flex:1" onclick="munaTzResetAll()">تصفير الكل</button></div>'
-      +'<div class="muted tiny">كل 100 تسبيحة = '+PTS.tasbih+' نقطة · كل ذكر ليه عدّاده، وبيتحفظ لوحده</div></div></div>';
+      +'<button class="btn small section" onclick="munaTzReset()">تصفير</button>'
+      +'<div class="muted tiny">كل 100 تسبيحة = '+PTS.tasbih+' نقطة</div></div></div>';
 
     html+='<div class="card section"><h3>🎯 قواعد النقاط</h3><div class="list">'
       +'<div class="item"><span>فرض في وقته</span><span class="pill">'+PTS.pray+'</span></div>'
@@ -6579,7 +6575,7 @@ function sendDM(){
 
     html+='<div class="card section"><h3>📖 القرآن والتفسير</h3>'
       +'<div class="row wrap" style="gap:6px"><select id="munaSurahSel" class="field" style="max-width:190px" onchange="munaLoadSurah(this.value)">'
-      +(window.__mushafOptions?window.__mushafOptions():'')
+      +Array.from({length:114},function(_,i){ return '<option value="'+(i+1)+'">سورة '+(i+1)+'</option>'; }).join('')
       +'</select><button class="btn small" onclick="munaTafsir(\'ar.muyassar\')">تفسير الميسر</button><button class="btn small" onclick="munaTafsir(\'ar.jalalayn\')">الجلالين</button></div>'
       +'<div class="row" style="margin-top:8px"><button class="btn primary" style="width:100%" onclick="__mushafOpen()">📖 اقرأ المصحف</button></div>'
       +'<div id="munaQuranBox" class="section"></div></div>';
