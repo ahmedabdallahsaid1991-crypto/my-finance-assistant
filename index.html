@@ -7935,4 +7935,35 @@ window.__MFA_BUILD_ID='2026-12-11-2248';
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) check(); });
 })();
 </script>
+<script>
+/* v1 - الشيت الكامل: أي نص طويل يفتح فوق الصفحة، بصفحته الخاصة وزرار رجوع */
+(function(){
+  var st=document.createElement('style');
+  st.textContent='#mfaSheet{position:fixed;inset:0;z-index:10100;background:#08211d;color:#eaf5f1;display:flex;flex-direction:column}'
+   +'#mfaSheet .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0f2f2a;border-bottom:1px solid #1d4a42;position:sticky;top:0}'
+   +'#mfaSheet .hd .t{flex:1;text-align:center;font-weight:800;color:#f0d9a8}'
+   +'#mfaSheet .hd button{background:#123f38;color:#eaf5f1;border:1px solid #1d4a42;border-radius:10px;padding:7px 12px;font-weight:700}'
+   +'#mfaSheet .bd{flex:1;overflow:auto;padding:14px 14px 90px;-webkit-overflow-scrolling:touch;line-height:2;font-size:17px}'
+   +'#mfaSheet .bd .src{color:#9fc4ba;font-size:12px;margin-top:12px}'
+   +'#mfaSheet .bd .card{background:#0a2420 !important;border:1px solid #1d4a42 !important;color:#eaf5f1 !important}';
+  document.head.appendChild(st);
+  window.__mfaSheet=function(title,html){
+    var old=document.getElementById('mfaSheet'); if(old) old.remove();
+    var d=document.createElement('div'); d.id='mfaSheet';
+    d.innerHTML='<div class="hd"><button id="mfaSheetBack">✕ رجوع</button><div class="t">'+(title||'')+'</div><span style="width:74px"></span></div>'
+      +'<div class="bd">'+html+'</div>';
+    document.body.appendChild(d);
+    d.querySelector('#mfaSheetBack').onclick=function(){ d.remove(); };
+    d.querySelector('.bd').scrollTop=0;
+  };
+  /* a hadith opens in the sheet instead of stretching the page */
+  document.addEventListener('click',function(ev){
+    var box=document.getElementById('munaHadithBox'); if(!box) return;
+    var card=ev.target&&ev.target.closest?ev.target.closest('#munaHadithBox .card'):null;
+    if(!card||!box.contains(card)) return;
+    var ref=card.querySelector('.muted.tiny');
+    window.__mfaSheet(ref?ref.textContent:'حديث', card.innerHTML+'<div class="src">النص من مجموعة hadith-api (fawazahmed0) — صحيح البخاري وصحيح مسلم بأرقام الأحاديث.</div>');
+  },true);
+})();
+</script>
 </body></html>
