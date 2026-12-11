@@ -64,7 +64,7 @@ fi
 echo "== apksigner =="
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KS_ALIAS" --ks-pass "pass:$KS_PASS" \
   --key-pass "pass:$KS_PASS" --v1-signing-enabled true --v2-signing-enabled true \
-  --out "$APK_OUT" "$OUT/aligned.apk"
+  --v4-signing-enabled false --out "$APK_OUT" "$OUT/aligned.apk"
 
 "$BT/apksigner" verify --print-certs "$APK_OUT" | head -5
 ls -la "$APK_OUT"
