@@ -1,4 +1,4 @@
-// My Finance Assistant 7.9 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
+// My Finance Assistant 7.9.21 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
 // Family spaces use direct Firestore writes (families/{joinCode} + requests) like 6.3 - works with current rules
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -10,8 +10,14 @@
     messagingSenderId: "314382058607",
     appId: "1:314382058607:web:a8640fec17e004b074b99a"
   };
-  // ---- Visible login diagnostics (v6.2): proves which fb.js is actually served ----
+  // ---- Login diagnostics: HIDDEN for visitors. Show it only with ?debug=1 in the URL
+  //      (or localStorage.setItem('mfa_debug','1')) when you need to debug a login. ----
+  var DEBUG_LOGIN = false;
+  try{
+    DEBUG_LOGIN = /(^|[?&])debug=1(&|=|$)/.test(location.search) || localStorage.getItem('mfa_debug')==='1';
+  }catch(e){}
   function loginDebug(msg){
+    if(!DEBUG_LOGIN) return;
     try{
       var el = document.getElementById('mfa-login-debug');
       if(!el){
@@ -20,7 +26,7 @@
         el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
         document.body.appendChild(el);
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9 شغال ✅</b><br>' + msg;
+      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.21 شغال ✅</b><br>' + msg;
       el.style.display = 'block';
     }catch(e){}
   }
@@ -437,14 +443,14 @@ window.firebaseSignOut = function(){
       try{ window.firebaseWatchDirects(); }catch(e){}
     } else {
       currentUid = null;
-      loginDebug('مفيش مستخدم داخل - دوس زرار Google. الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120));
+      loginDebug('مفيش مستخدم داخل - الدخول بالبريد وكلمة المرور. الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120));
       try{
         if(navigator.serviceWorker){
           navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); });
           if(window.caches) caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
         }
       }catch(e){}
-      status('سجّل بـ Google للمزامنة السحابية', 'gold');
+      status('سجّل دخول للمزامنة السحابية', 'gold');
     }
   });
 
