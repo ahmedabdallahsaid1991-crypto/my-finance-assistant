@@ -6476,6 +6476,8 @@ function sendDM(){
     d.tzb[k]=(Number(d.tzb[k])||0)+1;
     d.tz=beforeTz+1; save();
     var el=document.getElementById('munaTzCount'); if(el) el.textContent=d.tzb[k];
+    var chipEl=document.querySelectorAll('.tz-chip')[['s','h','a'].indexOf(k)];
+    if(chipEl){ var cb=chipEl.querySelector('b'); if(cb) cb.textContent=d.tzb[k]; }
     var bar=document.getElementById('munaTzBar'); if(bar) bar.style.width=Math.min(100,(d.tzb[k]%100))+'%';
     if(d.tzb[k]%100===0){ try{ toast('كمّلت 100 '+({s:'سبحان الله',h:'الحمد لله',a:'الله أكبر'}[k])+' ✅ +'+PTS.tasbih+' نقطة'); }catch(e){} paint(); }
     var oldTzb=(Number(d.tzb[k])||0)-1, oldTz=beforeTz;
@@ -6607,12 +6609,17 @@ function sendDM(){
       +'<div class="muted tiny" style="margin-top:10px">نقاط النهاردة: <b>'+dayPts(d)+'</b>'+(window.__munaStreakPts?(' · سلسلة: '+window.__munaStreakPts()+' نقطة'):'')+'</div></div>';
 
     html+='<div class="card section"><h3>📿 المسبحة</h3>'
-      +'<div style="text-align:center"><div id="munaTzCount" style="font-size:44px;font-weight:800">'+(d.tz||0)+'</div>'
-      +'<div style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:8px 0"><div id="munaTzBar" style="height:100%;width:'+Math.min(100,(d.tz||0)%100)+'%;background:linear-gradient(90deg,#c8a24a,#e6c877)"></div></div>'
+      +'<div class="row wrap" style="gap:6px;justify-content:center">'+[['s','سبحان الله'],['h','الحمد لله'],['a','الله أكبر']].map(function(x){
+          var on=(d.tzx||'s')===x[0];
+          return '<button class="tz-chip'+(on?' on':'')+'" onclick="munaTzPick(\''+x[0]+'\')" style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:12px;border:1px solid '+(on?'#e6c877':'#1d4a42')+';background:'+(on?'#123f38':'#0a2420')+';color:'+(on?'#f0d9a8':'#eaf5f1')+';font-size:13px;font-weight:700">'+x[1]+'<b style="font-size:17px">'+((d.tzb&&d.tzb[x[0]])||0)+'</b></button>';
+        }).join('')+'</div>'
+      +'<div style="text-align:center;margin-top:10px"><div id="munaTzCount" style="font-size:44px;font-weight:800">'+((d.tzb&&d.tzb[d.tzx||'s'])||0)+'</div>'
+      +'<div style="height:6px;background:#0a2420;border-radius:99px;overflow:hidden;margin:8px 0"><div id="munaTzBar" style="height:100%;width:'+Math.min(100,((d.tzb&&d.tzb[d.tzx||'s'])||0)%100)+'%;background:linear-gradient(90deg,#c8a24a,#e6c877)"></div></div>'
       +'<div class="row" style="gap:8px"><button class="btn" style="flex:0 0 64px;font-size:20px" onclick="munaTasbihMinus()">−</button>'
       +'<button class="btn primary" style="flex:1;padding:18px;font-size:20px" onclick="munaTasbih()">سبّح +</button></div>'
-      +'<button class="btn small section" onclick="munaTzReset()">تصفير</button>'
-      +'<div class="muted tiny">كل 100 تسبيحة = '+PTS.tasbih+' نقطة</div></div></div>';
+      +'<div class="row" style="gap:8px;margin-top:8px"><button class="btn small" style="flex:1" onclick="munaTzReset()">تصفير الذكر ده</button>'
+      +'<button class="btn small" style="flex:1" onclick="munaTzResetAll()">تصفير الكل</button></div>'
+      +'<div class="muted tiny">كل 100 تسبيحة = '+PTS.tasbih+' نقطة · كل ذكر ليه عدّاده لوحده</div></div></div>';
 
     html+='<div class="card section"><h3>🎯 قواعد النقاط</h3><div class="list">'
       +'<div class="item"><span>فرض في وقته</span><span class="pill">'+PTS.pray+'</span></div>'
@@ -7989,7 +7996,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='2026-12-11-2248';
+window.__MFA_BUILD_ID='20261211235917';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8043,6 +8050,23 @@ window.__MFA_BUILD_ID='2026-12-11-2248';
 <script>
 /* v1 - شريط تحت بيتحرك مع الصفحة اللي مفتوحة فعلاً */
 (function(){
+  var bound=false;
+  function bindTab(){
+    try{
+      var items=document.querySelectorAll('#bottomBar .bb-item');
+      for(var i=0;i<items.length;i++){
+        var t=(items[i].textContent||'');
+        if(t.indexOf('المتنافس')<0) continue;
+        if(items[i].dataset.munaWired) { bound=true; continue; }
+        items[i].dataset.munaWired='1';
+        items[i].onclick=function(ev){ try{ ev.preventDefault(); ev.stopPropagation(); }catch(e){}
+          try{ if(typeof window.goPage==='function'){ window.goPage('munafisun'); } }catch(e){}
+          setTimeout(sync,60); setTimeout(sync,400);
+          return false; };
+        bound=true;
+      }
+    }catch(e){}
+  }
   function sync(){
     try{
       var v=document.getElementById('view');
@@ -8059,7 +8083,7 @@ window.__MFA_BUILD_ID='2026-12-11-2248';
       }
     }catch(e){}
   }
-  setInterval(sync,700);
+  setInterval(function(){ bindTab(); sync(); },700);
 })();
 </script>
 </body></html>
