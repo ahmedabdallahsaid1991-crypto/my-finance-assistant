@@ -6404,8 +6404,12 @@ function sendDM(){
   }
 
   /* ---------- marks ---------- */
+  /* v1 - نسخة من يوم المستخدم قبل أي تسجيل، عشان «تراجع» يرجّع الحالة زي ما كانت بالظبط */
+  window.__munaSnap=function(){ try{ var d=day(true); return d?JSON.parse(JSON.stringify(d)):null; }catch(e){ return null; } };
+  window.__munaRestore=function(snap){ if(!snap) return; try{ var d=day(true); if(!d) return; Object.keys(snap).forEach(function(k){ d[k]=snap[k]; }); save(); paint(); }catch(e){} };
   window.munaPray=function(i){
     var d=day(true); if(!d) return;
+    var before=window.__munaSnap();
     d.p=d.p||[0,0,0,0,0];
     d.pt=d.pt||[0,0,0,0,0];
     if(d.p[i]){ d.p[i]=0; d.pt[i]=0; }
@@ -6423,15 +6427,27 @@ function sendDM(){
       if(!inTime){ try{ toast('اتسجلت، بس بعد وقتها — مفيش نقاط'); }catch(e){} }
     }
     save(); paint();
+    var snap=before, lbl=PRAYERS[i];
+    window.__munaUndo('صلاة '+lbl+(d.p[i]?' (اتسجلت)':' (اتشالت)'), function(){ window.__munaRestore(snap); });
   };
   window.munaNafl=function(){
     var d=day(true); if(!d) return;
+    var before=window.__munaSnap();
     d.n=(Number(d.n)||0)+1; if(d.n>3) d.n=0; save(); paint();
+    window.__munaUndo('نافلة ('+(Number(d.n)||0)+'/3)', function(){ window.__munaRestore(before); });
+  };
+  window.munaNaflMinus=function(){
+    var d=day(true); if(!d) return;
+    var before=window.__munaSnap();
+    d.n=Math.max(0,(Number(d.n)||0)-1); save(); paint();
+    window.__munaUndo('نافلة ('+(Number(d.n)||0)+'/3)', function(){ window.__munaRestore(before); });
   };
   window.munaFast=function(){ var d=day(true); if(!d) return; d.f=d.f?0:1; save(); paint(); };
   window.munaAdhkar=function(which){ var d=day(true); if(!d) return; if(which==='m') d.am=d.am?0:1; else d.ae=d.ae?0:1; save(); paint(); };
-  window.munaQuranRead=function(){ var d=day(true); if(!d) return; d.q=d.q?0:1; save(); paint(); };
-  window.munaHadithRead=function(){ var d=day(true); if(!d) return; d.h=d.h?0:1; save(); paint(); };
+  window.munaQuranRead=function(){ var d=day(true); if(!d) return; var b=window.__munaSnap(); d.q=d.q?0:1; save(); paint();
+    window.__munaUndo(d.q?'ورد قرآن':'شيل علامة ورد القرآن', function(){ window.__munaRestore(b); }); };
+  window.munaHadithRead=function(){ var d=day(true); if(!d) return; var b=window.__munaSnap(); d.h=d.h?0:1; save(); paint();
+    window.__munaUndo(d.h?'قراءة حديث':'شيل علامة الحديث', function(){ window.__munaRestore(b); }); };
   /* v1 - تراجع: أي تسجيل بيطلع معاه «تراجع» بيسحب نفس الحركة ونقاطها */
   window.__munaUndo=function(label,fn){
     try{
@@ -6572,6 +6588,7 @@ function sendDM(){
         }).join('')+'</div>'
       +'<div class="row wrap section" style="gap:6px">'
       +'<button class="btn small" onclick="munaNafl()">🕌 نوافل: '+(d.n||0)+'/3</button>'
+      +'<button class="btn small" onclick="munaNaflMinus()" title="ناقص واحدة">−</button>'
       +'<button class="btn small" onclick="munaFast()" style="'+(d.f?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.f?'✅ صايم':'🤍 صيام')+'</button>'
       +'<button class="btn small" onclick="munaAdhkar(\'m\')" style="'+(d.am?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.am?'✅':'🌅')+' أذكار الصبح</button>'
       +'<button class="btn small" onclick="munaAdhkar(\'e\')" style="'+(d.ae?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.ae?'✅':'🌙')+' أذكار المسا</button>'
