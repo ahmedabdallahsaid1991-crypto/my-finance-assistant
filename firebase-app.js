@@ -1,4 +1,4 @@
-// My Finance Assistant 7.9.29 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
+// My Finance Assistant 7.9.30 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
 // Family spaces use direct Firestore writes (families/{joinCode} + requests) like 6.3 - works with current rules
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -26,7 +26,7 @@
         el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
         document.body.appendChild(el);
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.29 شغال ✅</b><br>' + msg;
+      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.30 شغال ✅</b><br>' + msg;
       el.style.display = 'block';
     }catch(e){}
   }
@@ -72,6 +72,7 @@
   var famUnsub = null, famSyncTimer = null, famSyncing = false;
   var watchedReqCode = null, reqUnsub = null, watchedMyCode = null, myReqUnsub = null;
   var watchedChatCode = null, chatUnsub = null;
+  var dmWatchChatId = null, dmUnsub = null;
   function famDoc(code){ return db.collection('families').doc(code); }
   function reqDoc(code, uid){ return famDoc(code).collection('requests').doc(uid); }
   function makeCode(){ var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o=''; for(var i=0;i<6;i++) o+=c[Math.floor(Math.random()*c.length)]; return o; }
@@ -287,6 +288,36 @@ window.firebaseSyncFamilySpace = function(){
       console.warn('chat watch', e);
       try{ window.__mfaChatWatchError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){}
     });
+  };
+  // ===== Private chat: one document per message in families/{code}/direct =====
+  window.firebaseSendDirectMsg = function(msg){
+    if(!currentUid || !msg || !msg.id) return Promise.resolve('no-user');
+    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    var code = s && famCodeOf(s);
+    if(!code) return Promise.resolve('no-code');
+    var payload = {
+      id: String(msg.id), chatId: String(msg.chatId||''),
+      participants: msg.participants||[],
+      fromUid: currentUid, fromEmail: msg.fromEmail||'', fromName: msg.fromName||'',
+      to: msg.to||'', text: msg.text||'', type: msg.type||'text',
+      photoUrl: msg.photoUrl||'', audioUrl: msg.audioUrl||'', time: msg.time||'',
+      clientMs: Date.now(), serverTime: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    return famDoc(code).collection('direct').doc(payload.id).set(payload,{merge:true})
+      .then(function(){ return 'sent'; })
+      .catch(function(e){ console.warn('dm send', e); try{ window.__mfaDMError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){} return 'error'; });
+  };
+  window.firebaseWatchDirectMsgs = function(chatId){
+    if(!currentUid || !chatId) return;
+    if(dmWatchChatId===chatId && dmUnsub) return;
+    dmWatchChatId = chatId;
+    if(dmUnsub){ try{ dmUnsub(); }catch(e){} dmUnsub=null; }
+    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    var code = s && famCodeOf(s); if(!code) return;
+    dmUnsub = famDoc(code).collection('direct').where('chatId','==',String(chatId)).limit(200).onSnapshot(function(qs){
+      var msgs=[]; qs.forEach(function(d){ var m=d.data()||{}; if(!m.id) m.id=d.id; msgs.push(m); });
+      try{ if(window.__MFA_mergeDirectMsgs) window.__MFA_mergeDirectMsgs(chatId, msgs); }catch(e){}
+    }, function(e){ console.warn('dm watch', e); try{ window.__mfaDMWatchError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){} });
   };
   // Owner watches pending requests live
   window.firebaseWatchJoinRequests = function(code){
