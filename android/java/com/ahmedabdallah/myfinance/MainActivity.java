@@ -175,8 +175,29 @@ public class MainActivity extends Activity {
             }
         });
 
-        web.loadUrl(APP_URL + "?app=android&t=" + System.currentTimeMillis());
+        web.loadUrl(startUrl());
         askSmsPermission();
+    }
+
+    /** Day bucket for the cache-busting parameter: fresh at least once a day without
+     *  piling up one cached copy of the page per launch. */
+    static String dayKey() {
+        return new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
+    }
+
+    String startUrl() {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("mfa_web_cache", MODE_PRIVATE);
+            String today = dayKey();
+            if (!today.equals(sp.getString("day", ""))) {
+                // drop the WebView's own copy of the web app once a day; page data
+                // (localStorage) and the Firebase session are untouched
+                web.clearCache(true);
+                sp.edit().putString("day", today).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+        return APP_URL + "?app=android&d=" + dayKey();
     }
 
     private int dp(int v) {
