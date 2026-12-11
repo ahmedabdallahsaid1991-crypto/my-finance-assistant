@@ -1,4 +1,4 @@
-// My Finance Assistant 7.9.27 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
+// My Finance Assistant 7.9.29 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
 // Family spaces use direct Firestore writes (families/{joinCode} + requests) like 6.3 - works with current rules
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -26,7 +26,7 @@
         el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
         document.body.appendChild(el);
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.27 شغال ✅</b><br>' + msg;
+      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.29 شغال ✅</b><br>' + msg;
       el.style.display = 'block';
     }catch(e){}
   }
@@ -121,7 +121,14 @@ window.firebaseSyncFamilySpace = function(){
       famSyncTimer = setTimeout(function(){
         famSyncing = true;
         var payload = JSON.parse(JSON.stringify(s));
-        delete payload.familyChat;            // chat lives in its own subcollection now
+        // Chat also rides the space document as a fallback (last 60, text only) until the
+        // chat subcollection rule is published. Receivers merge by id, so nothing is lost.
+        try{
+          payload.familyChat = (s.familyChat||[]).slice(-60).map(function(m){
+            return { id:String(m.id||''), who:m.who||'', whoEmail:m.whoEmail||'', text:m.text||'', time:m.time||'', type:m.type||'text',
+                     photoUrl: (m.photoUrl && String(m.photoUrl).length < 20000) ? m.photoUrl : '' };
+          });
+        }catch(e){ payload.familyChat = []; }
         delete payload.chat;
         payload.cloudUpdatedAt = Date.now();
         payload.ownerUid = s.ownerUid || currentUid;
