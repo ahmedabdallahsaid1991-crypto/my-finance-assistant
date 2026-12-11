@@ -7188,10 +7188,19 @@ function sendDM(){
     }
     var it=DATA.nawawi40.filter(function(h){ return Number(h.n)===Number(n); })[0];
     if(!it){ box.innerHTML='<div class="muted tiny">مفيش حديث بالرقم ده.</div>'; return; }
-    box.innerHTML='<div class="card" style="background:var(--panel2);padding:10px">'
-      +'<div class="muted tiny">الحديث '+esc2(it.n)+'</div>'
-      +'<div style="line-height:2;margin:8px 0">'+esc2(it.a)+'</div>'
-      +'<div class="muted tiny">المصدر: '+esc2(it.s||'')+(it.r?(' · راويه: '+esc2(it.r)):'')+'</div></div>';
+    box.innerHTML='<div class="muted tiny">الحديث '+esc2(it.n)+' اتفتح في شيت.</div>';
+    var html='<div style="line-height:2.1;font-size:18px">'+esc2(it.a)+'</div>'
+      +'<div class="src">المصدر: '+esc2(it.s||'')+(it.r?(' · راويه: '+esc2(it.r)):'')+'</div>'
+      +'<div id="nawSharah" style="margin-top:12px"></div>'
+      +'<button class="btn" id="nawSharahBtn" style="width:100%;margin-top:10px">📖 اقرأ الشرح</button>';
+    if(window.__mfaSheet) window.__mfaSheet('الحديث '+it.n+' — الأربعون النووية', html);
+    var d=document.getElementById('mfaSheet');
+    var b2=d&&d.querySelector('#nawSharahBtn');
+    if(b2) b2.onclick=function(){
+      var area=d.querySelector('#nawSharah');
+      if(area){ area.innerHTML='<div style="color:#9fc4ba">بيجيب الشرح…</div>'; }
+      try{ if(window.__munaNawawiSharh) window.__munaNawawiSharh(it.n, area); }catch(e){}
+    };
   };
   window.__munaNawawiCardHtml=function(){
     var DATA=window.__munaData;
@@ -7519,14 +7528,59 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     if(box) box.innerHTML='<h3>📚 قراءة كتب</h3><div class="muted tiny">بيحمّل الكتاب… (ميجا، مرة واحدة)</div>';
     fetch('./fihq.json?cb='+Date.now()).then(function(r){ return r.json(); }).then(function(j){
       BOOKS=j; try{ if(window.__munaPaint) window.__munaPaint(); }catch(e){}
+      try{ if(window.__fihqWant&&window.__fihqSheet) window.__fihqSheet(); }catch(e){}
     }).catch(function(){ if(box) box.innerHTML='<h3>📚 قراءة كتب</h3><div class="muted tiny">مش قادر أحمّل الكتاب دلوقتي. جرّب تاني والنت شغال.</div>'; });
+  };
+  /* v1 - الكتاب بيتقرا جوّه شيت كامل: كتب ← أبواب ← درس، ورجوع خطوة خطوة */
+  var FS={bi:null,ci:null,li:null};
+  function fsRender(){
+    var d=document.getElementById('mfaSheet'); if(!d) return;
+    var bd=d.querySelector('.bd'); if(!bd) return;
+    var body='';
+    if(FS.bi===null){
+      body='<div class="muted tiny" style="margin-bottom:8px">اختار الكتاب</div>'
+        +BOOKS.map(function(x,i){ return '<div class="sl" data-bi="'+i+'" style="display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #14453d;cursor:pointer"><b style="flex:1">'+esc2(x.title)+'</b><span class="muted tiny">'+x.chapters.length+' باب</span></div>'; }).join('');
+    } else if(FS.ci===null){
+      var b=BOOKS[FS.bi];
+      body='<button class="btn small" id="fsBack" style="margin-bottom:8px">‹ الكتب</button>'
+        +'<div class="muted tiny" style="margin-bottom:6px">'+esc2(b.title)+'</div>'
+        +b.chapters.map(function(c,i){ return '<div class="sl" data-ci="'+i+'" style="padding:10px 4px;border-bottom:1px solid #14453d;cursor:pointer">'+esc2(c.title)+' <span class="muted tiny">('+c.lessons.length+' درس)</span></div>'; }).join('');
+    } else {
+      var b2=BOOKS[FS.bi], c2=b2.chapters[FS.ci], l2=c2.lessons[FS.li]||c2.lessons[0];
+      body='<button class="btn small" id="fsBack" style="margin-bottom:8px">‹ '+esc2(c2.title).slice(0,26)+'</button>'
+        +'<div style="font-family:\'Noto Naskh Arabic\',Georgia,serif;font-size:19px;color:#f0d9a8;margin-bottom:6px">'+esc2(l2.title)+'</div>'
+        +'<div style="line-height:2.05;font-size:17px">'+esc2(String(l2.text||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' '))+'</div>'
+        +'<div class="src">المصدر: '+esc2(SRC)+' · صفحة '+esc2(l2.page||'')+'</div>'
+        +'<div class="row" style="gap:8px;margin-top:12px"><button class="btn" id="fsPrev" style="flex:1">◀ السابق</button><button class="btn" id="fsNext" style="flex:1">التالي ▶</button></div>';
+    }
+    bd.innerHTML=body;
+    bd.scrollTop=0;
+    [].forEach.call(bd.querySelectorAll('[data-bi]'),function(e){ e.onclick=function(){ FS.bi=Number(e.getAttribute('data-bi')); FS.ci=null; FS.li=null; fsRender(); }; });
+    [].forEach.call(bd.querySelectorAll('[data-ci]'),function(e){ e.onclick=function(){ FS.ci=Number(e.getAttribute('data-ci')); FS.li=0; fsRender(); }; });
+    var bk=bd.querySelector('#fsBack');
+    if(bk) bk.onclick=function(){ if(FS.ci!==null&&FS.li!==null&&FS.bi!==null){ if(FS.li!==null){ FS.li=null; } if(FS.li===null&&FS.ci!==null){ FS.ci=null; } } fsRender(); };
+    var pv=bd.querySelector('#fsPrev'), nx=bd.querySelector('#fsNext');
+    if(pv) pv.onclick=function(){ window.munaBookStep(-1); fsOpenPos(); };
+    if(nx) nx.onclick=function(){ window.munaBookStep(1); fsOpenPos(); };
+  }
+  function fsOpenPos(){ var p=pos(); FS.bi=p.b; FS.ci=p.c; FS.li=p.l; fsRender(); }
+  window.__fihqSheet=function(){
+    if(!BOOKS.length){
+      window.__fihqWant=true;
+      if(window.__mfaSheet) window.__mfaSheet('الفقه الميسر', '<div class="muted tiny" id="fihqWait">بيجيب الكتاب… (مرة واحدة، حوالي ميجا)</div>');
+      window.munaBooksLoad();
+      return;
+    }
+    window.__fihqWant=false;
+    if(window.__mfaSheet) window.__mfaSheet('الفقه الميسر', '<div class="muted tiny">بيحمّل…</div>');
+    FS.bi=null; FS.ci=null; FS.li=null; fsRender();
   };
   window.munaBookPick=function(bi){ window.munaBookOpen(bi,0,0); };
   window.__munaBooksCardHtml=function(){
     if(!BOOKS.length){
       return '<div class="card section" id="munaBooksCard"><h3>📚 قراءة كتب</h3>'
         +'<div class="muted tiny">كتاب الفقه الميسر في ضوء الكتاب والسنة، مقسوم كتب وأبواب ودروس، بيتقرا درس درس، ويفتح من المكان اللي وقفت عنده.</div>'
-        +'<button class="btn primary section" onclick="munaBooksLoad()">افتح الكتاب (١ ميجا)</button>'
+        +'<button class="btn primary section" onclick="__fihqSheet()">افتح الكتاب جوّه التطبيق</button>'
         +'<div class="muted tiny section">لو الكتاب مش ظاهر بعد التحميل، اضغط تحديث.</div></div>';
     }
     var p=pos(), b=BOOKS[p.b]||BOOKS[0];
@@ -7559,6 +7613,17 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     box.innerHTML='<div style="line-height:2;margin-top:8px">'+body+'</div>'
       +'<div class="muted tiny">المصدر: شرح الأربعين النووية — ابن دقيق العيد (ت ٧٠٢هـ)، طبعة مؤسسة الريان ٢٠٠٣م، صفحة '+it.pages[0]+'–'+it.pages[1]+'. النص زي ما هو منشور، ومفيش حرف مكتوب هنا.</div>';
   }
+  window.__munaNawawiSharh=function(n,area){
+    if(!area) area=document.getElementById('munaSharhBox');
+    if(!area) return;
+    area.innerHTML='<div class="muted tiny">بيجيب الشرح…</div>';
+    load(function(){
+      var it=(DATA||[]).filter(function(x){ return Number(x.n)===Number(n); })[0];
+      if(!it){ area.innerHTML='<div class="muted tiny">مفيش شرح للرقم ده في المصدر.</div>'; return; }
+      area.innerHTML='<div style="line-height:2">'+esc2(it.text).replace(/\n/g,'<br>')+'</div>'
+        +'<div class="muted tiny">المصدر: شرح الأربعين النووية — ابن دقيق العيد (ت ٧٠٢هـ)، طبعة مؤسسة الريان ٢٠٠٣م</div>';
+    });
+  };
   window.munaSharhToggle=function(n){
     var box=document.getElementById('munaSharhBox'); if(!box) return;
     if(box.getAttribute('data-open')===String(n)){ box.innerHTML=''; box.removeAttribute('data-open'); return; }
@@ -7567,8 +7632,8 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     load(function(){ render(n); });
   };
   // append the شرح area under the Nawawi hadith when it opens
-  var _open=window.munaNawawiOpen;
-  if(typeof _open==='function'){
+  var _open=null; /* v2: الشرح بقى جوّه الشيت، مش تحت الكارت */
+  if(_open){
     window.munaNawawiOpen=function(n){
       var r=_open.apply(this,arguments);
       try{
@@ -7996,7 +8061,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261211235917';
+window.__MFA_BUILD_ID='20261212003806';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
