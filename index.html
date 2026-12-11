@@ -6577,11 +6577,8 @@ function sendDM(){
       +'<div id="munaAdhBox" class="section"></div></div>';
 
     html+='<div class="card section"><h3>📖 القرآن والتفسير</h3>'
-      +'<div class="row wrap" style="gap:6px"><select id="munaSurahSel" class="field" style="max-width:190px" onchange="munaLoadSurah(this.value)">'
-      +(window.__mushafOptions?window.__mushafOptions():'')
-      +'</select><button class="btn small" onclick="munaTafsir(\'ar.muyassar\')">تفسير الميسر</button><button class="btn small" onclick="munaTafsir(\'ar.jalalayn\')">الجلالين</button></div>'
-      +'<div class="row" style="margin-top:8px"><button class="btn primary" style="width:100%" onclick="__mushafOpen()">📖 اقرأ المصحف</button></div>'
-      +'<div id="munaQuranBox" class="section"></div></div>';
+      +'<div class="muted tiny">المصحف بيتقرا صفحة صفحة، ولما تضغط على آية يفتح تفسيرها في شيت لوحده. مفيش تفسير مفتوح تحت النص.</div>'
+      +'<div class="row" style="margin-top:8px"><button class="btn primary" style="width:100%" onclick="__mushafOpen()">📖 اقرأ المصحف</button></div></div>';
 
     html+='<div class="card section"><h3>📚 أحاديث</h3>'
       +'<div class="row"><input id="munaHadithQ" class="field" placeholder="دوّر في الأحاديث..." oninput="munaHadithSearch(this.value)"></div>'
@@ -7858,13 +7855,19 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       el.onclick=function(){
         var sn=Number(el.getAttribute('data-s')), an=Number(el.getAttribute('data-a'));
         var k=sn+':'+an;
-        if(MSH.taf[k]){ delete MSH.taf[k]; paintRead(); return; }
-        el.insertAdjacentHTML('beforeend','<div class="tf">بيجيب التفسير…</div>');
+        var show=function(t){
+          var head='تفسير الآية '+ar(an)+' — سورة '+e2((surahOf(sn)||{}).plain||'');
+          var body='<div style="font-size:18px;line-height:2">'+e2(t)+'</div>'
+            +'<div class="src">المصدر: alquran.cloud — تفسير «الميسر» (ar.muyassar، مجمع الملك فهد)</div>';
+          if(window.__mfaSheet) window.__mfaSheet(head, body); else el.insertAdjacentHTML('beforeend','<div class="tf">'+e2(t)+'</div>');
+        };
+        if(MSH.taf[k]){ show(MSH.taf[k]); return; }
+        if(window.__mfaSheet) window.__mfaSheet('تفسير الآية '+ar(an), '<div style="color:#9fc4ba">بيجيب التفسير…</div>');
         fetch('https://api.alquran.cloud/v1/ayah/'+sn+':'+an+'/ar.muyassar').then(function(r){ return r.json(); }).then(function(j){
           var t=(j&&j.data&&j.data.text)||'';
-          if(!t){ paintRead(); return; }
-          MSH.taf[k]=t; paintRead();
-        }).catch(function(){ paintRead(); });
+          if(!t){ var d=document.getElementById('mfaSheet'); if(d) d.remove(); return; }
+          MSH.taf[k]=t; show(t);
+        }).catch(function(){ var d=document.getElementById('mfaSheet'); if(d) d.remove(); });
       };
     });
   }
@@ -7888,7 +7891,6 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     });
   }
 
-})();
 })();
 </script>
 <style>
