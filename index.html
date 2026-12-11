@@ -6816,9 +6816,9 @@ function sendDM(){
   }
   var _gp=window.goPage;
   if(typeof _gp==='function'){
-    window.goPage=function(pg){ window.__munaWant=(pg==='munafisun'); try{ return _gp.apply(this,arguments); }catch(e){ console.warn(e); } };
+    window.goPage=function(pg){ window.__munaWant=(pg==='munafisun'); try{ var r=_gp.apply(this,arguments); }catch(e){ console.warn(e); } setTimeout(function(){ if(window.__munaWant) fix(); else unmark(); },80); return r; };
   }
-  setInterval(fix, 1200);
+  function unmark(){ try{ var v=document.getElementById('view'); if(v && !window.__munaWant) v.classList.remove('muna-page'); }catch(e){} }
   document.addEventListener('click', function(){ setTimeout(fix, 120); }, true);
 })();
 </script>
@@ -7209,6 +7209,13 @@ function sendDM(){
   window.__munaTimesAfterPaint=function(){ if(times) paintTimes(); else loadTimes(); };
 
   // mark the page for its own look
+  var _sync=window.firebaseSyncFamilySpace;
+  if(typeof _sync==='function'){
+    window.firebaseSyncFamilySpace=function(){
+      try{ var s=current(); if(!s || !s.members || !s.members.length || !s.id){ console.warn('muna: skip family sync on an unloaded space'); return; } }catch(e){}
+      return _sync.apply(this,arguments);
+    };
+  }
   var _gp=window.goPage;
   if(typeof _gp==='function'){
     window.goPage=function(pg){
@@ -7240,6 +7247,7 @@ function sendDM(){
   /* ---------- family khatma ---------- */
   function khatma(){
     var s=sp(); if(!s) return null;
+    if(!s.members || !s.members.length || !s.id) return null; /* space not loaded yet: never invent data */
     if(!s.khatma || s.khatma.month!==mk()){
       var mem=(s.members&&s.members.length)?s.members:[{name:myName(),email:me()}];
       var n=mem.length||1, per=Math.ceil(604/n), parts=[];
@@ -7248,12 +7256,12 @@ function sendDM(){
         parts.push({email:String(m.email||'').toLowerCase(), name:m.name||'عضو', from:from, to:to, done:false});
       });
       s.khatma={month:mk(), total:604, parts:parts};
-      save();
     }
     return s.khatma;
   }
   window.munaKhatmaToggle=function(email){
     var k=khatma(); if(!k) return;
+    save();
     var p=k.parts.filter(function(x){ return x.email===String(email||'').toLowerCase(); })[0];
     if(!p) return;
     if(p.email!==me()){ try{ toast('ده جزء حد تاني'); }catch(e){} return; }
