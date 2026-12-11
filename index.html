@@ -7869,7 +7869,8 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     var acts='<div style="display:flex;gap:6px;margin-bottom:10px">'
       +'<button class="btn small" data-act="book" style="flex:1">'+(LST.book.indexOf(kk)>=0?'⭐ في العلامات':'☆ علامة')+'</button>'
       +'<button class="btn small" data-act="fav" style="flex:1">'+(LST.fav.indexOf(kk)>=0?'❤️ في المفضلة':'🤍 مفضلة')+'</button>'
-      +'<button class="btn small" data-act="note" style="flex:1">📝 تدبر</button></div>';
+      +'<button class="btn small" data-act="note" style="flex:1">📝 تدبر</button>'
+      +'<button class="btn small" data-act="card" style="flex:0 0 auto" title="بطاقة صورة للآية">🖼️</button></div>';
     var body='<div style="margin-bottom:10px">'+chips+'</div>'+acts+'<div id="tafBody" style="font-size:18px;line-height:2;color:#9fc4ba">بيجيب التفسير…</div><div class="src" id="tafSrc"></div>';
     window.__mfaSheet(head, body);
     var d=document.getElementById('mfaSheet'); if(!d) return;
@@ -7877,6 +7878,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     [].forEach.call(d.querySelectorAll('[data-act]'),function(b){
       b.onclick=function(){ var a=b.getAttribute('data-act');
         if(a==='note'){ window.__mshNote(sn,an); return; }
+        if(a==='card'){ window.__mshCard&&window.__mshCard(sn,an); return; }
         window.__mshStar(a,sn,an); window.__tafShow(sn,an,id);
       };
     });
@@ -7974,7 +7976,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     var b=document.getElementById('mshBody'); if(b) b.innerHTML='<div style="text-align:center;color:#9fc4ba;padding:24px">بيجيب المصحف…</div>';
     if(MSH.loading) return; MSH.loading=true;
     fetch('quran.json',{cache:'force-cache'}).then(function(r){ return r.json(); }).then(function(j){
-      MSH.data=j; MSH.loading=false; paintRead();
+      MSH.data=stripBasmala(j); MSH.loading=false; paintRead();
     }).catch(function(){ MSH.loading=false;
       var b2=document.getElementById('mshBody');
       if(b2) b2.innerHTML='<div style="text-align:center;color:#ffb4bd;padding:24px">المصحف مش حمل. اتأكد من النت وجرب تاني.</div>';
@@ -8132,16 +8134,60 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     fetch('https://api.alquran.cloud/v1/surah/'+n+'/quran-tajweed').then(function(r){ return r.json(); }).then(function(j){
       var arr=((j&&j.data&&j.data.ayahs)||[]).map(function(a){ return a.text; });
       if(!arr.length) return;
+      if(n!==1&&n!==9&&arr[0]){ try{ var ref0=normTxt(MSH.data.surahs[0].ayat[0][0]); arr[0]=stripBasmalaStr(arr[0],ref0,ref0.split(' ').length); }catch(e){} }
       MSH.tjCache[n]=arr;
       if(MSH.mode==='surah'&&MSH.cur===n) paintRead();
     }).catch(function(){});
   }
   function surahOf(n){ return MSH.data.surahs.filter(function(x){ return x.n===n; })[0]; }
 
+  /* v1 - البسملة: alquran.cloud بيحطّها جوه أول آية من كل سورة (ما عدا الفاتحة والتوبة).
+     بنفصلها عن نص الآية عند التحميل، وبنعرضها عنوان للسورة، فمش بتتحسب آية ولا بتتعدّ في الورد
+     ولا بتطلع في البحث ولا في البطاقة. النص نفسه من المصدر، مش مكتوب بإيدينا. */
+  function normTxt(t){
+    return String(t||'').replace(/^\uFEFF/,'').replace(/[\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g,'').replace(/\s+/g,' ').trim();
+  }
+  function stripBasmalaStr(t, ref, words){
+    try{
+      var plain=String(t).replace(/\[[a-z](:\d+)?\[/g,'').replace(/\]/g,'');
+      if(normTxt(plain).indexOf(ref)!==0) return t;
+      var rest=String(t).split(/\s+/).slice(words).join(' ').replace(/^[\]\)\s]+/,'').trim();
+      return rest||t;
+    }catch(e){ return t; }
+  }
+  function basmalaText(){ try{ return String(MSH.data.surahs[0].ayat[0][0]||'').replace(/^\uFEFF/,'').trim(); }catch(e){ return ''; } }
+  function stripBasmala(j){
+    try{
+      if(!j||!j.surahs) return j;
+      var ref=normTxt(j.surahs[0]&&j.surahs[0].ayat&&j.surahs[0].ayat[0]&&j.surahs[0].ayat[0][0]);
+      var words=ref?ref.split(' ').length:4;
+      j.surahs.forEach(function(s){
+        s.hasBasmala=(s.n!==1&&s.n!==9);
+        if(s.n===1||s.n===9) return;
+        var a=s.ayat&&s.ayat[0]; if(!a||!a[0]) return;
+        var t=String(a[0]).replace(/^\uFEFF/,'').trim();
+        if(normTxt(t).indexOf(ref)!==0) return;
+        var rest=t.split(/\s+/).slice(words).join(' ').trim();
+        if(rest) a[0]=rest;
+      });
+    }catch(e){}
+    return j;
+  }
+  window.__mshCleanQuran=stripBasmala;
+  window.__mshAyah=function(sn,an){
+    try{
+      var s=surahOf(Number(sn)); if(!s) return null;
+      var a=(s.ayat||[]).filter(function(x){ return x[2]===Number(an); })[0]; if(!a) return null;
+      return {text:String(a[0]).replace(/^\uFEFF/,'').trim(), surah:s.plain, n:s.n, ayah:Number(an)};
+    }catch(e){ return null; }
+  };
+
   function ayahHTML(s, a, showSurah, raw){
     var key=s.n+':'+a[2];
     var tf=MSH.taf[key];
-    return '<div class="ay" data-s="'+s.n+'" data-a="'+a[2]+'">'
+    var bsm='';
+    if(a[2]===1&&s.n!==1&&s.n!==9){ var bt=basmalaText(); if(bt) bsm='<div class="bsm" style="text-align:center;font-family:\'Noto Naskh Arabic\',Georgia,serif;font-size:24px;line-height:1.9;color:#f0d9a8;margin:2px 0 12px">'+bt+'</div>'; }
+    return bsm+'<div class="ay" data-s="'+s.n+'" data-a="'+a[2]+'">'
       +(showSurah?('<div style="font-size:12px;color:#9fc4ba;margin-bottom:2px">'+e2(s.plain)+' '+ar(s.n)+'</div>'):'')
       +'<div class="tx"'+(MSH.mem&&!MSH.rev[key]?' style="filter:blur(7px);opacity:.55"':'')+'>'+(raw?a[0]:e2(a[0]))+'<span class="no">'+ar(a[2])+'</span></div>'
       +(tf?('<div class="tf">'+e2(tf)+'<div class="src">المصدر: alquran.cloud — تفسير «الميسر» (ar.muyassar، مجمع الملك فهد)</div></div>'):'')
@@ -8313,7 +8359,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212011916';
+window.__MFA_BUILD_ID='20261212013327';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8509,7 +8555,7 @@ window.__MFA_BUILD_ID='20261212011916';
   function ayahOfDay(){
     try{
       var m=(window.__msh&&window.__msh.data)?window.__msh.data:QD;
-      if(!m){ if(!QD){ fetch('quran.json',{cache:'force-cache'}).then(function(r){ return r.json(); }).then(function(j){ QD=j; }).catch(function(){}); } return ''; }
+      if(!m){ if(!QD){ fetch('quran.json',{cache:'force-cache'}).then(function(r){ return r.json(); }).then(function(j){ QD=(window.__mshCleanQuran?window.__mshCleanQuran(j):j); }).catch(function(){}); } return ''; }
       var pool=[];
       m.surahs.forEach(function(s){
         s.ayat.forEach(function(a){
@@ -8673,6 +8719,73 @@ body{scroll-padding-bottom:120px}
     ev.preventDefault(); ev.stopPropagation();
     window.__mfaPermSheet(b.getAttribute('data-permmem'), b.getAttribute('data-permname'));
   },true);
+})();
+</script>
+<script>
+/* v1 - استوديو البطاقة: آية من نص المصحف اللي في التطبيق، على خلفية، وتنزل صورة PNG.
+   النص بيتاخد من quran.json بعد ما البسملة اتفصلت، ومفيش ولا حرف بنكتبه من عندنا. */
+(function(){
+  var BG=[
+    {a:'#0b2545', b:'#134e4a', ink:'#f5e6c8', sub:'#c9d6e3', src:'#8fb0a8', line:'#c9a227'},
+    {a:'#f8f3e7', b:'#efe6d2', ink:'#1f2d33', sub:'#5b6b75', src:'#8a9aa5', line:'#c9a227'},
+    {a:'#0f172a', b:'#1e293b', ink:'#f8fafc', sub:'#cbd5e1', src:'#94a3b8', line:'#c9a227'}
+  ];
+  function draw(cv,o){
+    var W=1080,H=1350,x=cv.getContext('2d');
+    cv.width=W; cv.height=H;
+    var b=BG[o.bg]||BG[0];
+    var g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,b.a); g.addColorStop(1,b.b);
+    x.fillStyle=g; x.fillRect(0,0,W,H);
+    x.strokeStyle=b.line; x.lineWidth=4; x.strokeRect(56,56,W-112,H-112);
+    x.textAlign='center'; x.direction='rtl';
+    var fs=o.fs;
+    x.font=fs+'px "Noto Naskh Arabic","Amiri",Georgia,serif';
+    x.fillStyle=b.ink;
+    var words=String(o.text||'').split(/\s+/), lines=[], cur='', maxW=W-240;
+    words.forEach(function(w){ var t=cur?cur+' '+w:w; if(x.measureText(t).width>maxW&&cur){ lines.push(cur); cur=w; } else cur=t; });
+    if(cur) lines.push(cur);
+    var lh=Math.round(fs*1.95), total=lines.length*lh;
+    var y=Math.max(230,Math.round((H-total)/2));
+    lines.forEach(function(l){ x.fillText(l,W/2,y); y+=lh; });
+    x.font='38px "Noto Naskh Arabic",Georgia,serif'; x.fillStyle=b.sub;
+    x.fillText(o.ref,W/2,H-200);
+    x.font='24px "Noto Naskh Arabic",Georgia,serif'; x.fillStyle=b.src;
+    x.fillText('النص: alquran.cloud — مصحف المدينة (quran-uthmani)',W/2,H-140);
+  }
+  window.__mshCard=function(sn,an){
+    var a=window.__mshAyah&&window.__mshAyah(sn,an);
+    if(!a||!a.text){ try{ window.toast&&toast('نص الآية مش محمّل، افتح المصحف وجرب تاني'); }catch(e){} return; }
+    var st={bg:0, fs:64};
+    var ref='سورة '+a.surah+' · آية '+String(a.ayah).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});
+    var html='<div style="text-align:center"><img id="cardPrev" alt="" style="width:100%;max-width:320px;border-radius:14px;border:1px solid #1d4a42"></div>'
+      +'<div style="display:flex;gap:8px;justify-content:center;margin:12px 0 6px">'
+      +'<button class="btn small" data-bg="0" style="flex:1">داكن</button>'
+      +'<button class="btn small" data-bg="1" style="flex:1">ورقي</button>'
+      +'<button class="btn small" data-bg="2" style="flex:1">ليلي</button></div>'
+      +'<div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">'
+      +'<button class="btn small" data-fs="48" style="flex:1">خط أصغر</button>'
+      +'<button class="btn small" data-fs="64" style="flex:1">وسط</button>'
+      +'<button class="btn small" data-fs="82" style="flex:1">أكبر</button></div>'
+      +'<button class="btn primary" id="cardDl" style="width:100%">⬇️ نزّل الصورة</button>'
+      +'<div class="src">الصورة بتتولد على الجهاز من غير نت. النص من نفس مصحف التطبيق (alquran.cloud — quran-uthmani)، ومفيش نص بيتكتب من عندنا. لو التحميل مشتغلش على جهازك، اضغط على الصورة طويل واحفظها.</div>';
+    window.__mfaSheet('بطاقة الآية', html);
+    var d=document.getElementById('mfaSheet'); if(!d) return;
+    var cv=document.createElement('canvas');
+    function paint(){ draw(cv,{text:a.text,ref:ref,bg:st.bg,fs:st.fs}); var img=d.querySelector('#cardPrev'); if(img) img.src=cv.toDataURL('image/png'); }
+    paint();
+    [].forEach.call(d.querySelectorAll('[data-bg]'),function(b){ b.onclick=function(){ st.bg=Number(b.getAttribute('data-bg')); paint(); }; });
+    [].forEach.call(d.querySelectorAll('[data-fs]'),function(b){ b.onclick=function(){ st.fs=Number(b.getAttribute('data-fs')); paint(); }; });
+    var dl=d.querySelector('#cardDl');
+    if(dl) dl.onclick=function(){
+      try{
+        var url=cv.toDataURL('image/png');
+        var a2=document.createElement('a');
+        a2.href=url; a2.download='ayah-'+a.n+'-'+a.ayah+'.png';
+        document.body.appendChild(a2); a2.click(); a2.remove();
+        try{ window.toast&&toast('البطاقة جاهزة ✅'); }catch(e){}
+      }catch(e){ try{ window.toast&&toast('التحميل مشتغلش على الجهاز ده — اضغط على الصورة طويل واحفظها'); }catch(e2){} }
+    };
+  };
 })();
 </script>
 </body></html>
