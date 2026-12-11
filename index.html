@@ -6409,45 +6409,52 @@ function sendDM(){
   window.__munaRestore=function(snap){ if(!snap) return; try{ var d=day(true); if(!d) return; Object.keys(snap).forEach(function(k){ d[k]=snap[k]; }); save(); paint(); }catch(e){} };
   window.munaPray=function(i){
     var d=day(true); if(!d) return;
-    var before=window.__munaSnap();
-    d.p=d.p||[0,0,0,0,0];
-    d.pt=d.pt||[0,0,0,0,0];
-    if(d.p[i]){ d.p[i]=0; d.pt[i]=0; }
-    else{
-      d.p[i]=1;
-      var inTime=1;
-      try{
-        if(window.__munaPrayerWindow){
-          var w=window.__munaPrayerWindow(i);
-          inTime=(w===false)?0:1;
-          if(w===null){ inTime=0; try{ toast('المواقيت لسه ما وصلتش — سجّلتها، وهتتحسب لما أوصلها'); }catch(e){} }
-        }
-      }catch(e){ inTime=1; }
-      d.pt[i]=inTime;
-      if(!inTime){ try{ toast('اتسجلت، بس بعد وقتها — مفيش نقاط'); }catch(e){} }
+    d.p=d.p||[0,0,0,0,0]; d.pt=d.pt||[0,0,0,0,0];
+    var oldP=Number(d.p[i])||0, oldPt=Number(d.pt[i])||0;
+    function revert(){ var d2=day(true); if(!d2) return; d2.p=d2.p||[0,0,0,0,0]; d2.pt=d2.pt||[0,0,0,0,0]; d2.p[i]=oldP; d2.pt[i]=oldPt; save(); paint(); }
+    function done(inTime,note){
+      d.p[i]=1; d.pt[i]=inTime?1:0; save(); paint();
+      if(note){ try{ toast(note); }catch(e){} }
+      window.__munaUndo('صلاة '+PRAYERS[i], revert);
     }
-    save(); paint();
-    var snap=before, lbl=PRAYERS[i];
-    window.__munaUndo('صلاة '+lbl+(d.p[i]?' (اتسجلت)':' (اتشالت)'), function(){ window.__munaRestore(snap); });
+    if(oldP){ d.p[i]=0; d.pt[i]=0; save(); paint(); window.__munaUndo('صلاة '+PRAYERS[i]+' (اتشالت)', revert); return; }
+    var w=null; try{ if(window.__munaPrayerWindow) w=window.__munaPrayerWindow(i); }catch(e){ w=null; }
+    if(w===true){ done(true,''); return; }
+    if(w===false){ done(false,'اتسجلت، بس بعد وقتها — مفيش نقاط'); return; }
+    /* المواقيت مش متاحة: مش هنقرر بداله — نسأله */
+    if(window.__mfaSheet){
+      window.__mfaSheet('صلاة '+PRAYERS[i],
+        '<div style="line-height:2">المواقيت مش متاحة دلوقتي، فمش هنحسبها من عندنا: صلاة '+PRAYERS[i]+' كانت في وقتها؟</div>'
+        +'<div class="row" style="gap:8px;margin-top:12px"><button id="prayIn" class="btn primary" style="flex:1">آه، في وقتها</button>'
+        +'<button id="prayOut" class="btn" style="flex:1">لأ، بعد وقتها</button></div>'
+        +'<div class="src">لو مش متأكد، اختار «في وقتها» وعدّلها بعدين — مفيش نقطة بتضيع من غير ما تعرف.</div>');
+      var d1=document.getElementById('mfaSheet');
+      if(d1){
+        d1.querySelector('#prayIn').onclick=function(){ d1.remove(); done(true,''); };
+        d1.querySelector('#prayOut').onclick=function(){ d1.remove(); done(false,'اتسجلت، بس بعد وقتها — مفيش نقاط'); };
+        return;
+      }
+    }
+    done(true,'المواقيت مش متاحة — سجلناها في وقتها');
   };
   window.munaNafl=function(){
     var d=day(true); if(!d) return;
-    var before=window.__munaSnap();
-    d.n=(Number(d.n)||0)+1; if(d.n>3) d.n=0; save(); paint();
-    window.__munaUndo('نافلة ('+(Number(d.n)||0)+'/3)', function(){ window.__munaRestore(before); });
+    var oldN=Number(d.n)||0;
+    d.n=oldN+1; if(d.n>3) d.n=0; save(); paint();
+    window.__munaUndo('نافلة ('+(Number(d.n)||0)+'/3)', function(){ var d2=day(true); if(!d2) return; d2.n=oldN; save(); paint(); });
   };
   window.munaNaflMinus=function(){
     var d=day(true); if(!d) return;
-    var before=window.__munaSnap();
-    d.n=Math.max(0,(Number(d.n)||0)-1); save(); paint();
-    window.__munaUndo('نافلة ('+(Number(d.n)||0)+'/3)', function(){ window.__munaRestore(before); });
+    var oldN2=Number(d.n)||0;
+    d.n=Math.max(0,oldN2-1); save(); paint();
+    window.__munaUndo('نافلة ('+(Number(d.n)||0)+'/3)', function(){ var d2=day(true); if(!d2) return; d2.n=oldN2; save(); paint(); });
   };
   window.munaFast=function(){ var d=day(true); if(!d) return; d.f=d.f?0:1; save(); paint(); };
   window.munaAdhkar=function(which){ var d=day(true); if(!d) return; if(which==='m') d.am=d.am?0:1; else d.ae=d.ae?0:1; save(); paint(); };
-  window.munaQuranRead=function(){ var d=day(true); if(!d) return; var b=window.__munaSnap(); d.q=d.q?0:1; save(); paint();
-    window.__munaUndo(d.q?'ورد قرآن':'شيل علامة ورد القرآن', function(){ window.__munaRestore(b); }); };
-  window.munaHadithRead=function(){ var d=day(true); if(!d) return; var b=window.__munaSnap(); d.h=d.h?0:1; save(); paint();
-    window.__munaUndo(d.h?'قراءة حديث':'شيل علامة الحديث', function(){ window.__munaRestore(b); }); };
+  window.munaQuranRead=function(){ var d=day(true); if(!d) return; var old=Number(d.q)||0; d.q=d.q?0:1; save(); paint();
+    window.__munaUndo(d.q?'ورد قرآن':'شيل علامة ورد القرآن', function(){ var d2=day(true); if(!d2) return; d2.q=old; save(); paint(); }); };
+  window.munaHadithRead=function(){ var d=day(true); if(!d) return; var old=Number(d.h)||0; d.h=d.h?0:1; save(); paint();
+    window.__munaUndo(d.h?'قراءة حديث':'شيل علامة الحديث', function(){ var d2=day(true); if(!d2) return; d2.h=old; save(); paint(); }); };
   /* v1 - تراجع: أي تسجيل بيطلع معاه «تراجع» بيسحب نفس الحركة ونقاطها */
   window.__munaUndo=function(label,fn){
     try{
@@ -6471,11 +6478,12 @@ function sendDM(){
     var el=document.getElementById('munaTzCount'); if(el) el.textContent=d.tzb[k];
     var bar=document.getElementById('munaTzBar'); if(bar) bar.style.width=Math.min(100,(d.tzb[k]%100))+'%';
     if(d.tzb[k]%100===0){ try{ toast('كمّلت 100 '+({s:'سبحان الله',h:'الحمد لله',a:'الله أكبر'}[k])+' ✅ +'+PTS.tasbih+' نقطة'); }catch(e){} paint(); }
+    var oldTzb=(Number(d.tzb[k])||0)-1, oldTz=beforeTz;
     window.__munaUndo('تسبيحة '+({s:'سبحان الله',h:'الحمد لله',a:'الله أكبر'}[k]),function(){
       var d2=day(true); if(!d2) return;
       d2.tzb=d2.tzb||{s:0,h:0,a:0};
-      d2.tzb[k]=Math.max(0,(Number(d2.tzb[k])||0)-1);
-      d2.tz=Math.max(0,(Number(d2.tz)||0)-1);
+      d2.tzb[k]=Math.max(0,oldTzb);
+      d2.tz=Math.max(0,oldTz);
       save(); paint();
     });
   };
