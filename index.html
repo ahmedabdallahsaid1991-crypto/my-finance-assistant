@@ -6554,11 +6554,17 @@ function sendDM(){
     try{ if(window.__munaTimesCardHtml) html+=window.__munaTimesCardHtml(); }catch(e){}
     try{ if(window.__munaMoneyCardHtml) html+=window.__munaMoneyCardHtml(); }catch(e){}
     try{ if(window.__munaReciteCardHtml) html+=window.__munaReciteCardHtml(); }catch(e){}
+    try{ if(window.__munaKhatmaCardHtml) html+=window.__munaKhatmaCardHtml(); }catch(e){}
+    try{ if(window.__munaQuizCardHtml) html+=window.__munaQuizCardHtml(); }catch(e){}
+    try{ if(window.__munaSeasonCardHtml) html+=window.__munaSeasonCardHtml(); }catch(e){}
     try{ if(window.__munaTafsirCardHtml) html+=window.__munaTafsirCardHtml(); }catch(e){}
+    try{ if(window.__munaBooksCardHtml) html+=window.__munaBooksCardHtml(); }catch(e){}
     try{ if(window.__munaNawawiCardHtml) html+=window.__munaNawawiCardHtml(); }catch(e){}
     view.innerHTML=html;
     try{ if(window.__munaTafsirAfterPaint) window.__munaTafsirAfterPaint(); }catch(e){}
     try{ if(window.__munaTimesAfterPaint) window.__munaTimesAfterPaint(); }catch(e){}
+    try{ if(window.__munaQuizAfterPaint) window.__munaQuizAfterPaint(); }catch(e){}
+    try{ if(window.__munaBooksAfterPaint) window.__munaBooksAfterPaint(); }catch(e){}
     loadData(function(){ try{ window.munaHadithSearch(''); }catch(e){} if(window.__munaData && !window.__munaDataPainted){ window.__munaDataPainted=1; try{ paint(); }catch(e){} } });
   }
 
@@ -7071,7 +7077,14 @@ function sendDM(){
 #view.muna-page .btn{background:#123f38;color:#eaf5f1;border:1px solid #1d4a48}
 #view.muna-page .btn.primary{background:linear-gradient(135deg,#c8a24a,#e6c877);color:#0a2b26;font-weight:800;border:0}
 #view.muna-page .field{background:#0a2420;color:#eaf5f1;border:1px solid #1d4a42}
-#view.muna-page .item{border-bottom:1px solid #1d4a42}
+#view.muna-page .item{border-bottom:1px solid #1d4a42;background:transparent !important;color:#eaf5f1 !important}
+#view.muna-page .item-main,#view.muna-page .item b,#view.muna-page .item span{background:transparent !important;color:#eaf5f1 !important}
+#view.muna-page .item small{color:#a9cec4 !important}
+#view.muna-page .list{background:transparent !important}
+#view.muna-page .empty{background:transparent !important;color:#a9cec4 !important}
+#view.muna-page select.field option{background:#0a2420;color:#eaf5f1}
+.muna-book h4{margin:2px 0 6px;color:#f0d9a8;font-family:"Noto Naskh Arabic","Amiri",Georgia,serif}
+.muna-book p{margin:0 0 10px;line-height:2}
 .muna-hero{position:relative;overflow:hidden;border-radius:22px;background:linear-gradient(160deg,#0f3d35,#08211d 70%);border:1px solid #1d4a42;padding:16px 14px 12px;margin-bottom:12px;color:#eaf5f1}
 .muna-hero .pat{position:absolute;inset:0;opacity:.16;background-repeat:repeat;background-size:64px 64px}
 .muna-hero .body{position:relative;z-index:2}
@@ -7096,8 +7109,8 @@ function sendDM(){
     '</g></svg>');
 
   var FAMILY_SVG='<svg viewBox="0 0 220 110" width="100%" height="86" aria-hidden="true">'
-    +'<defs><radialGradient id="mg" cx="50%" cy="0%" r="80%"><stop offset="0%" stop-color="#e6c877" stop-opacity=".55"/><stop offset="100%" stop-color="#e6c877" stop-opacity="0"/></radialGradient></defs>'
-    +'<rect x="0" y="0" width="220" height="110" fill="url(#mg)"/>'
+    +'<defs><radialGradient id="mg" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#e6c877" stop-opacity=".5"/><stop offset="70%" stop-color="#e6c877" stop-opacity=".12"/><stop offset="100%" stop-color="#e6c877" stop-opacity="0"/></radialGradient></defs>'
+    +'<ellipse cx="110" cy="46" rx="104" ry="52" fill="url(#mg)"/>'
     +'<g fill="#06201c">'
     +'<circle cx="110" cy="34" r="13"/>'
     +'<path d="M96 48 q14 -8 28 0 l4 30 q-18 6 -36 0 z"/>'
@@ -7206,6 +7219,154 @@ function sendDM(){
       return _gp.apply(this,arguments);
     };
   }
+})();
+</script>
+<script>
+/* v1 - المتنافسون: family khatma, question of the day, seasonal challenges */
+(function(){
+  function sp(){ try{ return current(); }catch(e){ return null; } }
+  function me(){ try{ return String((db.profile&&db.profile.email)||'').toLowerCase(); }catch(e){ return ''; } }
+  function myName(){ try{ return (db.profile&&db.profile.name)||'أنت'; }catch(e){ return 'أنت'; } }
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function mk(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+  function todayStr(){ var d=new Date(); return mk()+'-'+String(d.getDate()).padStart(2,'0'); }
+  function save(){ try{ persist(); }catch(e){} }
+
+  /* ---------- family khatma ---------- */
+  function khatma(){
+    var s=sp(); if(!s) return null;
+    if(!s.khatma || s.khatma.month!==mk()){
+      var mem=(s.members&&s.members.length)?s.members:[{name:myName(),email:me()}];
+      var n=mem.length||1, per=Math.ceil(604/n), parts=[];
+      mem.forEach(function(m,i){
+        var from=i*per+1, to=Math.min(604,(i+1)*per);
+        parts.push({email:String(m.email||'').toLowerCase(), name:m.name||'عضو', from:from, to:to, done:false});
+      });
+      s.khatma={month:mk(), total:604, parts:parts};
+      save();
+    }
+    return s.khatma;
+  }
+  window.munaKhatmaToggle=function(email){
+    var k=khatma(); if(!k) return;
+    var p=k.parts.filter(function(x){ return x.email===String(email||'').toLowerCase(); })[0];
+    if(!p) return;
+    if(p.email!==me()){ try{ toast('ده جزء حد تاني'); }catch(e){} return; }
+    p.done=!p.done; save();
+    try{ window.__munaPaint&&window.__munaPaint(); }catch(e){}
+  };
+  window.__munaKhatmaCardHtml=function(){
+    var k=khatma(); if(!k) return '';
+    var donePages=k.parts.reduce(function(a,p){ return a+(p.done?(p.to-p.from+1):0); },0);
+    var pct=Math.round(donePages/k.total*100);
+    return '<div class="card section" id="munaKhatmaCard"><h3>📗 ختمة العيلة</h3>'
+      +'<div class="muted tiny">القرآن كله (604 صفحة) مقسوم على أعضاء العيلة بالتساوي. كل واحد بيعلّم لما يخلص جزئه، والختمة بتتقفل لما الكل يخلص.</div>'
+      +'<div style="height:8px;background:#0a2420;border-radius:99px;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#c8a24a,#e6c877)"></div></div>'
+      +'<div class="muted tiny">'+donePages+' من '+k.total+' صفحة ('+pct+'%)</div>'
+      +'<div class="list section">'+k.parts.map(function(p){
+          var pages=p.to-p.from+1;
+          return '<div class="item"><div class="item-main"><b>'+esc2(p.name)+(p.done?' ✅':'')+'</b><small>من صفحة '+p.from+' لـ '+p.to+' ('+pages+' صفحة)</small></div>'
+            +(p.email===me()?('<button class="btn small" onclick="munaKhatmaToggle(\''+p.email+'\')">'+(p.done?'رجّع':'خلّصت جزئي')+'</button>'):'<span class="pill">'+(p.done?'خلص':'جاري')+'</span>')
+            +'</div>';
+        }).join('')+'</div>'
+      +'<div class="muted tiny">التقسيم بيتجدد أول كل شهر. مفيش نقاط على الختمة في النسخة دي، عشان مايبقاش فيه حافز للسرعة على حساب التدبر.</div></div>';
+  };
+
+  /* ---------- question of the day ---------- */
+  var QS=[{s:2,a:255},{s:18,a:10},{s:24,a:35},{s:39,a:53},{s:55,a:13},{s:67,a:2},{s:94,a:5}];
+  function qkey(){ return 'mfa_q_'+todayStr(); }
+  function qState(){ try{ return JSON.parse(localStorage.getItem(qkey())||'{}'); }catch(e){ return {}; } }
+  function dayIdx(){ var d=new Date(); var start=new Date(d.getFullYear(),0,0); return Math.floor((d-start)/86400000); }
+  function curQ(){ return QS[dayIdx()%QS.length]; }
+  window.munaAnswer=function(choice){
+    var st=qState(); if(st.answered) return;
+    var q=curQ();
+    st.answered=choice; st.correct=(Number(choice)===q.s);
+    try{ localStorage.setItem(qkey(), JSON.stringify(st)); }catch(e){}
+    if(st.correct){
+      try{
+        var s=sp(); s.worship=s.worship||{}; s.worship[me()]=s.worship[me()]||{d:{}};
+        var t=todayStr(); s.worship[me()].d[t]=s.worship[me()].d[t]||{p:[0,0,0,0,0],n:0,f:0,am:0,ae:0,tz:0,q:0,h:0,r:0};
+        s.worship[me()].d[t].quiz=1; save();
+      }catch(e){}
+    }
+    try{ window.__munaPaint&&window.__munaPaint(); }catch(e){}
+  };
+  window.__munaQuizCardHtml=function(){
+    var q=curQ(), st=qState();
+    var opts=[q.s,(q.s%114)+1,((q.s+37)%114)+1,((q.s+70)%114)+1].filter(function(v,i,a){ return a.indexOf(v)===i; });
+    if(opts.length<4) opts.push(((q.s+11)%114)+1);
+    return '<div class="card section" id="munaQuizCard"><h3>❓ سؤال اليوم</h3>'
+      +'<div class="muted tiny">اقرأ الآية وتفسيرها من المصدر، وبعدين جاوب. الإجابة الصح = نقطة واحدة في اليوم.</div>'
+      +'<div id="munaQuizBox"><div class="muted tiny">بيجيب الآية…</div></div>'
+      +(st.answered?('<div class="muted tiny section">'+(st.correct?'✅ إجابة صح، والنقطة اتحسبت.':'❌ الإجابة كانت سورة رقم '+q.s+'. بكرة سؤال جديد.'))+'</div>'
+        :('<div class="row wrap section" style="gap:6px">'+opts.map(function(o){ return '<button class="btn small" onclick="munaAnswer('+o+')">سورة '+o+'</button>'; }).join('')+'</div>'))
+      +'</div>';
+  };
+  window.__munaQuizAfterPaint=function(){
+    var box=document.getElementById('munaQuizBox'); if(!box) return;
+    var q=curQ();
+    fetch('https://api.alquran.cloud/v1/ayah/'+q.s+':'+q.a+'/editions/quran-uthmani,ar.muyassar').then(function(r){ return r.json(); }).then(function(j){
+      var t=(j.data&&j.data[0])||{}, f=(j.data&&j.data[1])||{};
+      box.innerHTML='<div style="line-height:2;margin:6px 0">'+esc2(t.text||'')+'</div>'
+        +'<div class="muted tiny" style="line-height:1.9">'+esc2(f.text||'')+'</div>'
+        +'<div class="muted tiny">المصدر: alquran.cloud — النص والتفسير الميسر. الآية دي من سورة رقم '+q.s+'.</div>';
+    }).catch(function(){ box.innerHTML='<div class="muted tiny">مش قادر أجيب الآية دلوقتي.</div>'; });
+  };
+
+  /* ---------- seasonal challenges ---------- */
+  window.__munaSeasonCardHtml=function(){
+    var d=new Date(), dow=d.getDay();
+    var items=[];
+    items.push({t:'صيام الاثنين والخميس', on:(dow===1||dow===4), note:(dow===1||dow===4)?'النهاردة يوم صيام':'بعد بكرة/الأسبوع الجاي'});
+    return '<div class="card section" id="munaSeasonCard"><h3>🌙 تحديات الموسم</h3>'
+      +'<div id="munaSeasonBox">'
+      +items.map(function(x){ return '<div class="item"><div class="item-main"><b>'+esc2(x.t)+'</b><small>'+esc2(x.note)+'</small></div><span class="pill">'+(x.on?'النهاردة':'قادم')+'</span></div>'; }).join('')
+      +'</div><div class="muted tiny">بيتحدد من تاريخ اليوم. رمضان وعشر ذي الحجة بيتحددوا من التقويم الهجري اللي بيجيبه api.aladhan.com، ولسه بيتظبطوا في التحديث الجاي.</div></div>';
+  };
+})();
+</script>
+<script>
+/* v1 - المتنافسون: reading section shell (books -> chapters -> lessons). No book content until a source is approved. */
+(function(){
+  var BOOKS=[]; /* filled only from an approved source; nothing written here */
+  var KEY='mfa_book_pos';
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function pos(){ try{ return JSON.parse(localStorage.getItem(KEY)||'null')||{b:0,c:0,l:0}; }catch(e){ return {b:0,c:0,l:0}; } }
+  function setPos(p){ try{ localStorage.setItem(KEY, JSON.stringify(p)); }catch(e){} }
+  window.munaBookOpen=function(bi,ci,li){
+    var b=BOOKS[bi]; if(!b) return;
+    var c=b.chapters[ci]||b.chapters[0];
+    var l=c.lessons[li]||c.lessons[0];
+    setPos({b:bi,c:ci,l:li});
+    paint(bi,ci,li);
+  };
+  window.munaBookStep=function(d){
+    var p=pos(), b=BOOKS[p.b]; if(!b) return;
+    var c=b.chapters[p.c], l=p.l+d;
+    if(l<0){ if(p.c>0){ p.c--; c=b.chapters[p.c]; l=c.lessons.length-1; } else l=0; }
+    else if(l>=c.lessons.length){ if(p.c<b.chapters.length-1){ p.c++; l=0; } else l=c.lessons.length-1; }
+    window.munaBookOpen(p.b,p.c,l);
+  };
+  function paint(bi,ci,li){
+    var box=document.getElementById('munaBookBox'); if(!box) return;
+    var b=BOOKS[bi], c=b.chapters[ci], l=c.lessons[li];
+    box.innerHTML='<div class="muna-book"><h4>'+esc2(c.title)+' — '+esc2(l.title)+'</h4>'
+      +'<p>'+esc2(l.text||'')+'</p>'
+      +'<div class="muted tiny">المصدر: '+esc2(b.source||'')+'</div></div>';
+  }
+  window.__munaBooksCardHtml=function(){
+    if(!BOOKS.length){
+      return '<div class="card section" id="munaBooksCard"><h3>📚 قراءة كتب</h3>'
+        +'<div class="muted tiny">مفيش كتب لسه. المكان ده جاهز يستقبل كتاب مقسوم أبواب ودروس، بيتقرا درس درس، وفيه السابق والتالي، وبيفتح من المكان اللي وقفت عنده، والمصدر بيتكتب تحت النص.</div></div>';
+    }
+    var p=pos(), b=BOOKS[p.b]||BOOKS[0];
+    return '<div class="card section" id="munaBooksCard"><h3>📚 '+esc2(b.title)+'</h3>'
+      +'<div class="row wrap" style="gap:4px">'+b.chapters.map(function(c,i){ return '<button class="btn small" onclick="munaBookOpen('+p.b+','+i+',0)">'+esc2(c.title)+'</button>'; }).join('')+'</div>'
+      +'<div class="row section" style="gap:6px"><button class="btn small" onclick="munaBookStep(-1)">◀ السابق</button><button class="btn small" onclick="munaBookStep(1)">التالي ▶</button></div>'
+      +'<div id="munaBookBox"></div></div>';
+  };
+  window.__munaBooksAfterPaint=function(){ if(BOOKS.length){ var p=pos(); paint(p.b,p.c,p.l); } };
 })();
 </script>
 </body></html>
