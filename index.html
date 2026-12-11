@@ -6507,7 +6507,7 @@ function sendDM(){
       +'<button class="btn small" onclick="munaQuranRead()" style="'+(d.q?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.q?'✅':'📖')+' ورد قرآن</button>'
       +'<button class="btn small" onclick="munaHadithRead()" style="'+(d.h?'background:#1754c8;color:#fff;font-weight:800':'')+'">'+(d.h?'✅':'📚')+' قرأت حديث</button>'
       +'</div>'
-      +'<div class="muted tiny" style="margin-top:10px">نقاط النهاردة: <b>'+dayPts(d)+'</b></div></div>';
+      +'<div class="muted tiny" style="margin-top:10px">نقاط النهاردة: <b>'+dayPts(d)+'</b>'+(window.__munaStreakPts?(' · سلسلة: '+window.__munaStreakPts()+' نقطة'):'')+'</div></div>';
 
     html+='<div class="card section"><h3>📿 المسبحة</h3>'
       +'<div style="text-align:center"><div id="munaTzCount" style="font-size:44px;font-weight:800">'+(d.tz||0)+'</div>'
@@ -6550,12 +6550,15 @@ function sendDM(){
       +'<div class="muted tiny">النصاب 85 جرام ذهب بسعر الجرام اللي في إعداداتك، والزكاة ٢٫٥٪. ده تقدير مبدئي مش فتوى.</div></div>';
 
     try{ var _pt=document.getElementById('pageTitle'); if(_pt) _pt.textContent='المتنافسون'; var _ps=document.getElementById('pageSub'); if(_ps) _ps.textContent='نافس عيلتك في الطاعات'; }catch(e){}
+    try{ if(window.__munaHeroHtml) html=window.__munaHeroHtml()+html; }catch(e){}
+    try{ if(window.__munaTimesCardHtml) html+=window.__munaTimesCardHtml(); }catch(e){}
     try{ if(window.__munaMoneyCardHtml) html+=window.__munaMoneyCardHtml(); }catch(e){}
     try{ if(window.__munaReciteCardHtml) html+=window.__munaReciteCardHtml(); }catch(e){}
     try{ if(window.__munaTafsirCardHtml) html+=window.__munaTafsirCardHtml(); }catch(e){}
     try{ if(window.__munaNawawiCardHtml) html+=window.__munaNawawiCardHtml(); }catch(e){}
     view.innerHTML=html;
     try{ if(window.__munaTafsirAfterPaint) window.__munaTafsirAfterPaint(); }catch(e){}
+    try{ if(window.__munaTimesAfterPaint) window.__munaTimesAfterPaint(); }catch(e){}
     loadData(function(){ try{ window.munaHadithSearch(''); }catch(e){} if(window.__munaData && !window.__munaDataPainted){ window.__munaDataPainted=1; try{ paint(); }catch(e){} } });
   }
 
@@ -7057,6 +7060,152 @@ function sendDM(){
         }).join('')+'</div>'
       +'<div id="munaNawawiBox"><div class="muted tiny">اختار رقم الحديث.</div></div></div>';
   };
+})();
+</script>
+<style id="munaLook">
+#view.muna-page{background:radial-gradient(120% 60% at 50% 0%,#0d3b34 0%,#0a2b26 45%,transparent 100%);border-radius:0 0 26px 26px;padding-bottom:10px}
+#view.muna-page .card{background:#0f2f2a;border:1px solid #1d4a42;color:#eaf5f1;box-shadow:0 10px 24px -18px #000}
+#view.muna-page .card h3{color:#f0d9a8;font-family:"Noto Naskh Arabic","Amiri",Georgia,serif}
+#view.muna-page .muted,#view.muna-page .muted.tiny{color:#9fc4ba}
+#view.muna-page .pill{background:#123f38;color:#f0d9a8;border:1px solid #1d4a42}
+#view.muna-page .btn{background:#123f38;color:#eaf5f1;border:1px solid #1d4a48}
+#view.muna-page .btn.primary{background:linear-gradient(135deg,#c8a24a,#e6c877);color:#0a2b26;font-weight:800;border:0}
+#view.muna-page .field{background:#0a2420;color:#eaf5f1;border:1px solid #1d4a42}
+#view.muna-page .item{border-bottom:1px solid #1d4a42}
+.muna-hero{position:relative;overflow:hidden;border-radius:22px;background:linear-gradient(160deg,#0f3d35,#08211d 70%);border:1px solid #1d4a42;padding:16px 14px 12px;margin-bottom:12px;color:#eaf5f1}
+.muna-hero .pat{position:absolute;inset:0;opacity:.16;background-repeat:repeat;background-size:64px 64px}
+.muna-hero .body{position:relative;z-index:2}
+.muna-hero h2{margin:2px 0 4px;font-size:21px;font-family:"Noto Naskh Arabic","Amiri",Georgia,serif;color:#f0d9a8}
+.muna-hero p{margin:0;font-size:12.5px;color:#a9cec4}
+.muna-hero .stat{display:flex;gap:14px;margin-top:10px}
+.muna-hero .stat div{background:#0a2420aa;border:1px solid #1d4a42;border-radius:14px;padding:8px 12px;min-width:78px;text-align:center}
+.muna-hero .stat b{display:block;font-size:22px;color:#f0d9a8}
+.muna-hero .stat span{font-size:11px;color:#a9cec4}
+</style>
+<script>
+/* v1 - المتنافسون: own visual identity, prayer times from location, day streak */
+(function(){
+  var PRAYERS=['الفجر','الظهر','العصر','المغرب','العشاء'];
+  var KEYS=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
+  var PATTERN="data:image/svg+xml;utf8,"+encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'+
+    '<g fill="none" stroke="%23e6c877" stroke-width="1">'+
+    '<path d="M32 2 L62 32 L32 62 L2 32 Z"/>'+
+    '<circle cx="32" cy="32" r="12"/>'+
+    '<path d="M32 14 L44 26 L44 38 L32 50 L20 38 L20 26 Z"/>'+
+    '</g></svg>');
+
+  var FAMILY_SVG='<svg viewBox="0 0 220 110" width="100%" height="86" aria-hidden="true">'
+    +'<defs><radialGradient id="mg" cx="50%" cy="0%" r="80%"><stop offset="0%" stop-color="#e6c877" stop-opacity=".55"/><stop offset="100%" stop-color="#e6c877" stop-opacity="0"/></radialGradient></defs>'
+    +'<rect x="0" y="0" width="220" height="110" fill="url(#mg)"/>'
+    +'<g fill="#06201c">'
+    +'<circle cx="110" cy="34" r="13"/>'
+    +'<path d="M96 48 q14 -8 28 0 l4 30 q-18 6 -36 0 z"/>'
+    +'<circle cx="70" cy="42" r="11"/>'
+    +'<path d="M58 54 q12 -7 24 0 l3 26 q-15 5 -30 0 z"/>'
+    +'<circle cx="150" cy="42" r="11"/>'
+    +'<path d="M138 54 q12 -7 24 0 l3 26 q-15 5 -30 0 z"/>'
+    +'<circle cx="92" cy="62" r="8"/>'
+    +'<path d="M84 70 q8 -5 16 0 l2 20 q-10 3 -20 0 z"/>'
+    +'<circle cx="128" cy="62" r="8"/>'
+    +'<path d="M120 70 q8 -5 16 0 l2 20 q-10 3 -20 0 z"/>'
+    +'</g>'
+    +'<path d="M18 96 q92 -18 184 0" stroke="#e6c877" stroke-opacity=".35" fill="none" stroke-width="1.5"/>'
+    +'</svg>';
+
+  function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function sp(){ try{ return current(); }catch(e){ return null; } }
+  function me(){ try{ return String((db.profile&&db.profile.email)||'').toLowerCase(); }catch(e){ return ''; } }
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function myRec(){
+    var s=sp(); if(!s||!s.worship) return {};
+    return (s.worship[me()]||{}).d||{};
+  }
+  function streak(){
+    var d=myRec(), n=0, cur=new Date();
+    for(var i=0;i<400;i++){
+      var k=cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0')+'-'+String(cur.getDate()).padStart(2,'0');
+      var rec=d[k];
+      var any=rec && ((rec.p||[]).filter(Boolean).length>0 || rec.q || rec.f || rec.am || rec.ae);
+      if(any){ n++; cur.setDate(cur.getDate()-1); } else break;
+    }
+    return n;
+  }
+  function streakPts(){ var s=streak(); return Math.min(10, Math.max(0, s-1)); }
+
+  // prayer times
+  var times=null;
+  function coords(cb){
+    try{
+      var s=sp(); var loc=(s&&s.location)||(db.settings&&db.settings.location);
+      if(loc&&loc.lat&&loc.lon) return cb(loc.lat,loc.lon,'موقعك المحفوظ');
+    }catch(e){}
+    if(navigator.geolocation){
+      navigator.geolocation.getCurrentPosition(function(p){ cb(p.coords.latitude,p.coords.longitude,'موقعك دلوقتي'); },
+        function(){ cb(30.0444,31.2357,'القاهرة (المكان الافتراضي)'); },{timeout:8000,maximumAge:600000});
+    } else cb(30.0444,31.2357,'القاهرة (المكان الافتراضي)');
+  }
+  function loadTimes(){
+    coords(function(lat,lon,label){
+      var d=new Date(), ds=String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();
+      fetch('https://api.aladhan.com/v1/timings/'+ds+'?latitude='+lat+'&longitude='+lon+'&method=5')
+        .then(function(r){ return r.json(); })
+        .then(function(j){ times={t:(j.data&&j.data.timings)||{}, label:label, meta:((j.data&&j.data.meta)||{}).method||{}}; paintTimes(); })
+        .catch(function(){ var b=document.getElementById('munaTimesBox'); if(b) b.innerHTML='<div class="muted tiny">مش قادر أجيب المواقيت دلوقتي. جرّب تاني والنت شغال.</div>'; });
+    });
+  }
+  function mins(hhmm){ var p=String(hhmm||'').split(':'); return (Number(p[0])||0)*60+(Number(p[1])||0); }
+  function nowMins(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+  function paintTimes(){
+    var box=document.getElementById('munaTimesBox'); if(!box||!times) return;
+    var d=myRec()[todayStr()]||{p:[0,0,0,0,0]};
+    var nm=nowMins(), nextIdx=-1;
+    for(var i=0;i<KEYS.length;i++){ if(mins(times.t[KEYS[i]])>nm){ nextIdx=i; break; } }
+    var html='<div class="list">';
+    KEYS.forEach(function(k,i){
+      var t=times.t[k]||'—';
+      var done=(d.p||[])[i];
+      var passed=mins(t)<nm;
+      var nudge=passed&&!done;
+      html+='<div class="item"><div class="item-main"><b>'+PRAYERS[i]+'</b>'
+        +'<small>'+(nextIdx===i?'الجاية':'')+(nudge?' · عدّت وانت لسه مسجلتهاش':'')+'</small></div>'
+        +'<span class="pill">'+esc2(t)+'</span>'
+        +(nudge?'<button class="btn small" onclick="munaPray('+i+')">سجّلها</button>':'')
+        +'</div>';
+    });
+    html+='</div><div class="muted tiny">المواقيت من api.aladhan.com — طريقة '+(times.meta.name||'الهيئة المصرية العامة للمساحة')+' · '+esc2(times.label)+'. الأذان نفسه مش بيتشغل تلقائي في النسخة دي.</div>';
+    box.innerHTML=html;
+  }
+  window.munaReloadTimes=function(){ loadTimes(); };
+
+  window.__munaStreakPts=streakPts;
+  window.__munaHeroHtml=function(){
+    var s=streak(), pts=streakPts();
+    return '<div class="muna-hero"><div class="pat" style="background-image:url(&quot;'+PATTERN+'&quot;)"></div>'
+      +'<div class="body"><h2>المتنافسون</h2><p>عيلة واحدة، وهدف واحد: نكون أحسن الشهر ده.</p>'
+      +'<div style="margin:8px 0 4px">'+FAMILY_SVG+'</div>'
+      +'<div class="stat"><div><b>'+s+'</b><span>يوم متواصل</span></div><div><b>'+pts+'</b><span>نقاط السلسلة</span></div></div>'
+      +'<p style="margin-top:8px">السلسلة: كل يوم تسجل فيه عبادة بيزيد يوم. النقاط +1 لكل يوم متواصل بعد الأول، بحد أقصى 10 في الشهر.</p>'
+      +'</div></div>';
+  };
+  window.__munaTimesCardHtml=function(){
+    return '<div class="card section" id="munaTimesCard"><h3>🕌 مواقيت الصلاة</h3>'
+      +'<div id="munaTimesBox"><div class="muted tiny">بيجيب المواقيت…</div></div>'
+      +'<button class="btn small section" onclick="munaReloadTimes()">🔄 تحديث المواقيت</button></div>';
+  };
+  window.__munaTimesAfterPaint=function(){ if(times) paintTimes(); else loadTimes(); };
+
+  // mark the page for its own look
+  var _gp=window.goPage;
+  if(typeof _gp==='function'){
+    window.goPage=function(pg){
+      try{
+        var v=document.getElementById('view');
+        if(v){ if(pg==='munafisun') v.classList.add('muna-page'); else v.classList.remove('muna-page'); }
+      }catch(e){}
+      return _gp.apply(this,arguments);
+    };
+  }
 })();
 </script>
 </body></html>
