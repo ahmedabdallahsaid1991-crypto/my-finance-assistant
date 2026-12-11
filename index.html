@@ -6297,4 +6297,25 @@ function sendDM(){
   };
 })();
 </script>
+<script>
+/* v1 - every device in a family keeps a live subscription to the family document,
+   so a message written by any member (family chat or private chat) arrives here. */
+(function(){
+  function code(){
+    try{ var s=current(); if(s && s.type==='family' && s.joinCode) return s.joinCode; }catch(e){}
+    return '';
+  }
+  function ensure(){
+    var c=code(); if(!c) return;
+    try{ if(window.firebaseWatchFamily) window.firebaseWatchFamily(c); }catch(e){}
+  }
+  window.__mfaEnsureFamilyWatch=ensure;
+  setInterval(ensure, 15000);
+  setTimeout(ensure, 2500);
+  var _open=window.__mfaDMOpen;
+  if(typeof _open==='function'){ window.__mfaDMOpen=function(){ ensure(); var r=_open.apply(this,arguments); setTimeout(function(){ try{ if(window.__mfaDMRender) window.__mfaDMRender(); }catch(e){} },1200); return r; }; }
+  var _send=window.__mfaDMSend;
+  if(typeof _send==='function'){ window.__mfaDMSend=function(){ var r=_send.apply(this,arguments); setTimeout(function(){ try{ if(window.persist) window.persist(); }catch(e){} ensure(); },60); return r; }; }
+})();
+</script>
 </body></html>
