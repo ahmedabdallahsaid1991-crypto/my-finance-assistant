@@ -7838,7 +7838,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
 <script>
 /* v1 - المصحف: قراءة بالسورة أو بالصفحة، تفسير عند الضغط، علامة ومكان محفوظ، حجم خط، وصوت */
 (function(){
-  var MSH={data:null,loading:false,mode:'surah',cur:1,page:1,fs:24,taf:{},book:null,picker:false};
+  var MSH={data:null,loading:false,mode:'surah',cur:1,page:1,juz:1,hizb:1,fs:24,ff:0,mem:false,rev:{},taf:{},book:null,picker:false,pickMode:''};
   var TAFS=[['ar.muyassar','تفسير الميسر','King Fahad Quran Complex'],
             ['ar.jalalayn','تفسير الجلالين','Jalal ad-Din al-Mahalli and Jalal ad-Din as-Suyuti'],
             ['ar.qurtubi','تفسير القرطبي','Tafseer Al Qurtubi'],
@@ -7868,8 +7868,8 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       setTafId(id);
     }).catch(function(){ if(tb) tb.textContent='التفسير مش حمل، جرّب تاني.'; });
   };
-  try{ var st=JSON.parse(localStorage.getItem('mfa_msh')||'{}'); if(st&&st.mode){ MSH.mode=st.mode; MSH.cur=st.cur||1; MSH.page=st.page||1; MSH.fs=st.fs||24; MSH.book=st.book||null; } }catch(e){}
-  function persistMsh(){ try{ localStorage.setItem('mfa_msh',JSON.stringify({mode:MSH.mode,cur:MSH.cur,page:MSH.page,fs:MSH.fs,book:MSH.book})); }catch(e){} }
+  try{ var st=JSON.parse(localStorage.getItem('mfa_msh')||'{}'); if(st&&st.mode){ MSH.mode=st.mode; MSH.cur=st.cur||1; MSH.page=st.page||1; MSH.juz=st.juz||1; MSH.hizb=st.hizb||1; MSH.fs=st.fs||24; MSH.ff=st.ff||0; MSH.mem=!!st.mem; MSH.book=st.book||null; } }catch(e){}
+  function persistMsh(){ try{ localStorage.setItem('mfa_msh',JSON.stringify({mode:MSH.mode,cur:MSH.cur,page:MSH.page,juz:MSH.juz,hizb:MSH.hizb,fs:MSH.fs,ff:MSH.ff,mem:!!MSH.mem,book:MSH.book})); }catch(e){} }
   function e2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function ar(n){ return String(n).replace(/[0-9]/g,function(d){ return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
 
@@ -7894,7 +7894,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     +'#mshWrap .sh .nm{font-family:"Noto Naskh Arabic","Amiri",Georgia,serif;font-size:26px;color:#f0d9a8}'
     +'#mshWrap .sh .mt{font-size:12px;color:#9fc4ba;margin-top:2px}'
     +'#mshWrap .ay{padding:10px 2px;border-bottom:1px solid #14453d;cursor:pointer}'
-    +'#mshWrap .ay .tx{font-family:"Noto Naskh Arabic","Amiri",Georgia,serif;line-height:2.4;color:#f5fbf9;font-size:var(--mshfs,24px)}'
+    +'#mshWrap .ay .tx{font-family:var(--mshfont,"Noto Naskh Arabic","Amiri",Georgia,serif);line-height:2.4;color:#f5fbf9;font-size:var(--mshfs,24px)}'
     +'#mshWrap .ay .no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:99px;background:#123f38;color:#f0d9a8;border:1px solid #2b6a5e;font-size:12px;margin:0 4px;vertical-align:middle}'
     +'#mshWrap .tf{background:#0a2420;border:1px solid #1d4a42;border-radius:12px;padding:10px;margin-top:8px;color:#dcefe8;font-size:14px;line-height:1.95}'
     +'#mshWrap .src{font-size:11px;color:#9fc4ba;margin-top:6px}'
@@ -7918,8 +7918,8 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       var d=document.createElement('div'); d.id='mshWrap';
       d.innerHTML='<div class="bar"><button id="mshBack">✕</button><div class="ttl">المصحف</div>'
         +'<button id="mshMinus">أ−</button><button id="mshPlus">أ+</button><button id="mshList">☰ السور</button></div>'
-        +'<div class="row2"><button id="mshM1">قراءة بالسورة</button><button id="mshM2">قراءة بالصفحة</button>'
-        +'<button id="mshBook">☆ علامة</button></div>'
+        +'<div class="row2"><button id="mshM1">بالسورة</button><button id="mshM2">بالصفحة</button><button id="mshM3">بالجزء</button><button id="mshM4">بالحزب</button>'
+        +'<button id="mshFF">خط</button><button id="mshMem">حفظ</button><button id="mshBook">☆ علامة</button></div>'
         +'<div class="body" id="mshBody"></div>';
       document.body.appendChild(d);
       d.querySelector('#mshBack').onclick=function(){ d.style.display='none'; };
@@ -7928,6 +7928,10 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       d.querySelector('#mshList').onclick=function(){ MSH.picker=!MSH.picker; paintRead(); };
       d.querySelector('#mshM1').onclick=function(){ MSH.mode='surah'; persistMsh(); paintRead(); };
       d.querySelector('#mshM2').onclick=function(){ MSH.mode='page'; persistMsh(); paintRead(); };
+      d.querySelector('#mshM3').onclick=function(){ MSH.mode='juz'; MSH.picker=true; MSH.pickMode='juz'; paintRead(); };
+      d.querySelector('#mshM4').onclick=function(){ MSH.mode='hizb'; MSH.picker=true; MSH.pickMode='hizb'; paintRead(); };
+      d.querySelector('#mshFF').onclick=function(){ MSH.ff=((MSH.ff||0)+1)%3; persistMsh(); paintRead(); };
+      d.querySelector('#mshMem').onclick=function(){ MSH.mem=!MSH.mem; MSH.rev={}; persistMsh(); paintRead(); };
       d.querySelector('#mshBook').onclick=function(){
         if(MSH.mode==='surah'){ MSH.book={mode:'surah',n:MSH.cur}; } else { MSH.book={mode:'page',n:MSH.page}; }
         persistMsh(); paintRead();
@@ -7952,7 +7956,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     var tf=MSH.taf[key];
     return '<div class="ay" data-s="'+s.n+'" data-a="'+a[2]+'">'
       +(showSurah?('<div style="font-size:12px;color:#9fc4ba;margin-bottom:2px">'+e2(s.plain)+' '+ar(s.n)+'</div>'):'')
-      +'<div class="tx">'+e2(a[0])+'<span class="no">'+ar(a[2])+'</span></div>'
+      +'<div class="tx"'+(MSH.mem&&!MSH.rev[key]?' style="filter:blur(7px);opacity:.55"':'')+'>'+e2(a[0])+'<span class="no">'+ar(a[2])+'</span></div>'
       +(tf?('<div class="tf">'+e2(tf)+'<div class="src">المصدر: alquran.cloud — تفسير «الميسر» (ar.muyassar، مجمع الملك فهد)</div></div>'):'')
       +'</div>';
   }
@@ -7964,9 +7968,31 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     if(w){ w.style.setProperty('--mshfs',(MSH.fs||24)+'px');
       var m1=w.querySelector('#mshM1'), m2=w.querySelector('#mshM2'), bk=w.querySelector('#mshBook');
       if(m1){ m1.className=MSH.mode==='surah'?'on':''; m2.className=MSH.mode==='page'?'on':''; }
+      var m3=w.querySelector('#mshM3'), m4=w.querySelector('#mshM4');
+      if(m3) m3.className=MSH.mode==='juz'?'on':''; if(m4) m4.className=MSH.mode==='hizb'?'on':'';
+      var mm=w.querySelector('#mshMem'); if(mm) mm.className=MSH.mem?'on':'';
+      var faces=['"Noto Naskh Arabic","Amiri",Georgia,serif','"Amiri","Noto Naskh Arabic",serif','Georgia,"Times New Roman",serif'];
+      b.style.setProperty('--mshfont',faces[MSH.ff||0]);
       if(bk){ var isB=MSH.book&&((MSH.book.mode==='surah'&&MSH.mode==='surah'&&MSH.book.n===MSH.cur)||(MSH.book.mode==='page'&&MSH.mode==='page'&&MSH.book.n===MSH.page)); bk.textContent=isB?'★ علامة':'☆ علامة'; }
     }
     var html='';
+    if(MSH.picker&&(MSH.mode==='juz'||MSH.mode==='hizb')){
+      var nMax=MSH.mode==='juz'?30:60;
+      var lbl=MSH.mode==='juz'?'الجزء':'الحزب';
+      html+='<div class="muted tiny" style="margin-bottom:6px">اختار '+lbl+'</div>';
+      for(var k=1;k<=nMax;k++){
+        html+='<div class="sl" data-jz="'+k+'"><div class="n">'+ar(k)+'</div><div><div class="nm">'+lbl+' '+ar(k)+'</div></div></div>';
+      }
+      b.innerHTML=html;
+      [].forEach.call(b.querySelectorAll('[data-jz]'),function(el){
+        el.onclick=function(){
+          var k2=Number(el.getAttribute('data-jz'));
+          if(MSH.mode==='juz') MSH.juz=k2; else MSH.hizb=k2;
+          MSH.picker=false; persistMsh(); paintRead(); b.scrollTop=0;
+        };
+      });
+      return;
+    }
     if(MSH.picker){
       html+='<input class="srch" id="mshQ" placeholder="دوّر باسم السورة… (الكهف، يس)" oninput="__mshFilter(this.value)">';
       html+='<div id="mshListBox">'+MSH.data.surahs.map(function(x){
@@ -7988,6 +8014,22 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       var pv=b.querySelector('#mshPrev'), nx=b.querySelector('#mshNext');
       if(pv) pv.onclick=function(){ MSH.cur=MSH.cur>1?MSH.cur-1:114; persistMsh(); paintRead(); b.scrollTop=0; };
       if(nx) nx.onclick=function(){ MSH.cur=MSH.cur<114?MSH.cur+1:1; persistMsh(); paintRead(); b.scrollTop=0; };
+    } else if(MSH.mode==='juz'||MSH.mode==='hizb'){
+      var isJ=MSH.mode==='juz';
+      var idx=Math.min(isJ?30:60,Math.max(1,isJ?(MSH.juz||1):(MSH.hizb||1)));
+      var rows2=[];
+      MSH.data.surahs.forEach(function(s2){ s2.ayat.forEach(function(a2){ if(isJ?a2[3]===idx:Math.ceil(a2[4]/4)===idx) rows2.push({s:s2,a:a2}); }); });
+      html+='<div class="sh"><div class="nm">'+(isJ?'الجزء ':'الحزب ')+ar(idx)+' من '+ar(isJ?30:60)+'</div><div class="mt">'+(rows2.length?('من '+e2(rows2[0].s.plain)+' '+ar(rows2[0].s.n)+' إلى '+e2(rows2[rows2.length-1].s.plain)+' '+ar(rows2[rows2.length-1].s.n)):'')+'</div></div>';
+      var lastJ=null;
+      rows2.forEach(function(r2){
+        if(r2.s.n!==lastJ){ html+='<div style="margin:10px 0 2px;color:#f0d9a8;font-family:\'Noto Naskh Arabic\',Georgia,serif;font-size:19px">سورة '+e2(r2.s.plain)+' <span style="font-size:12px;color:#9fc4ba">'+ar(r2.s.n)+'</span></div>'; lastJ=r2.s.n; }
+        html+=ayahHTML(r2.s,r2.a,false);
+      });
+      html+='<div class="nav"><button id="mshPrev">‹ اللي قبل</button><button id="mshNext">اللي بعد ›</button></div>';
+      b.innerHTML=html;
+      var pvJ=b.querySelector('#mshPrev'), nxJ=b.querySelector('#mshNext');
+      if(pvJ) pvJ.onclick=function(){ if(isJ) MSH.juz=Math.max(1,idx-1); else MSH.hizb=Math.max(1,idx-1); persistMsh(); paintRead(); b.scrollTop=0; };
+      if(nxJ) nxJ.onclick=function(){ if(isJ) MSH.juz=Math.min(30,idx+1); else MSH.hizb=Math.min(60,idx+1); persistMsh(); paintRead(); b.scrollTop=0; };
     } else {
       var pg=Math.min(604,Math.max(1,MSH.page||1));
       var rows=[];
@@ -8011,6 +8053,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       el.onclick=function(){
         var sn=Number(el.getAttribute('data-s')), an=Number(el.getAttribute('data-a'));
         var k=sn+':'+an;
+        if(MSH.mem&&!MSH.rev[k]){ MSH.rev[k]=1; paintRead(); return; }
         if(window.__tafShow){ window.__tafShow(sn,an); return; }
       };
     });
@@ -8061,7 +8104,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212003806';
+window.__MFA_BUILD_ID='20261212004020';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
