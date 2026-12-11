@@ -397,51 +397,109 @@ window.firebaseSyncFamilySpace = function(){
       }
     }).catch(function(e){ console.warn(e); return 'not-member'; });
   };
-// ---- Real voice call (WebRTC) - signaling via Firestore ----
-  var __pc = null, __callId = null, __callUnsub = null, __candUnsub = null, __localStream = null;
+// ---- Real call (WebRTC) - signaling via Firestore ----
+  var __pc = null, __callId = null, __callUnsub = null, __candUnsub = null, __localStream = null, __pendingCand = [], __callVideo = false;
   function callDoc(code, id){ return famDoc(code).collection('calls').doc(id); }
+  function flushCand(){
+    if(!__pc || !__pc.remoteDescription || !__pc.remoteDescription.type) return;
+    var q = __pendingCand; __pendingCand = [];
+    q.forEach(function(c){ try{ __pc.addIceCandidate(new RTCIceCandidate(c)); }catch(e){} });
+  }
   function closePC(){
-    try{ if(__pc) __pc.close(); }catch(e){} __pc = null;
+    try{ if(__pc) __pc.close(); }catch(e){} __pc = null; __pendingCand = [];
     try{ if(__localStream) __localStream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){} __localStream = null;
-    if(__callUnsub) __callUnsub(); __callUnsub = null;
-    if(__candUnsub) __candUnsub(); __candUnsub = null;
+    if(__callUnsub){ try{ __callUnsub(); }catch(e){} } __callUnsub = null;
+    if(__candUnsub){ try{ __candUnsub(); }catch(e){} } __candUnsub = null;
+    var v = document.getElementById('localVideo'); if(v){ try{ v.srcObject = null; }catch(e){} }
+    var rv = document.getElementById('remoteVideo'); if(rv){ try{ rv.srcObject = null; }catch(e){} rv.style.display = 'none'; }
+  }
+  function mediaFor(video){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('no-media'));
+    var want = video ? { audio: true, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } } : { audio: true };
+    return navigator.mediaDevices.getUserMedia(want).catch(function(e){
+      if(video){
+        try{ if(window.__MFA_callStatus) window.__MFA_callStatus('الكاميرا مش متاحة - هجرب مكالمة صوت بس'); }catch(_){}
+        __callVideo = false;
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      throw e;
+    });
   }
   function makePC(code, callId){
     var pc = new RTCPeerConnection({ iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
         { urls: 'stun:openrelay.metered.ca:80' },
         { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
         { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
         { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
       ] });
     pc.onicecandidate = function(e){ if(e.candidate){ callDoc(code, callId).collection('candidates').add({ from: currentUid, candidate: e.candidate.toJSON() }).catch(function(){}); } };
-    pc.ontrack = function(e){ var a = document.getElementById('remoteAudio'); if(a){ a.srcObject = e.streams[0]; a.play().catch(function(){}); } };
+    pc.ontrack = function(e){
+      var st = (e.streams && e.streams[0]) || null;
+      if(!st) return;
+      if(e.track && e.track.kind === 'video'){
+        var v = document.getElementById('remoteVideo');
+        if(v){ v.srcObject = st; v.style.display = 'block'; try{ v.play().catch(function(){}); }catch(_){} }
+        try{ if(window.__MFA_callVideoOn) window.__MFA_callVideoOn(true); }catch(_){}
+      } else {
+        var a = document.getElementById('remoteAudio');
+        if(a){ a.srcObject = st; try{ a.play().catch(function(){}); }catch(_){} }
+      }
+    };
+    pc.oniceconnectionstatechange = function(){ try{ if(window.__MFA_callNet) window.__MFA_callNet(pc.iceConnectionState); }catch(e){} };
     return pc;
   }
   function listenCandidates(code, callId){
-    if(__candUnsub) __candUnsub();
+    if(__candUnsub){ try{ __candUnsub(); }catch(e){} }
     __candUnsub = callDoc(code, callId).collection('candidates').onSnapshot(function(qs){
       qs.docChanges().forEach(function(ch){
         if(ch.type !== 'added') return;
         var d = ch.doc.data(); if(!d || d.from === currentUid || !__pc) return;
-        try{ __pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){}
+        if(!__pc.remoteDescription || !__pc.remoteDescription.type){ __pendingCand.push(d.candidate); return; }
+        try{ __pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){ __pendingCand.push(d.candidate); }
       });
     });
   }
-  window.firebaseStartCall = function(code, to){
+  function dropCandidates(code, callId){
+    try{
+      callDoc(code, callId).collection('candidates').get().then(function(qs){
+        qs.forEach(function(d){ d.ref.delete().catch(function(){}); });
+      }).catch(function(){});
+    }catch(e){}
+  }
+  window.__MFA_callDebug = function(){
+    return __pc ? { ice: __pc.iceConnectionState, conn: __pc.connectionState, sig: __pc.signalingState, local: !!__localStream, video: __callVideo, callId: __callId, cand: __pendingCand.length } : { none: true, callId: __callId };
+  };
+  window.__MFA_callStats = function(){
+    if(!__pc) return Promise.resolve(null);
+    return __pc.getStats().then(function(rep){
+      var out = { inboundAudio: 0, inboundVideo: 0, outboundAudio: 0, outboundVideo: 0, paired: 0, candidates: 0 };
+      rep.forEach(function(s){
+        if(s.type === 'inbound-rtp'){ if(s.kind === 'audio') out.inboundAudio += (s.bytesReceived || 0); if(s.kind === 'video') out.inboundVideo += (s.bytesReceived || 0); }
+        if(s.type === 'outbound-rtp'){ if(s.kind === 'audio') out.outboundAudio += (s.bytesSent || 0); if(s.kind === 'video') out.outboundVideo += (s.bytesSent || 0); }
+        if(s.type === 'candidate-pair' && s.state === 'succeeded'){ out.paired = 1; }
+        if(s.type === 'local-candidate' || s.type === 'remote-candidate'){ out.candidates++; }
+      });
+      return out;
+    }).catch(function(){ return null; });
+  };
+  window.firebaseStartCall = function(code, to, opts){
     if(!currentUid || !code) return;
+    __callVideo = !!(opts && opts.video);
     var callId = 'call_' + Date.now() + '_' + Math.floor(Math.random()*1000);
     __callId = callId;
     window.__MFA_currentFamilyCode = code;
-    if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(true);
-    if(window.__MFA_callStatus) window.__MFA_callStatus('بيطلب الإذن للميكروفون...');
-    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(true, __callVideo);
+    if(window.__MFA_callStatus) window.__MFA_callStatus('بيطلب الإذن للميكروفون' + (__callVideo ? ' والكاميرا' : '') + '...');
+    mediaFor(__callVideo).then(function(stream){
       __localStream = stream;
+      try{ if(window.__MFA_localStreamReady) window.__MFA_localStreamReady(stream, __callVideo); }catch(e){}
       __pc = makePC(code, callId);
       stream.getTracks().forEach(function(tr){ __pc.addTrack(tr, stream); });
       return __pc.createOffer().then(function(offer){
         return __pc.setLocalDescription(offer).then(function(){
-          return callDoc(code, callId).set({ from: currentUid, fromName: (window.__MFA_getProfileName && window.__MFA_getProfileName()) || 'عضو', to: to || 'family', status: 'ringing', offer: { type: offer.type, sdp: offer.sdp }, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+          return callDoc(code, callId).set({ from: currentUid, fromName: (window.__MFA_getProfileName && window.__MFA_getProfileName()) || 'عضو', to: to || 'family', status: 'ringing', video: __callVideo, offer: { type: offer.type, sdp: offer.sdp }, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
         });
       });
     }).then(function(){
@@ -451,28 +509,40 @@ window.firebaseSyncFamilySpace = function(){
         if(!snap.exists) return;
         var d = snap.data();
         if(d.answer && __pc && !__pc.currentRemoteDescription){
-          __pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(function(){ if(window.__MFA_callStatus) window.__MFA_callStatus('متصل 🎙'); }).catch(function(){});
+          __pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(function(){ flushCand(); }).catch(function(e){ console.warn(e); });
         }
         if(d.status === 'rejected'){ if(window.__MFA_callStatus) window.__MFA_callStatus('الطرف التاني رفض المكالمة'); setTimeout(function(){ window.firebaseEndCall(); }, 1500); }
         if(d.status === 'ended'){ window.firebaseEndCall(); }
       });
-      setTimeout(function(){ if(__callId === callId && __pc && !__pc.currentRemoteDescription){ if(window.__MFA_callStatus) window.__MFA_callStatus('محدش رد - المكالمة اتقفلت'); setTimeout(function(){ window.firebaseEndCall(); }, 1500); } }, 45000);
-    }).catch(function(e){ console.warn(e); if(window.__MFA_callStatus) window.__MFA_callStatus('اسمح للميكروفون عشان المكالمة تشتغل'); });
+      setTimeout(function(){
+        if(__callId === callId && __pc && !__pc.currentRemoteDescription){
+          if(window.__MFA_callStatus) window.__MFA_callStatus('محدش رد - المكالمة اتقفلت');
+          setTimeout(function(){ window.firebaseEndCall(); }, 1500);
+        }
+      }, 45000);
+    }).catch(function(e){
+      console.warn(e);
+      if(window.__MFA_callStatus) window.__MFA_callStatus('اسمح للميكروفون' + (__callVideo ? ' والكاميرا' : '') + ' عشان المكالمة تشتغل');
+    });
   };
   window.firebaseAnswerCall = function(callId, accept){
     var code = window.__MFA_lastIncomingCode; if(!code || !callId) return;
     if(!accept){ callDoc(code, callId).update({ status: 'rejected' }).catch(function(){}); return; }
     __callId = callId;
     window.__MFA_currentFamilyCode = code;
-    if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(true);
-    if(window.__MFA_callStatus) window.__MFA_callStatus('بيطلب الإذن للميكروفون...');
-    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var withVideo = !!window.__MFA_incomingVideo;
+    __callVideo = withVideo;
+    if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(true, withVideo);
+    if(window.__MFA_callStatus) window.__MFA_callStatus('بيطلب الإذن للميكروفون' + (withVideo ? ' والكاميرا' : '') + '...');
+    mediaFor(withVideo).then(function(stream){
       __localStream = stream;
+      try{ if(window.__MFA_localStreamReady) window.__MFA_localStreamReady(stream, withVideo); }catch(e){}
       return callDoc(code, callId).get().then(function(snap){
         var d = snap.data();
         __pc = makePC(code, callId);
         stream.getTracks().forEach(function(tr){ __pc.addTrack(tr, stream); });
         return __pc.setRemoteDescription(new RTCSessionDescription(d.offer)).then(function(){
+          flushCand();
           return __pc.createAnswer().then(function(answer){
             return __pc.setLocalDescription(answer).then(function(){
               return callDoc(code, callId).update({ answer: { type: answer.type, sdp: answer.sdp }, status: 'active' });
@@ -481,17 +551,20 @@ window.firebaseSyncFamilySpace = function(){
         });
       });
     }).then(function(){
-      if(window.__MFA_callStatus) window.__MFA_callStatus('متصل 🎙');
+      if(window.__MFA_callStatus) window.__MFA_callStatus('جاري الربط...');
       listenCandidates(code, callId);
       __callUnsub = callDoc(code, callId).onSnapshot(function(snap){ if(snap.exists && snap.data().status === 'ended') window.firebaseEndCall(); });
-    }).catch(function(e){ console.warn(e); if(window.__MFA_callStatus) window.__MFA_callStatus('اسمح للميكروفون عشان المكالمة تشتغل'); });
+    }).catch(function(e){
+      console.warn(e);
+      if(window.__MFA_callStatus) window.__MFA_callStatus('اسمح للميكروفون' + (withVideo ? ' والكاميرا' : '') + ' عشان المكالمة تشتغل');
+    });
   };
   window.firebaseEndCall = function(){
     var code = window.__MFA_currentFamilyCode;
     var id = __callId; __callId = null;
     closePC();
     if(window.__MFA_showCallOverlay) window.__MFA_showCallOverlay(false);
-    if(code && id) callDoc(code, id).update({ status: 'ended' }).catch(function(){});
+    if(code && id){ callDoc(code, id).update({ status: 'ended' }).catch(function(){}); dropCandidates(code, id); }
   };
   window.firebaseWatchCalls = function(code){
     if(!currentUid || !code) return;
@@ -502,7 +575,8 @@ window.firebaseSyncFamilySpace = function(){
         var myEmail = (window.__MFA_getProfileEmail && window.__MFA_getProfileEmail()) || '';
         if(d.to !== 'family' && d.to !== myEmail) return;
         window.__MFA_lastIncomingCode = code;
-        if(window.__MFA_showIncomingCall) window.__MFA_showIncomingCall({ id: doc.id, from: d.from, fromName: d.fromName });
+        window.__MFA_incomingVideo = !!d.video;
+        if(window.__MFA_showIncomingCall) window.__MFA_showIncomingCall({ id: doc.id, from: d.from, fromName: d.fromName, video: !!d.video });
       });
     });
   };
