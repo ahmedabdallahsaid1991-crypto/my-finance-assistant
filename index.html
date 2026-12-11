@@ -8190,7 +8190,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212010247';
+window.__MFA_BUILD_ID='20261212010542';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8340,12 +8340,13 @@ window.__MFA_BUILD_ID='20261212010247';
 (function(){
   var ORDER=[
     ['صلاة',['مواقيت الصلاة','النهاردة']],
-    ['قرآن',['القرآن والتفسير','قراءة التفسير','ختمة العيلة']],
+    ['قرآن',['القرآن والتفسير','قراءة التفسير','ختمة العيلة','تسميع']],
     ['حديث',['أحاديث','الأربعون النووية']],
     ['فقه',['قراءة كتب']],
     ['أذكار وأسماء الله الحسنى',['أذكار الصباح والمسا','أدعية من حصن المسلم']],
     ['تسبيح',['المسبحة']],
-    ['الحاسبة',['حاسبة الزكاة']]
+    ['الحاسبة',['حاسبة الزكاة']],
+    ['كمان',['سؤال اليوم','تحديات الموسم']]
   ];
   function e2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function ar(n){ return String(n).replace(/[0-9]/g,function(d){ return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
@@ -8437,6 +8438,36 @@ window.__MFA_BUILD_ID='20261212010247';
   window.__munaReorder=reorder;
   setInterval(reorder,700);
   document.addEventListener('click',function(){ setTimeout(reorder,400); },true);
+})();
+</script>
+<style>
+/* v1 - صندوق الكتابة زي واتساب: مدوّر، بيكبر مع الكتابة، وبيبان النص بوضوح */
+#famInput,#dmFloatInput,#floatChatInput{
+  border-radius:22px !important; padding:11px 15px !important;
+  background:var(--panel2) !important; color:var(--text) !important;
+  border:1px solid var(--line) !important; font-size:15px !important;
+  line-height:1.5 !important; min-height:44px; max-height:120px; overflow-y:auto;
+  -webkit-text-fill-color:var(--text);
+}
+#famInput::placeholder,#dmFloatInput::placeholder,#floatChatInput::placeholder{color:var(--muted) !important;opacity:1}
+#famInput:focus,#dmFloatInput:focus,#floatChatInput:focus{outline:none !important;border-color:#e6c877 !important;box-shadow:0 0 0 3px #e6c87733}
+body{scroll-padding-bottom:120px}
+</style>
+<script>
+(function(){
+  function grow(el){ try{ el.style.height='auto'; el.style.height=Math.min(120,Math.max(44,el.scrollHeight))+'px'; }catch(e){} }
+  function wire(el){
+    if(!el||el.dataset.mfaComposer) return;
+    el.dataset.mfaComposer='1';
+    el.addEventListener('input',function(){ grow(el); });
+    el.addEventListener('focus',function(){ setTimeout(function(){ try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} },250); });
+  }
+  function scan(){ ['famInput','dmFloatInput','floatChatInput'].forEach(function(id){ wire(document.getElementById(id)); }); }
+  setInterval(scan,900);
+  document.addEventListener('input',function(ev){
+    var t=ev.target;
+    if(t&&t.id&&['famInput','dmFloatInput','floatChatInput'].indexOf(t.id)>=0) grow(t);
+  },true);
 })();
 </script>
 </body></html>
