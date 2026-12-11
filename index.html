@@ -6351,7 +6351,7 @@ function sendDM(){
   }
   function dayPts(d){
     if(!d) return 0;
-    var p=((d.pt&&d.pt.some(function(x){return x;}))?d.pt:(d.p||[])).filter(Boolean).length*PTS.pray;
+    var p=(d.pt?d.pt:(d.p||[])).filter(Boolean).length*PTS.pray;
     var n=Math.min((Number(d.n)||0)*PTS.nafl, PTS.naflMax);
     var f=d.f?PTS.fast:0;
     var a=(d.am?PTS.adhkar:0)+(d.ae?PTS.adhkar:0);
@@ -6392,7 +6392,13 @@ function sendDM(){
     else{
       d.p[i]=1;
       var inTime=1;
-      try{ if(window.__munaPrayerWindow) inTime=window.__munaPrayerWindow(i)?1:0; }catch(e){ inTime=1; }
+      try{
+        if(window.__munaPrayerWindow){
+          var w=window.__munaPrayerWindow(i);
+          inTime=(w===false)?0:1;
+          if(w===null){ inTime=0; try{ toast('المواقيت لسه ما وصلتش — سجّلتها، وهتتحسب لما أوصلها'); }catch(e){} }
+        }
+      }catch(e){ inTime=1; }
       d.pt[i]=inTime;
       if(!inTime){ try{ toast('اتسجلت، بس بعد وقتها — مفيش نقاط'); }catch(e){} }
     }
@@ -6594,6 +6600,7 @@ function sendDM(){
     }).join('')+'<div class="muted tiny">المصدر: حصن المسلم (hisnmuslim.com) — أذكار الصباح والمساء زي ما هي منشورة.</div>';
   };
 
+  window.__munaLoadData=function(cb){ return loadData(cb); };
   function loadData(cb){
     if(DATA){ if(cb) cb(); return; }
     fetch('./munafisun.json?cb='+Date.now()).then(function(r){ return r.json(); }).then(function(j){ DATA=j; window.__munaData=j; if(cb) cb(); }).catch(function(){ if(cb) cb(); });
@@ -7087,7 +7094,13 @@ function sendDM(){
 
   window.munaNawawiOpen=function(n){
     var box=document.getElementById('munaNawawiBox'); if(!box) return;
-    var DATA=window.__munaData; if(!DATA||!DATA.nawawi40) return;
+    var DATA=window.__munaData;
+    if(!DATA||!DATA.nawawi40){
+      box.innerHTML='<div class="muted tiny">بيجيب الحديث…</div>';
+      if(window.__munaLoadData) window.__munaLoadData(function(){ window.munaNawawiOpen(n); });
+      else box.innerHTML='<div class="muted tiny">مش قادر أجيب الأحاديث دلوقتي. جرّب تاني.</div>';
+      return;
+    }
     var it=DATA.nawawi40.filter(function(h){ return Number(h.n)===Number(n); })[0];
     if(!it){ box.innerHTML='<div class="muted tiny">مفيش حديث بالرقم ده.</div>'; return; }
     box.innerHTML='<div class="card" style="background:var(--panel2);padding:10px">'
@@ -7100,7 +7113,7 @@ function sendDM(){
     if(!DATA||!DATA.nawawi40) return '<div class="card section" id="munaNawawiCard"><h3>📜 الأربعون النووية</h3><div class="muted tiny">بيجيب الأحاديث…</div></div>';
     var list=DATA.nawawi40;
     return '<div class="card section" id="munaNawawiCard"><h3>📜 الأربعون النووية</h3>'
-      +'<div class="muted tiny">الأحاديث بأرقامها زي ما هي في المصدر، والنص العربي كما هو منشور. المصدر مش بيحمل شرح، فمفيش شرح هنا بدل ما أكتبه من عندي.</div>'
+      +'<div class="muted tiny">الأحاديث بأرقامها زي ما هي في المصدر، والنص العربي كما هو منشور. اضغط على رقم الحديث، وتحت الحديث هتلاقي زر «اقرأ الشرح» لشرح ابن دقيق العيد.</div>'
       +'<div class="row wrap" style="gap:4px;margin:8px 0">'+list.map(function(h){
           return '<button class="btn small" onclick="munaNawawiOpen('+h.n+')">'+h.n+'</button>';
         }).join('')+'</div>'
@@ -7233,7 +7246,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
   window.munaReloadTimes=function(){ loadTimes(); };
   window.__munaPrayerWindow=function(i){
     try{
-      if(!times || !times.t) return true;
+      if(!times || !times.t) return null;
       var start=mins(times.t[KEYS[i]]);
       var end=(i<KEYS.length-1)?mins(times.t[KEYS[i+1]]):(24*60);
       if(isNaN(start)) return true;
@@ -7429,7 +7442,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
       return '<div class="card section" id="munaBooksCard"><h3>📚 قراءة كتب</h3>'
         +'<div class="muted tiny">كتاب الفقه الميسر في ضوء الكتاب والسنة، مقسوم كتب وأبواب ودروس، بيتقرا درس درس، ويفتح من المكان اللي وقفت عنده.</div>'
         +'<button class="btn primary section" onclick="munaBooksLoad()">افتح الكتاب (١ ميجا)</button>'
-        +'<div class="muted tiny section">مفيش كتب تانية متحمّلة لسه.</div></div>';
+        +'<div class="muted tiny section">لو الكتاب مش ظاهر بعد التحميل، اضغط تحديث.</div></div>';
     }
     var p=pos(), b=BOOKS[p.b]||BOOKS[0];
     return '<div class="card section" id="munaBooksCard"><h3>📚 '+esc2(b.title)+'</h3>'
@@ -7555,6 +7568,54 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
       +'<button class="btn primary" onclick="if(confirm(\'هيترجع كل اللي في النسخة الاحتياطية للمساحة الفاضية دي. متأكد؟\')) window.__mfaRestoreBackup()">رجّع البيانات من النسخة الاحتياطية</button>'
       +'<div class="muted tiny section">مش بيرجع لوحده، وبيرجع بس لو المساحة الحالية فاضية خالص.</div></div>';
   };
+})();
+</script>
+<script>
+/* v1 - membership lock: a signed-in account that is not a member of the family sees nothing of it,
+   on every page, not just the ones that already had a permission check. */
+(function(){
+  function sp(){ try{ return current(); }catch(e){ return null; } }
+  function me(){ try{ return String((db.profile&&db.profile.email)||'').toLowerCase(); }catch(e){ return ''; } }
+  function uid(){ try{ return (window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid())||''; }catch(e){ return ''; } }
+  function amMember(s){
+    if(!s) return true;
+    if(s.type!=='family') return true;
+    var u=uid();
+    if(s.ownerUid && u && String(s.ownerUid)===String(u)) return true;
+    var list=(s.members||[]).filter(function(m){ return m && m.email; });
+    if(!list.length) return true;
+    var em=me();
+    if(!em) return true;
+    return list.some(function(m){ return String(m.email||'').toLowerCase()===em; });
+  }
+  function lockCard(){
+    return '<div class="card section" style="text-align:center;padding:26px">'
+      +'<div style="font-size:40px">🔒</div>'
+      +'<h2 style="margin:6px 0">المساحة دي مش مساحتك</h2>'
+      +'<p class="muted" style="line-height:1.9">الحساب اللي داخل بيه مش عضو في عيلة المساحة دي، فمفيش أي أرقام أو أعضاء أو كود دعوة هتظهر هنا.</p>'
+      +'<p class="muted tiny">لو انت من العيلة، اطلب من رب الأسرة يبعتلك كود الدعوة وتقدّم طلب انضمام من صفحة العيلة، وبعد ما يقبلك هتشوف كل حاجة.</p>'
+      +'</div>';
+  }
+  function guard(){
+    var s=sp();
+    if(amMember(s)) return false;
+    var v=document.getElementById('view');
+    if(v) v.innerHTML=lockCard();
+    var t=document.getElementById('pageTitle'); if(t) t.textContent='مساحة مقفولة';
+    var sub=document.getElementById('pageSub'); if(sub) sub.textContent='';
+    try{ document.body.classList.remove('muna-on'); var vv=document.getElementById('view'); if(vv) vv.classList.remove('muna-page'); }catch(e){}
+    return true;
+  }
+  var _r=window.render;
+  if(typeof _r==='function'){
+    window.render=function(){
+      var r;
+      try{ r=_r.apply(this,arguments); }catch(e){ console.warn('render',e); }
+      try{ guard(); }catch(e){}
+      return r;
+    };
+  }
+  setInterval(function(){ try{ guard(); }catch(e){} }, 1500);
 })();
 </script>
 </body></html>
