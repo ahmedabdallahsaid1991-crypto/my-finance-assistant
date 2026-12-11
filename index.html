@@ -7838,7 +7838,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
 <script>
 /* v1 - المصحف: قراءة بالسورة أو بالصفحة، تفسير عند الضغط، علامة ومكان محفوظ، حجم خط، وصوت */
 (function(){
-  var MSH={data:null,loading:false,mode:'surah',cur:1,page:1,juz:1,hizb:1,fs:24,ff:0,mem:false,rev:{},taf:{},book:null,picker:false,pickMode:''};
+  var MSH={data:null,loading:false,mode:'surah',cur:1,page:1,juz:1,hizb:1,fs:24,ff:0,mem:false,rev:{},tj:false,tjCache:{},taf:{},book:null,picker:false,pickMode:''};
   var TAFS=[['ar.muyassar','تفسير الميسر','King Fahad Quran Complex'],
             ['ar.jalalayn','تفسير الجلالين','Jalal ad-Din al-Mahalli and Jalal ad-Din as-Suyuti'],
             ['ar.qurtubi','تفسير القرطبي','Tafseer Al Qurtubi'],
@@ -7868,8 +7868,8 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       setTafId(id);
     }).catch(function(){ if(tb) tb.textContent='التفسير مش حمل، جرّب تاني.'; });
   };
-  try{ var st=JSON.parse(localStorage.getItem('mfa_msh')||'{}'); if(st&&st.mode){ MSH.mode=st.mode; MSH.cur=st.cur||1; MSH.page=st.page||1; MSH.juz=st.juz||1; MSH.hizb=st.hizb||1; MSH.fs=st.fs||24; MSH.ff=st.ff||0; MSH.mem=!!st.mem; MSH.book=st.book||null; } }catch(e){}
-  function persistMsh(){ try{ localStorage.setItem('mfa_msh',JSON.stringify({mode:MSH.mode,cur:MSH.cur,page:MSH.page,juz:MSH.juz,hizb:MSH.hizb,fs:MSH.fs,ff:MSH.ff,mem:!!MSH.mem,book:MSH.book})); }catch(e){} }
+  try{ var st=JSON.parse(localStorage.getItem('mfa_msh')||'{}'); if(st&&st.mode){ MSH.mode=st.mode; MSH.cur=st.cur||1; MSH.page=st.page||1; MSH.juz=st.juz||1; MSH.hizb=st.hizb||1; MSH.fs=st.fs||24; MSH.ff=st.ff||0; MSH.mem=!!st.mem; MSH.tj=!!st.tj; MSH.book=st.book||null; } }catch(e){}
+  function persistMsh(){ try{ localStorage.setItem('mfa_msh',JSON.stringify({mode:MSH.mode,cur:MSH.cur,page:MSH.page,juz:MSH.juz,hizb:MSH.hizb,fs:MSH.fs,ff:MSH.ff,mem:!!MSH.mem,tj:!!MSH.tj,book:MSH.book})); }catch(e){} }
   function e2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function ar(n){ return String(n).replace(/[0-9]/g,function(d){ return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
 
@@ -7910,6 +7910,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
   }
 
   function wrap(){ return document.getElementById('mshWrap'); }
+  window.__msh=MSH;
 
   window.__mushafOpen=function(){
     css();
@@ -7919,7 +7920,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       d.innerHTML='<div class="bar"><button id="mshBack">✕</button><div class="ttl">المصحف</div>'
         +'<button id="mshMinus">أ−</button><button id="mshPlus">أ+</button><button id="mshList">☰ السور</button></div>'
         +'<div class="row2"><button id="mshM1">بالسورة</button><button id="mshM2">بالصفحة</button><button id="mshM3">بالجزء</button><button id="mshM4">بالحزب</button>'
-        +'<button id="mshFF">خط</button><button id="mshMem">حفظ</button><button id="mshBook">☆ علامة</button></div>'
+        +'<button id="mshFF">خط</button><button id="mshMem">حفظ</button><button id="mshTj">تجويد</button><button id="mshBook">☆ علامة</button></div>'
         +'<div class="body" id="mshBody"></div>';
       document.body.appendChild(d);
       d.querySelector('#mshBack').onclick=function(){ d.style.display='none'; };
@@ -7932,6 +7933,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       d.querySelector('#mshM4').onclick=function(){ MSH.mode='hizb'; MSH.picker=true; MSH.pickMode='hizb'; paintRead(); };
       d.querySelector('#mshFF').onclick=function(){ MSH.ff=((MSH.ff||0)+1)%3; persistMsh(); paintRead(); };
       d.querySelector('#mshMem').onclick=function(){ MSH.mem=!MSH.mem; MSH.rev={}; persistMsh(); paintRead(); };
+      d.querySelector('#mshTj').onclick=function(){ MSH.tj=!MSH.tj; persistMsh(); paintRead(); if(MSH.tj&&MSH.mode==='surah') loadTajweed(MSH.cur); };
       d.querySelector('#mshBook').onclick=function(){
         if(MSH.mode==='surah'){ MSH.book={mode:'surah',n:MSH.cur}; } else { MSH.book={mode:'page',n:MSH.page}; }
         persistMsh(); paintRead();
@@ -7949,14 +7951,28 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     });
   };
 
+  /* v1 - التجويد: ألوان alquran.cloud نفسها من دليلهم المنشور، مش من عندنا */
+  var TJ={'h':'#AAAAAA','s':'#AAAAAA','l':'#AAAAAA','n':'#537FFF','p':'#4050FF','m':'#000EBC','q':'#DD0008','o':'#2144C1','c':'#D500B7','f':'#9400A8','w':'#58B800','i':'#26BFFD','a':'#169777','u':'#169200','d':'#A1A1A1','b':'#A1A1A1','g':'#FF7E1E'};
+  function tjHTML(t){
+    return e2(t).replace(/\[([a-z])(?::\d+)?\[/g,function(m,c){ return '<span style="color:'+(TJ[c]||'#eaf5f1')+'">'; }).replace(/\]/g,'</span>');
+  }
+  function loadTajweed(n){
+    if(MSH.tjCache[n]) return;
+    fetch('https://api.alquran.cloud/v1/surah/'+n+'/quran-tajweed').then(function(r){ return r.json(); }).then(function(j){
+      var arr=((j&&j.data&&j.data.ayahs)||[]).map(function(a){ return a.text; });
+      if(!arr.length) return;
+      MSH.tjCache[n]=arr;
+      if(MSH.mode==='surah'&&MSH.cur===n) paintRead();
+    }).catch(function(){});
+  }
   function surahOf(n){ return MSH.data.surahs.filter(function(x){ return x.n===n; })[0]; }
 
-  function ayahHTML(s, a, showSurah){
+  function ayahHTML(s, a, showSurah, raw){
     var key=s.n+':'+a[2];
     var tf=MSH.taf[key];
     return '<div class="ay" data-s="'+s.n+'" data-a="'+a[2]+'">'
       +(showSurah?('<div style="font-size:12px;color:#9fc4ba;margin-bottom:2px">'+e2(s.plain)+' '+ar(s.n)+'</div>'):'')
-      +'<div class="tx"'+(MSH.mem&&!MSH.rev[key]?' style="filter:blur(7px);opacity:.55"':'')+'>'+e2(a[0])+'<span class="no">'+ar(a[2])+'</span></div>'
+      +'<div class="tx"'+(MSH.mem&&!MSH.rev[key]?' style="filter:blur(7px);opacity:.55"':'')+'>'+(raw?a[0]:e2(a[0]))+'<span class="no">'+ar(a[2])+'</span></div>'
       +(tf?('<div class="tf">'+e2(tf)+'<div class="src">المصدر: alquran.cloud — تفسير «الميسر» (ar.muyassar، مجمع الملك فهد)</div></div>'):'')
       +'</div>';
   }
@@ -7971,6 +7987,8 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       var m3=w.querySelector('#mshM3'), m4=w.querySelector('#mshM4');
       if(m3) m3.className=MSH.mode==='juz'?'on':''; if(m4) m4.className=MSH.mode==='hizb'?'on':'';
       var mm=w.querySelector('#mshMem'); if(mm) mm.className=MSH.mem?'on':'';
+      var mt2=w.querySelector('#mshTj'); if(mt2) mt2.className=MSH.tj?'on':'';
+      var mt=w.querySelector('#mshTj'); if(mt) mt.className=MSH.tj?'on':'';
       var faces=['"Noto Naskh Arabic","Amiri",Georgia,serif','"Amiri","Noto Naskh Arabic",serif','Georgia,"Times New Roman",serif'];
       b.style.setProperty('--mshfont',faces[MSH.ff||0]);
       if(bk){ var isB=MSH.book&&((MSH.book.mode==='surah'&&MSH.mode==='surah'&&MSH.book.n===MSH.cur)||(MSH.book.mode==='page'&&MSH.mode==='page'&&MSH.book.n===MSH.page)); bk.textContent=isB?'★ علامة':'☆ علامة'; }
@@ -8006,7 +8024,13 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     if(MSH.mode==='surah'){
       var s=surahOf(MSH.cur)||MSH.data.surahs[0];
       html+='<div class="sh"><div class="nm">سورة '+e2(s.plain)+'</div><div class="mt">'+s.type+' · '+ar(s.count)+' آية · سورة '+ar(s.n)+' من ١١٤</div></div>';
-      html+=s.ayat.map(function(a){ return ayahHTML(s,a,false); }).join('');
+      var tjArr=MSH.tj?MSH.tjCache[s.n]:null;
+      if(MSH.tj&&!tjArr) loadTajweed(s.n);
+      html+=s.ayat.map(function(a,ix){
+        if(tjArr&&tjArr[ix]) return ayahHTML(s,[tjHTML(tjArr[ix]),a[1],a[2]],false,true);
+        return ayahHTML(s,a,false);
+      }).join('');
+      if(MSH.tj) html+='<div class="src">ألوان التجويد من نسخة «القرآن الكريم المجود (ملون)» على alquran.cloud، والألوان زي ما هي في دليلهم: أحمر قلقلة، أزرق مد، أخضر إدغام، بنفسجي إخفاء، برتقالي غنة، رمادي همزة وصل/ساكن.</div>';
       html+='<audio controls preload="none" src="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/'+s.n+'.mp3"></audio>'
         +'<div class="src">الصوت: تلاوة مشاري العفاسي (cdn.islamic.network، مرتل ١٢٨). النص: alquran.cloud — مصحف المدينة (quran-uthmani).</div>';
       html+='<div class="nav"><button id="mshPrev">‹ السورة اللي قبل</button><button id="mshNext">السورة اللي بعد ›</button></div>';
@@ -8104,7 +8128,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212004107';
+window.__MFA_BUILD_ID='20261212004831';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
