@@ -2289,6 +2289,7 @@ function sendDM(){
             +'<div class="mem-main"><div class="mem-name"><span style="overflow:hidden;text-overflow:ellipsis">'+esc2(nm)+'</span><span class="mem-role'+(own?' owner':'')+'">'+role+'</span></div>'
             +'<div class="mem-sub"><select class="mem-rel" data-rel="'+esc2(m.email||m.id||'')+'">'+['','زوجة','زوج','ابن','ابنة','أب','أم'].map(function(v){return '<option value="'+v+'"'+(String(m.rel||'')===v?' selected':'')+'>'+(v||'صلة القرابة')+'</option>';}).join('')+'</select><span class="mem-stat">'+esc2(st)+'</span></div></div>'
             +(m.email?'<button class="btn small" data-dm="'+esc2(m.email)+'" data-dmname="'+esc2(nm)+'">💬</button>':'')
+            +(own?'':'<button class="btn small" data-permmem="'+esc2(m.email||m.id||'')+'" data-permname="'+esc2(nm)+'" title="صلاحيات العضو">🔑 الصلاحيات</button>')
             +(own?'':'<button class="btn small" data-rmmem="'+esc2(m.email||m.id||'')+'" data-rmname="'+esc2(nm)+'" title="حذف العضو من العيلة">🗑️</button>')+'</div>');
         });
       });
@@ -8190,7 +8191,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212010629';
+window.__MFA_BUILD_ID='20261212010816';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8456,9 +8457,35 @@ body{scroll-padding-bottom:120px}
 <script>
 (function(){
   function grow(el){ try{ el.style.height='auto'; el.style.height=Math.min(120,Math.max(44,el.scrollHeight))+'px'; }catch(e){} }
+  function tidy(el){
+    try{
+      var row=el.parentElement; if(!row||row.dataset.mfaTidy) return;
+      var kids=[].slice.call(row.children);
+      var send=null, icons=[];
+      kids.forEach(function(ch){
+        if(ch===el) return;
+        var t=(ch.textContent||'').trim();
+        if(t.indexOf('إرسال')>=0||t.indexOf('ارسال')>=0) send=ch; else icons.push(ch);
+      });
+      row.style.display='flex'; row.style.flexDirection='column'; row.style.alignItems='stretch';
+      row.style.gap='6px'; row.style.padding='8px'; row.style.boxSizing='border-box'; row.style.width='100%';
+      var top=document.createElement('div');
+      top.style.cssText='display:flex;gap:6px;align-items:center;width:100%';
+      var bot=document.createElement('div');
+      bot.style.cssText='display:flex;gap:6px;align-items:center;width:100%;overflow-x:auto';
+      row.appendChild(top); row.appendChild(bot);
+      top.appendChild(el); if(send) top.appendChild(send);
+      icons.forEach(function(i){ bot.appendChild(i); });
+      el.style.flex='1 1 auto'; el.style.minWidth='0';
+      if(send){ send.style.flex='0 0 auto'; send.style.minWidth='72px'; send.style.whiteSpace='nowrap'; }
+      [].forEach.call(bot.children,function(b){ b.style.flex='0 0 auto'; });
+      row.dataset.mfaTidy='1';
+    }catch(e){}
+  }
   function fixRow(el){
     try{
       var row=el.parentElement; if(!row) return;
+      tidy(el);
       row.style.display='flex'; row.style.flexWrap='wrap'; row.style.alignItems='center';
       row.style.gap='6px'; row.style.padding='8px'; row.style.boxSizing='border-box'; row.style.width='100%';
       el.style.flex='1 1 140px'; el.style.minWidth='0'; el.style.maxWidth='100%';
@@ -8485,6 +8512,54 @@ body{scroll-padding-bottom:120px}
   document.addEventListener('input',function(ev){
     var t=ev.target;
     if(t&&t.id&&['famInput','dmFloatInput','floatChatInput'].indexOf(t.id)>=0) grow(t);
+  },true);
+})();
+</script>
+<script>
+/* v1 - صلاحيات العضو: شيت من صفحة العائلة ← الأعضاء، بيتحفظ في العضو نفسه */
+(function(){
+  var AREAS=[
+    ['transactions','الحركات المالية'],['wallets','المحافظ'],['budgets','الميزانيات'],
+    ['bills','الفواتير'],['goals','الأهداف'],['reports','التقارير'],['family','صفحة العائلة'],
+    ['munafisun','المتنافسون'],['chat','الشات']
+  ];
+  function e2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function findMember(key){
+    try{ var s=window.__MFA_getCurrentSpace&&window.__MFA_getCurrentSpace(); if(!s) return null;
+      return (s.members||[]).filter(function(m){ return String(m.email||m.id||'')===String(key); })[0]||null; }catch(e){ return null; }
+  }
+  window.__mfaPermSheet=function(key,name){
+    var m=findMember(key);
+    if(!m){ try{ toast('مش لاقي العضو'); }catch(e){} return; }
+    m.permissions=m.permissions||{};
+    var rows=AREAS.map(function(a){
+      var on=(Object.keys(m.permissions).length? !!m.permissions[a[0]] : true);
+      return '<label style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #14453d">'
+        +'<input type="checkbox" data-area="'+a[0]+'" '+(on?'checked':'')+' style="width:20px;height:20px">'
+        +'<span style="flex:1">'+a[1]+'</span></label>';
+    }).join('');
+    var body='<div style="line-height:2">اختار اللي '+e2(name||'العضو')+' يقدر يفتحه. اللي مش مفعّل هيشوف «المساحة دي مش مساحتك» في الصفحة دي.</div>'
+      +'<div style="margin-top:8px">'+rows+'</div>'
+      +'<button class="btn primary" id="permSave" style="width:100%;margin-top:12px">احفظ الصلاحيات</button>'
+      +'<div class="src">رب الأسرة بس هو اللي يعدّل الصلاحيات، والتغيير بيوصل لكل الأجهزة مع مساحة العيلة.</div>';
+    if(window.__mfaSheet) window.__mfaSheet('صلاحيات '+e2(name||''), body);
+    var d=document.getElementById('mfaSheet'); if(!d) return;
+    var sv=d.querySelector('#permSave');
+    if(sv) sv.onclick=function(){
+      var boxes=d.querySelectorAll('[data-area]');
+      m.permissions=m.permissions||{};
+      [].forEach.call(boxes,function(b){ m.permissions[b.getAttribute('data-area')]=b.checked?1:0; });
+      try{ if(window.save) save(); }catch(e){}
+      try{ toast('الصلاحيات اتحفظت ✅'); }catch(e){}
+      d.remove();
+      try{ if(window.render) render(); }catch(e){}
+    };
+  };
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest('[data-permmem]'):null;
+    if(!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    window.__mfaPermSheet(b.getAttribute('data-permmem'), b.getAttribute('data-permname'));
   },true);
 })();
 </script>
