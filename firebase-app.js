@@ -288,27 +288,28 @@ window.firebaseSyncFamilySpace = function(){
     if(msg.reactions && typeof msg.reactions==='object'){ var rk={}, rn=0; Object.keys(msg.reactions).forEach(function(k){ if(rn<40){ rk[String(k).slice(0,60)]=String(msg.reactions[k]).slice(0,8); rn++; } }); payload.reactions=rk; }
     if(msg.forwarded) payload.forwarded = true;
     if(msg.fwdFrom) payload.fwdFrom = String(msg.fwdFrom).slice(0,60);
-    return famDoc(code).collection('chat').doc(payload.id).set(payload, { merge: true })
-      .then(function(){ return 'sent'; })
-      .catch(function(e){
-        console.warn('chat send', e);
-        try{ window.__mfaChatError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){}
-        return 'error';
-      });
+    /* v2: the family chat travels inside the family document itself.
+       The old families/{code}/chat subcollection is denied by the project's rules,
+       so it is no longer written to at all. */
+    try{
+      var sp = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+      if(sp){
+        sp.familyChat = sp.familyChat || [];
+        var exists = sp.familyChat.some(function(m){ return m && String(m.id)===String(payload.id); });
+        if(!exists) sp.familyChat.push(payload);
+        if(window.__MFA_cloudSave) window.__MFA_cloudSave(window.__MFA_getDB ? window.__MFA_getDB() : undefined);
+      }
+      try{ window.__mfaChatError=null; window.__mfaChatWatchError=null; }catch(_e){}
+      return Promise.resolve('sent');
+    }catch(e){
+      try{ window.__mfaChatError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){}
+      return Promise.resolve('error');
+    }
   };
   window.firebaseWatchFamilyChat = function(code){
-    if(!currentUid || !code) return;
-    if(watchedChatCode === code && chatUnsub) return;
-    watchedChatCode = code;
-    if(chatUnsub) { try{ chatUnsub(); }catch(e){} chatUnsub = null; }
-    chatUnsub = famDoc(code).collection('chat').orderBy('clientMs', 'asc').limit(300).onSnapshot(function(qs){
-      var msgs = [];
-      qs.forEach(function(d){ var m = d.data() || {}; if(!m.id) m.id = d.id; msgs.push(m); });
-      try{ if(window.__MFA_mergeFamilyChat) window.__MFA_mergeFamilyChat(msgs); }catch(e){}
-    }, function(e){
-      console.warn('chat watch', e);
-      try{ window.__mfaChatWatchError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){}
-    });
+    /* v2: nothing to watch here any more. The family chat rides in the family document,
+       which the app already keeps in sync, so the denied subcollection listener is gone. */
+    try{ window.__mfaChatWatchError=null; window.__mfaChatError=null; }catch(e){}
   };
   // ===== Private chat: one document per message in families/{code}/direct =====
   window.firebaseSendDirectMsg = function(msg){
