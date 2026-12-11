@@ -6550,6 +6550,7 @@ function sendDM(){
       +'<div class="muted tiny">النصاب 85 جرام ذهب بسعر الجرام اللي في إعداداتك، والزكاة ٢٫٥٪. ده تقدير مبدئي مش فتوى.</div></div>';
 
     try{ var _pt=document.getElementById('pageTitle'); if(_pt) _pt.textContent='المتنافسون'; var _ps=document.getElementById('pageSub'); if(_ps) _ps.textContent='نافس عيلتك في الطاعات'; }catch(e){}
+    try{ if(window.__munaRestoreCardHtml) html=window.__munaRestoreCardHtml()+html; }catch(e){}
     try{ if(window.__munaHeroHtml) html=window.__munaHeroHtml()+html; }catch(e){}
     try{ if(window.__munaTimesCardHtml) html+=window.__munaTimesCardHtml(); }catch(e){}
     try{ if(window.__munaMoneyCardHtml) html+=window.__munaMoneyCardHtml(); }catch(e){}
@@ -7429,6 +7430,73 @@ function sendDM(){
       return r;
     };
   }
+})();
+</script>
+<script>
+/* v1 - recovery: show a per-user backup from users/{uid}.data and let him restore it by hand.
+   It only appears when the current family space is empty and the backup is not, and it never writes on its own. */
+(function(){
+  var BK=null, loading=false;
+  function sp(){ try{ return current(); }catch(e){ return null; } }
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function isEmptySpace(s){
+    if(!s) return true;
+    var tx=(s.transactions||[]).length, w=(s.wallets||[]).length, chat=(s.familyChat||[]).length;
+    return (tx===0 && w===0 && chat===0);
+  }
+  window.__mfaLoadBackup=function(cb){
+    if(BK){ cb&&cb(); return; }
+    if(loading) return;
+    loading=true;
+    try{
+      var uid=(window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid())||'';
+      if(!uid || !window.firebase || !firebase.firestore){ loading=false; cb&&cb(); return; }
+      firebase.firestore().collection('users').doc(uid).get().then(function(snap){
+        var d=snap&&snap.exists?snap.data():null;
+        BK=(d&&d.data)||null; loading=false; cb&&cb();
+      }).catch(function(){ loading=false; cb&&cb(); });
+    }catch(e){ loading=false; cb&&cb(); }
+  };
+  function backupSpace(){
+    if(!BK||!BK.spaces) return null;
+    var cur=sp();
+    return BK.spaces.filter(function(x){ return x && x.type==='family' && cur && x.joinCode===cur.joinCode; })[0]
+        || BK.spaces.filter(function(x){ return x && x.type==='family'; })[0] || null;
+  }
+  window.__mfaRestorePreview=function(){
+    var b=backupSpace(); if(!b) return 'مفيش نسخة احتياطية فيها مساحة عيلة.';
+    return 'النسخة الاحتياطية فيها: '+(b.transactions||[]).length+' حركة، '+(b.wallets||[]).length+' محفظة، '
+      +((b.familyChat||[]).length)+' رسالة، '+(b.members||[]).length+' عضو.';
+  };
+  window.__mfaRestoreBackup=function(){
+    var b=backupSpace(); if(!b){ try{ toast('مفيش نسخة احتياطية'); }catch(e){} return; }
+    var cur=sp(); if(!cur){ try{ toast('مفيش مساحة مفتوحة'); }catch(e){} return; }
+    if(!isEmptySpace(cur)){ try{ toast('المساحة الحالية مش فاضية — مش هكتب فوقها'); }catch(e){} return; }
+    try{
+      var d=window.__MFA_getDB();
+      var idx=d.spaces.indexOf(cur);
+      if(idx<0) return;
+      d.spaces[idx]=b;
+      window.__MFA_setDB(d);
+      try{ persist(); }catch(e){}
+      try{ toast('اترجع من النسخة الاحتياطية ✅'); }catch(e){}
+      try{ render(); }catch(e){}
+    }catch(e){ try{ toast('تعذر الرجوع: '+e.message); }catch(_){} }
+  };
+  window.__munaRestoreCardHtml=function(){
+    var cur=sp();
+    if(!isEmptySpace(cur)) return '';
+    if(!BK){ window.__mfaLoadBackup(function(){ try{ if(BK && isEmptySpace(sp())) window.render&&window.render(); }catch(e){} }); }
+    if(!BK) return '';
+    var b=backupSpace(); if(!b) return '';
+    var n=(b.transactions||[]).length; if(!n) return '';
+    return '<div class="card section" id="munaRestoreCard" style="border:2px solid #e6c877">'
+      +'<h3>♻️ فيه نسخة احتياطية بحسابك</h3>'
+      +'<div class="muted tiny">المساحة اللي مفتوحة دلوقتي فاضية، وفي نسخة محفوظة على حسابك فيها '+n+' حركة و'+(b.wallets||[]).length+' محفظة و'+(b.members||[]).length+' عضو.</div>'
+      +'<div class="muted tiny section" id="munaRestoreInfo">'+esc2(window.__mfaRestorePreview())+'</div>'
+      +'<button class="btn primary" onclick="if(confirm(\'هيترجع كل اللي في النسخة الاحتياطية للمساحة الفاضية دي. متأكد؟\')) window.__mfaRestoreBackup()">رجّع البيانات من النسخة الاحتياطية</button>'
+      +'<div class="muted tiny section">مش بيرجع لوحده، وبيرجع بس لو المساحة الحالية فاضية خالص.</div></div>';
+  };
 })();
 </script>
 </body></html>
