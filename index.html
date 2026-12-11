@@ -3717,6 +3717,8 @@ function sendDM(){
       if(!t||t.type!=='expense'||String(t.date||'').slice(0,7)!==mm) return false;
       if(t.source) return t.source==='family';
       var by=String(t.by||'').trim(), bn=String(t.byName||'').trim();
+      if(t.house===1 || by==='house') return true;
+      if(bn==='البيت' || bn==='بيت' || bn==='البيت (مش باسم حد)') return true;
       return !by && !bn;                       // nobody's name on it = the house's
     });
     var spent=shared.reduce(function(a,t){ return a+base(t); },0);
@@ -4025,7 +4027,10 @@ function sendDM(){
               if(list.length<=before) return r;                    // the save was refused by validation
               var tx=list[list.length-1];
               applySource(s,tx,src);
-              if(!src) askLater(tx.id);
+              if(!src){
+                var _pots2={}; (s.wallets||[]).forEach(function(w){ if(w&&w.potKey) _pots2[w.potKey]=w; });
+                if(Object.keys(_pots2).length) askLater(tx.id);
+              }
             }catch(e){}
             return r;
           };
@@ -7616,6 +7621,73 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
     };
   }
   setInterval(function(){ try{ guard(); }catch(e){} }, 1500);
+})();
+</script>
+<script>
+/* v1 - deleting a transaction: one clear confirmation, an undo, and nothing else in the way */
+(function(){
+  function S(){ try{ return current(); }catch(e){ return null; } }
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function close(){ var d=document.getElementById('mfaDelBd'); if(d) d.remove(); }
+  window.__mfaDeleteTx=function(id){
+    var s=S(); if(!s) return;
+    var t=(s.transactions||[]).filter(function(x){ return x && x.id===id; })[0];
+    if(!t){ try{ toast('الحركة مش موجودة'); }catch(e){} return; }
+    close();
+    var bd=document.createElement('div');
+    bd.id='mfaDelBd';
+    bd.style.cssText='position:fixed;inset:0;z-index:10070;background:#00000099;display:flex;align-items:flex-end;justify-content:center';
+    bd.innerHTML='<div style="width:min(420px,100%);background:var(--panel);border-radius:20px 20px 0 0;padding:16px">'
+      +'<b>تحذف الحركة دي؟</b>'
+      +'<p class="muted tiny" style="margin:6px 0 12px">'+esc2(t.title||'حركة')+' · '+esc2(String(t.amount||0))+' · '+esc2(t.date||'')+'</p>'
+      +'<div class="row" style="gap:8px"><button class="btn danger" id="mfaDelYes" style="flex:1">احذف</button>'
+      +'<button class="btn" id="mfaDelNo" style="flex:1">إلغاء</button></div>'
+      +'<p class="muted tiny" style="margin-top:10px">بعد الحذف هيطلعلك «تراجع» لو غيرت رأيك.</p></div>';
+    document.body.appendChild(bd);
+    bd.querySelector('#mfaDelNo').onclick=close;
+    bd.querySelector('#mfaDelYes').onclick=function(){
+      close();
+      try{
+        var s2=S();
+        var removed=(s2.transactions||[]).filter(function(x){ return x && x.id===id; })[0];
+        try{ if(window.pushUndo) pushUndo('الحركة'); }catch(e){}
+        s2.transactions=(s2.transactions||[]).filter(function(x){ return x.id!==id; });
+        if(removed && removed.billId){ var b=(s2.bills||[]).filter(function(x){ return x.id===removed.billId; })[0]; if(b) b.paidMonth=''; }
+        if(removed && removed.liabilityId){ var l=(s2.liabilities||[]).filter(function(x){ return x.id===removed.liabilityId; })[0]; if(l) l.balance=Number(l.balance||0)+Number(removed.amount||0); }
+        try{ persist(); }catch(e){}
+        try{ render(); }catch(e){}
+        try{
+          var bar=document.createElement('div');
+          bar.id='mfaUndoBar';
+          bar.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(var(--barh,64px) + 12px);z-index:10071;background:#0f172a;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center';
+          bar.innerHTML='<span style="flex:1;font-size:13px">اتحذفت الحركة</span><button id="mfaUndoBtn" style="background:#e6c877;color:#0f172a;border:0;border-radius:10px;padding:7px 12px;font-weight:800">تراجع</button>';
+          document.body.appendChild(bar);
+          bar.querySelector('#mfaUndoBtn').onclick=function(){
+            try{
+              var s3=S(); s3.transactions=(s3.transactions||[]).concat([removed]);
+              if(removed && removed.billId){ var b2=(s3.bills||[]).filter(function(x){ return x.id===removed.billId; })[0]; if(b2) b2.paidMonth=''; }
+              persist(); render();
+            }catch(e){}
+            bar.remove();
+          };
+          setTimeout(function(){ try{ bar.remove(); }catch(e){} }, 9000);
+        }catch(e){}
+      }catch(e){ try{ toast('تعذر الحذف: '+e.message); }catch(_){} }
+    };
+  };
+  // take over the delete buttons after the app wires them
+  var _wv=window.wireView;
+  if(typeof _wv==='function'){
+    window.wireView=function(){
+      var r=_wv.apply(this,arguments);
+      try{
+        [].forEach.call(document.querySelectorAll('[data-delete-tx]'),function(b){
+          b.onclick=function(ev){ try{ ev.preventDefault(); ev.stopPropagation(); }catch(e){} window.__mfaDeleteTx(b.getAttribute('data-delete-tx')); };
+        });
+      }catch(e){}
+      return r;
+    };
+  }
 })();
 </script>
 </body></html>
