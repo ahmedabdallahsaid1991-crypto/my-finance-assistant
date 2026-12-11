@@ -7200,7 +7200,7 @@ function sendDM(){
 })();
 </script>
 <style id="munaLook">
-body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.muna-on #fabMain,body.muna-on #micBtn,body.muna-on #floatMicBtn{display:none !important}
+body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.muna-on #fabMain,body.muna-on #micBtn,body.muna-on #floatMicBtn,body.muna-on #mfaVoiceBtn{display:none !important}
 #view.muna-page{background:radial-gradient(120% 60% at 50% 0%,#0d3b34 0%,#0a2b26 45%,transparent 100%);border-radius:0 0 26px 26px;padding-bottom:10px}
 #view.muna-page .card{background:#0f2f2a;border:1px solid #1d4a42;color:#eaf5f1;box-shadow:0 10px 24px -18px #000}
 #view.muna-page .card h3{color:#f0d9a8;font-family:"Noto Naskh Arabic","Amiri",Georgia,serif}
@@ -8038,6 +8038,28 @@ window.__MFA_BUILD_ID='2026-12-11-2248';
     var ref=card.querySelector('.muted.tiny');
     window.__mfaSheet(ref?ref.textContent:'حديث', card.innerHTML+'<div class="src">النص من مجموعة hadith-api (fawazahmed0) — صحيح البخاري وصحيح مسلم بأرقام الأحاديث.</div>');
   },true);
+})();
+</script>
+<script>
+/* v1 - شريط تحت بيتحرك مع الصفحة اللي مفتوحة فعلاً */
+(function(){
+  function sync(){
+    try{
+      var v=document.getElementById('view');
+      var onMuna=!!(v&&(v.classList.contains('muna-page')||document.body.classList.contains('muna-on')));
+      var items=document.querySelectorAll('#bottomBar .bb-item');
+      if(!items.length) return;
+      if(onMuna){
+        for(var i=0;i<items.length;i++){
+          var t=(items[i].textContent||'');
+          var isMuna=t.indexOf('المتنافس')>=0;
+          items[i].classList.toggle('on',isMuna);
+          items[i].classList.toggle('active',isMuna);
+        }
+      }
+    }catch(e){}
+  }
+  setInterval(sync,700);
 })();
 </script>
 </body></html>
