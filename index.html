@@ -6474,7 +6474,7 @@ function sendDM(){
     var html='<div style="font-size:13px" class="muted">'+esc2(text.name||'')+' — '+esc2(text.englishName||'')+'</div>';
     html+=(text.ayahs||[]).map(function(a,i){
       var t=(taf.ayahs||[])[i]||{};
-      return '<div class="card" style="padding:10px;margin:8px 0;background:var(--panel2)">'
+      return '<div class="card" style="padding:10px;margin:8px 0;background:transparent">'
         +'<div style="font-size:19px;line-height:2;direction:rtl">'+esc2(a.text||'')+' <span class="pill">'+a.numberInSurah+'</span></div>'
         +'<div class="muted tiny" style="margin-top:6px;line-height:1.9">'+esc2(t.text||'')+'</div></div>';
     }).join('');
@@ -6489,7 +6489,7 @@ function sendDM(){
     q=String(q||'').trim();
     var list=DATA.hadith.filter(function(h){ return !q || String(h.t).indexOf(q)>=0; }).slice(0,40);
     box.innerHTML=list.length?list.map(function(h){
-      return '<div class="card" style="padding:10px;margin:8px 0;background:var(--panel2)">'
+      return '<div class="card" style="padding:10px;margin:8px 0;background:transparent">'
         +'<div class="muted tiny">'+esc2(h.b)+' — حديث رقم '+esc2(h.n)+'</div>'
         +'<div style="line-height:1.9;margin-top:4px">'+esc2(h.t)+'</div></div>';
     }).join('')+'<div class="muted tiny">المصدر: مجموعة hadith-api (fawazahmed0) — نص صحيح البخاري وصحيح مسلم بأرقام الأحاديث. الأحاديث من الصحيحين، وده تصنيف الكتاب نفسه.</div>'
@@ -6620,7 +6620,7 @@ function sendDM(){
     if(!DATA){ box.innerHTML='<div class="muted tiny">بيجيب الأذكار…</div>'; loadData(function(){ window.munaShowAdh(); }); return; }
     var st=adhState();
     box.innerHTML=DATA.adhkar.map(function(it,i){
-      return '<div class="card" style="padding:10px;margin:8px 0;background:var(--panel2)">'
+      return '<div class="card" style="padding:10px;margin:8px 0;background:transparent">'
         +'<div style="line-height:2">'+esc2(it.t)+'</div>'
         +'<div class="row between section"><small class="muted" id="munaAdhC_'+i+'">'+(st[i]||0)+' / '+(it.r||1)+'</small>'
         +'<button class="btn small" onclick="munaAdhTap('+i+')">زد +</button></div></div>';
