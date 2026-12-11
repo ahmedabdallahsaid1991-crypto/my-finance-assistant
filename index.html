@@ -7712,6 +7712,35 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
 /* v1 - المصحف: قراءة بالسورة أو بالصفحة، تفسير عند الضغط، علامة ومكان محفوظ، حجم خط، وصوت */
 (function(){
   var MSH={data:null,loading:false,mode:'surah',cur:1,page:1,fs:24,taf:{},book:null,picker:false};
+  var TAFS=[['ar.muyassar','تفسير الميسر','King Fahad Quran Complex'],
+            ['ar.jalalayn','تفسير الجلالين','Jalal ad-Din al-Mahalli and Jalal ad-Din as-Suyuti'],
+            ['ar.qurtubi','تفسير القرطبي','Tafseer Al Qurtubi'],
+            ['ar.miqbas','تنوير المقباس من تفسير بن عباس','Tafseer Tanwir al-Miqbas'],
+            ['ar.waseet','التفسير الوسيط','Tafseer Al-Waseet'],
+            ['ar.baghawi','تفسير البغوي','Tafseer Al-Baghawi']];
+  function tafId(){ try{ var v=localStorage.getItem('mfa_tafid'); if(v&&TAFS.some(function(x){return x[0]===v;})) return v; }catch(e){}
+    try{ var st=window.__MFA_getDB&&window.__MFA_getDB(); var t=st&&st.settings&&st.settings.tafsir; if(t&&TAFS.some(function(x){return x[0]===t;})) return t; }catch(e){}
+    return 'ar.muyassar'; }
+  function setTafId(id){ try{ localStorage.setItem('mfa_tafid',id); }catch(e){} try{ var st=window.__MFA_getDB&&window.__MFA_getDB(); if(st&&st.settings){ st.settings.tafsir=id; if(window.__MFA_cloudSave) window.__MFA_cloudSave(st); } }catch(e){} }
+  function tafName(id){ var e=TAFS.filter(function(x){return x[0]===id;})[0]; return e?e[1]:id; }
+  function tafSrc(id){ var e=TAFS.filter(function(x){return x[0]===id;})[0]; return 'المصدر: alquran.cloud — '+((e&&e[1])||id)+' ('+id+'، '+((e&&e[2])||'')+')'; }
+  window.__tafShow=function(sn,an,id){
+    id=id||tafId();
+    var chips=TAFS.map(function(x){ return '<button data-tid="'+x[0]+'" style="background:'+(x[0]===id?'#e6c877':'#123f38')+';color:'+(x[0]===id?'#08211d':'#eaf5f1')+';border:1px solid '+(x[0]===id?'#e6c877':'#1d4a42')+';border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;margin:0 4px 6px 0">'+x[1]+'</button>'; }).join('');
+    var head='تفسير الآية '+ar(an)+' — سورة '+e2((surahOf(sn)||{}).plain||'');
+    var body='<div style="margin-bottom:10px">'+chips+'</div><div id="tafBody" style="font-size:18px;line-height:2;color:#9fc4ba">بيجيب التفسير…</div><div class="src" id="tafSrc"></div>';
+    window.__mfaSheet(head, body);
+    var d=document.getElementById('mfaSheet'); if(!d) return;
+    [].forEach.call(d.querySelectorAll('[data-tid]'),function(b){ b.onclick=function(){ window.__tafShow(sn,an,b.getAttribute('data-tid')); }; });
+    var tb=d.querySelector('#tafBody'), ts=d.querySelector('#tafSrc');
+    fetch('https://api.alquran.cloud/v1/ayah/'+sn+':'+an+'/'+id).then(function(r){ return r.json(); }).then(function(j){
+      var t=(j&&j.data&&j.data.text)||'';
+      if(!t){ if(tb) tb.textContent='التفسير ده مش راجع للآية دي.'; return; }
+      if(tb){ tb.style.color='#eaf5f1'; tb.textContent=t; }
+      if(ts) ts.textContent=tafSrc(id);
+      setTafId(id);
+    }).catch(function(){ if(tb) tb.textContent='التفسير مش حمل، جرّب تاني.'; });
+  };
   try{ var st=JSON.parse(localStorage.getItem('mfa_msh')||'{}'); if(st&&st.mode){ MSH.mode=st.mode; MSH.cur=st.cur||1; MSH.page=st.page||1; MSH.fs=st.fs||24; MSH.book=st.book||null; } }catch(e){}
   function persistMsh(){ try{ localStorage.setItem('mfa_msh',JSON.stringify({mode:MSH.mode,cur:MSH.cur,page:MSH.page,fs:MSH.fs,book:MSH.book})); }catch(e){} }
   function e2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -7855,19 +7884,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       el.onclick=function(){
         var sn=Number(el.getAttribute('data-s')), an=Number(el.getAttribute('data-a'));
         var k=sn+':'+an;
-        var show=function(t){
-          var head='تفسير الآية '+ar(an)+' — سورة '+e2((surahOf(sn)||{}).plain||'');
-          var body='<div style="font-size:18px;line-height:2">'+e2(t)+'</div>'
-            +'<div class="src">المصدر: alquran.cloud — تفسير «الميسر» (ar.muyassar، مجمع الملك فهد)</div>';
-          if(window.__mfaSheet) window.__mfaSheet(head, body); else el.insertAdjacentHTML('beforeend','<div class="tf">'+e2(t)+'</div>');
-        };
-        if(MSH.taf[k]){ show(MSH.taf[k]); return; }
-        if(window.__mfaSheet) window.__mfaSheet('تفسير الآية '+ar(an), '<div style="color:#9fc4ba">بيجيب التفسير…</div>');
-        fetch('https://api.alquran.cloud/v1/ayah/'+sn+':'+an+'/ar.muyassar').then(function(r){ return r.json(); }).then(function(j){
-          var t=(j&&j.data&&j.data.text)||'';
-          if(!t){ var d=document.getElementById('mfaSheet'); if(d) d.remove(); return; }
-          MSH.taf[k]=t; show(t);
-        }).catch(function(){ var d=document.getElementById('mfaSheet'); if(d) d.remove(); });
+        if(window.__tafShow){ window.__tafShow(sn,an); return; }
       };
     });
   }
