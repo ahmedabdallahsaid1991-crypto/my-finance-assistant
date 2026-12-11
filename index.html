@@ -6549,6 +6549,9 @@ function sendDM(){
       +'<div id="munaZOut" class="section"></div>'
       +'<div class="muted tiny">النصاب 85 جرام ذهب بسعر الجرام اللي في إعداداتك، والزكاة ٢٫٥٪. ده تقدير مبدئي مش فتوى.</div></div>';
 
+    try{ var _pt=document.getElementById('pageTitle'); if(_pt) _pt.textContent='المتنافسون'; var _ps=document.getElementById('pageSub'); if(_ps) _ps.textContent='نافس عيلتك في الطاعات'; }catch(e){}
+    try{ if(window.__munaMoneyCardHtml) html+=window.__munaMoneyCardHtml(); }catch(e){}
+    try{ if(window.__munaReciteCardHtml) html+=window.__munaReciteCardHtml(); }catch(e){}
     view.innerHTML=html;
     loadData(function(){ try{ window.munaHadithSearch(''); }catch(e){} });
   }
@@ -6712,22 +6715,7 @@ function sendDM(){
 
   // paint the money card after the page paints, and make sure the page title exists before render reads it
   function meta(){ try{ window.meta=window.meta||{}; if(!window.meta.munafisun) window.meta.munafisun=['المتنافسون','نافس عيلتك في الطاعات']; }catch(e){} }
-  var _render=window.render;
-  if(typeof _render==='function'){
-    window.render=function(){
-      meta();
-      try{ _render.apply(this,arguments); }catch(e){ console.warn('render',e); }
-      try{
-        meta();
-        if(window.page==='munafisun'){
-          var view=document.getElementById('view');
-          if(view && !document.getElementById('munaMoneyCard')){
-            var d=document.createElement('div'); d.innerHTML=card(); view.appendChild(d.firstChild);
-          }
-        }
-      }catch(e){}
-    };
-  }
+  window.__munaMoneyCardHtml=function(){ try{ return card(); }catch(e){ return ''; } };
   meta();
 })();
 </script>
@@ -6799,20 +6787,33 @@ function sendDM(){
     return html;
   }
 
-  var _render=window.render;
-  if(typeof _render==='function'){
-    window.render=function(){
-      try{ _render.apply(this,arguments); }catch(e){}
-      try{
-        if(window.page==='munafisun'){
-          var view=document.getElementById('view');
-          if(view && !document.getElementById('munaReciteCard')){
-            var d=document.createElement('div'); d.innerHTML=card(); view.appendChild(d.firstChild);
-          }
-        }
-      }catch(e){}
-    };
-  }
+  window.__munaReciteCardHtml=function(){ try{ return card(); }catch(e){ return ''; } };
 })();
 </script>
+<script>
+/* v1 - keep the المتنافسون page painted no matter who calls render */
+(function(){
+  function fix(){
+    try{
+      if(!window.__munaWant) return;
+      var v=document.getElementById('view'); if(!v) return;
+      var pt=document.getElementById('pageTitle'); if(pt && pt.textContent!=='المتنافسون') pt.textContent='المتنافسون';
+      var ps=document.getElementById('pageSub'); if(ps) ps.textContent='نافس عيلتك في الطاعات';
+      if(!document.getElementById('munaMoneyCard') && window.__munaPaint) window.__munaPaint();
+    }catch(e){ console.warn('muna fix',e); }
+  }
+  var _gp=window.goPage;
+  if(typeof _gp==='function'){
+    window.goPage=function(pg){ window.__munaWant=(pg==='munafisun'); try{ return _gp.apply(this,arguments); }catch(e){ console.warn(e); } };
+  }
+  setInterval(fix, 1200);
+  document.addEventListener('click', function(){ setTimeout(fix, 120); }, true);
+})();
+</script>
+<style id="mfaChatDirFix">
+/* private chat: Arabic must read right-to-left and the typed text must be visible */
+#dmFloat .dm-b, #dmOverlay .dm-b, #dmFloatBox > div, #dmBox > div{direction:rtl !important;unicode-bidi:plaintext !important;text-align:right !important}
+#dmFloatInput, #dmInput, #famInput, #floatChatInput{direction:rtl !important;text-align:right !important;color:var(--text) !important;-webkit-text-fill-color:var(--text) !important;background:var(--panel2) !important;opacity:1 !important}
+#dmFloatInput::placeholder, #dmInput::placeholder{color:var(--muted) !important;opacity:.9 !important}
+</style>
 </body></html>
