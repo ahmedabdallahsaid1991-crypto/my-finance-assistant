@@ -7865,10 +7865,21 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
     id=id||tafId();
     var chips=TAFS.map(function(x){ return '<button data-tid="'+x[0]+'" style="background:'+(x[0]===id?'#e6c877':'#123f38')+';color:'+(x[0]===id?'#08211d':'#eaf5f1')+';border:1px solid '+(x[0]===id?'#e6c877':'#1d4a42')+';border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;margin:0 4px 6px 0">'+x[1]+'</button>'; }).join('');
     var head='تفسير الآية '+ar(an)+' — سورة '+e2((surahOf(sn)||{}).plain||'');
-    var body='<div style="margin-bottom:10px">'+chips+'</div><div id="tafBody" style="font-size:18px;line-height:2;color:#9fc4ba">بيجيب التفسير…</div><div class="src" id="tafSrc"></div>';
+    var kk=keyOf(sn,an);
+    var acts='<div style="display:flex;gap:6px;margin-bottom:10px">'
+      +'<button class="btn small" data-act="book" style="flex:1">'+(LST.book.indexOf(kk)>=0?'⭐ في العلامات':'☆ علامة')+'</button>'
+      +'<button class="btn small" data-act="fav" style="flex:1">'+(LST.fav.indexOf(kk)>=0?'❤️ في المفضلة':'🤍 مفضلة')+'</button>'
+      +'<button class="btn small" data-act="note" style="flex:1">📝 تدبر</button></div>';
+    var body='<div style="margin-bottom:10px">'+chips+'</div>'+acts+'<div id="tafBody" style="font-size:18px;line-height:2;color:#9fc4ba">بيجيب التفسير…</div><div class="src" id="tafSrc"></div>';
     window.__mfaSheet(head, body);
     var d=document.getElementById('mfaSheet'); if(!d) return;
     [].forEach.call(d.querySelectorAll('[data-tid]'),function(b){ b.onclick=function(){ window.__tafShow(sn,an,b.getAttribute('data-tid')); }; });
+    [].forEach.call(d.querySelectorAll('[data-act]'),function(b){
+      b.onclick=function(){ var a=b.getAttribute('data-act');
+        if(a==='note'){ window.__mshNote(sn,an); return; }
+        window.__mshStar(a,sn,an); window.__tafShow(sn,an,id);
+      };
+    });
     var tb=d.querySelector('#tafBody'), ts=d.querySelector('#tafSrc');
     fetch('https://api.alquran.cloud/v1/ayah/'+sn+':'+an+'/'+id).then(function(r){ return r.json(); }).then(function(j){
       var t=(j&&j.data&&j.data.text)||'';
@@ -7930,7 +7941,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       d.innerHTML='<div class="bar"><button id="mshBack">✕</button><div class="ttl">المصحف</div>'
         +'<button id="mshMinus">أ−</button><button id="mshPlus">أ+</button><button id="mshList">☰ السور</button></div>'
         +'<div class="row2"><button id="mshM1">بالسورة</button><button id="mshM2">بالصفحة</button><button id="mshM3">بالجزء</button><button id="mshM4">بالحزب</button>'
-        +'<button id="mshFF">خط</button><button id="mshMem">حفظ</button><button id="mshTj">تجويد</button><button id="mshBook">☆ علامة</button><button id="mshWird">الورد</button></div>'
+        +'<button id="mshFF">خط</button><button id="mshMem">حفظ</button><button id="mshTj">تجويد</button><button id="mshBook">☆ علامة</button><button id="mshWird">الورد</button><button id="mshLists">علاماتي</button><button id="mshSearch">بحث</button><button id="mshIdx">الفهرس</button></div>'
         +'<div class="body" id="mshBody"></div>';
       document.body.appendChild(d);
       d.querySelector('#mshBack').onclick=function(){ d.style.display='none'; };
@@ -7944,6 +7955,9 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       d.querySelector('#mshFF').onclick=function(){ MSH.ff=((MSH.ff||0)+1)%3; persistMsh(); paintRead(); };
       d.querySelector('#mshMem').onclick=function(){ MSH.mem=!MSH.mem; MSH.rev={}; persistMsh(); paintRead(); };
       d.querySelector('#mshTj').onclick=function(){ MSH.tj=!MSH.tj; persistMsh(); paintRead(); if(MSH.tj&&MSH.mode==='surah') loadTajweed(MSH.cur); };
+      d.querySelector('#mshLists').onclick=function(){ if(window.__mshLists) window.__mshLists(); };
+      d.querySelector('#mshSearch').onclick=function(){ if(window.__mshSearch) window.__mshSearch(); };
+      d.querySelector('#mshIdx').onclick=function(){ if(window.__mshIndex) window.__mshIndex(); };
       d.querySelector('#mshWird').onclick=function(){
         var st=window.__munaWirdState&&window.__munaWirdState(); if(!st) return;
         var r=qRange(st.next); if(!r) return;
@@ -7999,6 +8013,114 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       var nx=nextQuarter(); var nr=qRange(nx);
       if(nr){ MSH.mode='page'; MSH.page=nr.lastPage; MSH.cur=nr.first.s; persistMsh(); paintRead(); }
     }catch(e){}
+  };
+  /* v1 - علاماتي: علامات ومفضلة وتدبر، خاصة بيه لوحده في users/{uid} */
+  var LST={book:[],fav:[],notes:{}};
+  try{ var raw=localStorage.getItem('mfa_msh_lists'); if(raw){ var o=JSON.parse(raw); if(o&&o.book) LST=o; } }catch(e){}
+  function lstSave(){
+    try{ localStorage.setItem('mfa_msh_lists',JSON.stringify(LST)); }catch(e){}
+    try{
+      if(window.firebasePrivateSet){
+        window.firebasePrivateSet('mushaf',LST);
+      }
+    }catch(e){}
+  }
+  function lstLoadCloud(){
+    try{
+      if(!window.firebasePrivateGet) return;
+      window.firebasePrivateGet().then(function(pv){
+        if(pv&&pv.mushaf&&(pv.mushaf.book||pv.mushaf.fav||pv.mushaf.notes)){
+          if(pv.mushaf.book&&pv.mushaf.book.length>LST.book.length) LST.book=pv.mushaf.book;
+          if(pv.mushaf.fav&&pv.mushaf.fav.length>LST.fav.length) LST.fav=pv.mushaf.fav;
+          if(pv.mushaf.notes&&Object.keys(pv.mushaf.notes).length>Object.keys(LST.notes||{}).length) LST.notes=pv.mushaf.notes;
+          lstSave();
+        }
+      }).catch(function(){});
+    }catch(e){}
+  }
+  function keyOf(sn,an){ return sn+':'+an; }
+  window.__mshStar=function(kind,sn,an){
+    var k=keyOf(sn,an);
+    var arr=(kind==='fav')?LST.fav:LST.book;
+    var i=arr.indexOf(k);
+    if(i>=0){ arr.splice(i,1); } else { arr.push(k); }
+    lstSave();
+    try{ toast(i>=0?'اتشالت':'اتحفظت ✅'); }catch(e){}
+    if(window.__mshListsPaint) window.__mshListsPaint();
+  };
+  window.__mshNote=function(sn,an){
+    var k=keyOf(sn,an);
+    var cur=(LST.notes&&LST.notes[k])||'';
+    var body='<div style="line-height:2">اكتب اللي فهمته أو وقفت عنده في الآية دي. ده ليك لوحدك، مش بيظهر لحد.</div>'
+      +'<textarea id="mshNoteBox" class="srch" style="min-height:120px;margin-top:8px" placeholder="تدبّرك للآية…">'+e2(cur)+'</textarea>'
+      +'<button class="btn primary" id="mshNoteSave" style="width:100%;margin-top:8px">احفظ التدبر</button>';
+    if(window.__mfaSheet) window.__mfaSheet('تدبر الآية '+ar(an), body);
+    var d=document.getElementById('mfaSheet'); if(!d) return;
+    var b=d.querySelector('#mshNoteSave');
+    if(b) b.onclick=function(){
+      var v=(d.querySelector('#mshNoteBox')||{}).value||'';
+      LST.notes=LST.notes||{};
+      if(v.trim()) LST.notes[k]=v.trim(); else delete LST.notes[k];
+      lstSave(); d.remove();
+      try{ toast('التدبر اتحفظ ✅'); }catch(e){}
+      if(window.__mshListsPaint) window.__mshListsPaint();
+    };
+  };
+  function stripAr(t){ return String(t||'').replace(/[\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[\u0622\u0623\u0625\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647'); }
+  window.__mshSearch=function(){
+    var body='<input class="srch" id="mshSq" placeholder="دوّر في المصحف… (كلمة)" oninput="__mshDoSearch(this.value)"><div id="mshSres" class="muted tiny">اكتب كلمة من غير تشكيل.</div>';
+    if(window.__mfaSheet) window.__mfaSheet('بحث في المصحف', body);
+    var d=document.getElementById('mfaSheet'); var q=d&&d.querySelector('#mshSq'); if(q) setTimeout(function(){ q.focus(); },200);
+  };
+  window.__mshDoSearch=function(q){
+    var box=document.getElementById('mshSres'); if(!box||!MSH.data) return;
+    var s0=stripAr(q).trim();
+    if(s0.length<2){ box.innerHTML='اكتب حرفين على الأقل.'; return; }
+    var out=[];
+    MSH.data.surahs.forEach(function(s){ s.ayat.forEach(function(a){ if(out.length<60 && stripAr(a[0]).indexOf(s0)>=0) out.push({s:s,a:a}); }); });
+    box.innerHTML=out.length?out.map(function(r){
+      return '<div class="sl" data-jump="'+r.s.n+':'+r.a[2]+'" style="padding:10px 4px;border-bottom:1px solid #14453d;cursor:pointer"><b>'+e2(r.s.plain)+' · آية '+ar(r.a[2])+'</b><div class="muted tiny" style="margin-top:4px">'+e2(r.a[0]).slice(0,90)+'…</div></div>';
+    }).join('')+'<div class="src">بحث في نص المصحف المحمّل (quran-uthmani، alquran.cloud)، من غير تشكيل.</div>'
+    :'<div class="muted tiny">مفيش نتيجة للكلمة دي.</div>';
+    var d=document.getElementById('mfaSheet'); if(!d) return;
+    [].forEach.call(box.querySelectorAll('[data-jump]'),function(el){
+      el.onclick=function(){ var p=el.getAttribute('data-jump').split(':'); MSH.mode='surah'; MSH.cur=Number(p[0]); persistMsh(); paintRead(); d.remove(); };
+    });
+  };
+  window.__mshIndex=function(){
+    var rows=MSH.data.surahs.map(function(s){
+      var firstPage=s.ayat[0]?s.ayat[0][1]:1, juz=s.ayat[0]?s.ayat[0][3]:1;
+      return '<div class="sl" data-go="'+s.n+'" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid #14453d;cursor:pointer">'
+        +'<span class="n" style="min-width:32px;text-align:center;color:#f0d9a8">'+ar(s.n)+'</span>'
+        +'<b style="flex:1">'+e2(s.plain)+'</b>'
+        +'<span class="muted tiny">'+s.type+' · '+ar(s.count)+' آية · ص '+ar(firstPage)+' · ج '+ar(juz)+'</span></div>';
+    }).join('');
+    if(window.__mfaSheet) window.__mfaSheet('فهرس المصحف', rows+'<div class="src">صفحات المصحف ١–٦٠٤ كما في مصحف المدينة (quran-uthmani، alquran.cloud).</div>');
+    var d=document.getElementById('mfaSheet'); if(!d) return;
+    [].forEach.call(d.querySelectorAll('[data-go]'),function(el){
+      el.onclick=function(){ MSH.mode='surah'; MSH.cur=Number(el.getAttribute('data-go')); persistMsh(); paintRead(); d.remove(); };
+    });
+  };
+  window.__mshLists=function(){
+    var rows='';
+    function line(k){ var p=k.split(':'), sn=Number(p[0]), an=Number(p[1]); var s0=surahOf(sn)||{};
+      return '<div class="sl" data-open="'+k+'" style="display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #14453d;cursor:pointer"><b style="flex:1">'+e2(s0.plain||'')+' · آية '+ar(an)+'</b></div>'; }
+    rows+='<div style="color:#f0d9a8;font-weight:800;margin:6px 0">⭐ العلامات</div>'+(LST.book.length?LST.book.map(line).join(''):'<div class="muted tiny">مفيش علامات لسه</div>');
+    rows+='<div style="color:#f0d9a8;font-weight:800;margin:14px 0 6px">❤️ المفضلة</div>'+(LST.fav.length?LST.fav.map(line).join(''):'<div class="muted tiny">مفيش مفضلة لسه</div>');
+    var nk=Object.keys(LST.notes||{});
+    rows+='<div style="color:#f0d9a8;font-weight:800;margin:14px 0 6px">📝 تدبراتي</div>'+(nk.length?nk.map(function(k){
+      return '<div class="sl" data-open="'+k+'" style="padding:10px 4px;border-bottom:1px solid #14453d;cursor:pointer"><b>'+e2((surahOf(Number(k.split(':')[0]))||{}).plain||'')+' · آية '+ar(Number(k.split(':')[1]))+'</b><div class="muted tiny" style="margin-top:4px">'+e2(LST.notes[k]).slice(0,90)+'</div></div>';
+    }).join(''):'<div class="muted tiny">مفيش تدبرات لسه</div>');
+    rows+='<div class="src">كل ده محفوظ في حسابك انت لوحدك (users/{uid})، مش في مساحة العيلة.</div>';
+    if(window.__mfaSheet) window.__mfaSheet('علاماتي', rows);
+    var d=document.getElementById('mfaSheet'); if(!d) return;
+    [].forEach.call(d.querySelectorAll('[data-open]'),function(el){
+      el.onclick=function(){
+        var k=el.getAttribute('data-open'), p=k.split(':');
+        MSH.mode='surah'; MSH.cur=Number(p[0]); persistMsh(); paintRead();
+        d.remove();
+      };
+    });
   };
   /* v1 - التجويد: ألوان alquran.cloud نفسها من دليلهم المنشور، مش من عندنا */
   var TJ={'h':'#AAAAAA','s':'#AAAAAA','l':'#AAAAAA','n':'#537FFF','p':'#4050FF','m':'#000EBC','q':'#DD0008','o':'#2144C1','c':'#D500B7','f':'#9400A8','w':'#58B800','i':'#26BFFD','a':'#169777','u':'#169200','d':'#A1A1A1','b':'#A1A1A1','g':'#FF7E1E'};
@@ -8191,7 +8313,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212010954';
+window.__MFA_BUILD_ID='20261212011524';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
