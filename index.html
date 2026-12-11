@@ -6432,16 +6432,45 @@ function sendDM(){
   window.munaAdhkar=function(which){ var d=day(true); if(!d) return; if(which==='m') d.am=d.am?0:1; else d.ae=d.ae?0:1; save(); paint(); };
   window.munaQuranRead=function(){ var d=day(true); if(!d) return; d.q=d.q?0:1; save(); paint(); };
   window.munaHadithRead=function(){ var d=day(true); if(!d) return; d.h=d.h?0:1; save(); paint(); };
+  /* v1 - تراجع: أي تسجيل بيطلع معاه «تراجع» بيسحب نفس الحركة ونقاطها */
+  window.__munaUndo=function(label,fn){
+    try{
+      var old=document.getElementById('munaUndoBar'); if(old) old.remove();
+      var b=document.createElement('div'); b.id='munaUndoBar';
+      b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(var(--barh,64px) + env(safe-area-inset-bottom) + 12px);z-index:10080;background:#0f172a;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px #0006';
+      b.innerHTML='<span style="flex:1;font-size:13px">اتسجل: '+label+'</span><button id="munaUndoBtn" style="background:#e6c877;color:#0f172a;border:0;border-radius:10px;padding:7px 12px;font-weight:800">تراجع</button>';
+      document.body.appendChild(b);
+      b.querySelector('#munaUndoBtn').onclick=function(){ try{ fn(); }catch(e){} b.remove(); };
+      setTimeout(function(){ try{ b.remove(); }catch(e){} },7000);
+    }catch(e){}
+  };
   window.munaTzPick=function(k){ var d=day(true); if(!d) return; d.tzx=k; save(); paint(); };
   window.munaTasbih=function(){
     var d=day(true); if(!d) return;
     d.tzb=d.tzb||{s:0,h:0,a:0};
     var k=d.tzx||'s';
+    var beforeTz=Number(d.tz)||0;
     d.tzb[k]=(Number(d.tzb[k])||0)+1;
-    d.tz=(Number(d.tz)||0)+1; save();
+    d.tz=beforeTz+1; save();
     var el=document.getElementById('munaTzCount'); if(el) el.textContent=d.tzb[k];
     var bar=document.getElementById('munaTzBar'); if(bar) bar.style.width=Math.min(100,(d.tzb[k]%100))+'%';
     if(d.tzb[k]%100===0){ try{ toast('كمّلت 100 '+({s:'سبحان الله',h:'الحمد لله',a:'الله أكبر'}[k])+' ✅ +'+PTS.tasbih+' نقطة'); }catch(e){} paint(); }
+    window.__munaUndo('تسبيحة '+({s:'سبحان الله',h:'الحمد لله',a:'الله أكبر'}[k]),function(){
+      var d2=day(true); if(!d2) return;
+      d2.tzb=d2.tzb||{s:0,h:0,a:0};
+      d2.tzb[k]=Math.max(0,(Number(d2.tzb[k])||0)-1);
+      d2.tz=Math.max(0,(Number(d2.tz)||0)-1);
+      save(); paint();
+    });
+  };
+  window.munaTasbihMinus=function(){
+    var d=day(true); if(!d) return;
+    d.tzb=d.tzb||{s:0,h:0,a:0};
+    var k=d.tzx||'s';
+    if((Number(d.tzb[k])||0)<=0) return;
+    d.tzb[k]=(Number(d.tzb[k])||0)-1;
+    d.tz=Math.max(0,(Number(d.tz)||0)-1);
+    save(); paint();
   };
   window.munaTzReset=function(){ var d=day(true); if(!d) return; d.tzb=d.tzb||{s:0,h:0,a:0}; d.tzb[d.tzx||'s']=0; save(); paint(); };
   window.munaTzResetAll=function(){ var d=day(true); if(!d) return; d.tzb={s:0,h:0,a:0}; d.tz=0; save(); paint(); };
@@ -6555,7 +6584,8 @@ function sendDM(){
     html+='<div class="card section"><h3>📿 المسبحة</h3>'
       +'<div style="text-align:center"><div id="munaTzCount" style="font-size:44px;font-weight:800">'+(d.tz||0)+'</div>'
       +'<div style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:8px 0"><div id="munaTzBar" style="height:100%;width:'+Math.min(100,(d.tz||0)%100)+'%;background:linear-gradient(90deg,#c8a24a,#e6c877)"></div></div>'
-      +'<button class="btn primary" style="width:100%;padding:18px;font-size:20px" onclick="munaTasbih()">سبّح +</button>'
+      +'<div class="row" style="gap:8px"><button class="btn" style="flex:0 0 64px;font-size:20px" onclick="munaTasbihMinus()">−</button>'
+      +'<button class="btn primary" style="flex:1;padding:18px;font-size:20px" onclick="munaTasbih()">سبّح +</button></div>'
       +'<button class="btn small section" onclick="munaTzReset()">تصفير</button>'
       +'<div class="muted tiny">كل 100 تسبيحة = '+PTS.tasbih+' نقطة</div></div></div>';
 
