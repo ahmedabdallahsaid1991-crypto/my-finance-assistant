@@ -6336,14 +6336,15 @@ function sendDM(){
 
   function store(create){
     var s=sp(); if(!s) return null;
-    if(!s.worship){ if(!create) return {}; s.worship={}; }
-    var em=me(); if(!em){ if(!create) return {}; em='me'; }
-    if(!s.worship[em]){ if(!create) return {}; s.worship[em]={ d:{} }; }
+    if(!s.worship){ if(!create) return { d:{} }; s.worship={}; }
+    var em=me()||'me';
+    if(!s.worship[em]){ if(!create) return { d:{} }; s.worship[em]={ d:{} }; }
     s.worship[em].d=s.worship[em].d||{};
     return s.worship[em];
   }
   function day(create){
     var w=store(create); if(!w) return null;
+    if(!w.d) w.d={};
     var t=today();
     if(!w.d[t]){ if(!create) return {p:[0,0,0,0,0],n:0,f:0,am:0,ae:0,tz:0,q:0}; w.d[t]={p:[0,0,0,0,0],n:0,f:0,am:0,ae:0,tz:0,q:0}; }
     return w.d[t];
@@ -6819,7 +6820,33 @@ function sendDM(){
   if(typeof _gp==='function'){
     window.goPage=function(pg){ window.__munaWant=(pg==='munafisun'); try{ var r=_gp.apply(this,arguments); }catch(e){ console.warn(e); } setTimeout(function(){ if(window.__munaWant) fix(); else unmark(); },80); return r; };
   }
-  function unmark(){ try{ var v=document.getElementById('view'); if(v && !window.__munaWant) v.classList.remove('muna-page'); }catch(e){} }
+  function unmark(){
+    try{
+      var v=document.getElementById('view'); if(v) v.classList.remove('muna-page');
+      document.body.classList.remove('muna-on');
+    }catch(e){}
+  }
+  function tick(){
+    try{
+      if(!window.__munaWant){ unmark(); return; }
+      var v=document.getElementById('view'); if(!v) return;
+      v.classList.add('muna-page');
+      var pt=document.getElementById('pageTitle'); if(pt && pt.textContent!=='المتنافسون') pt.textContent='المتنافسون';
+      var ps=document.getElementById('pageSub'); if(ps) ps.textContent='نافس عيلتك في الطاعات';
+      document.body.classList.add('muna-on');
+      if(!document.getElementById('munaMoneyCard') && window.__munaPaint) window.__munaPaint();
+    }catch(e){ console.warn('muna tick',e); }
+  }
+  setInterval(tick, 700);
+  document.addEventListener('click', function(ev){
+    try{
+      var el=ev.target&&ev.target.closest?ev.target.closest('[data-page],[data-go],[data-bnav]'):null;
+      if(!el) return;
+      var target=el.getAttribute('data-page')||el.getAttribute('data-go')||el.getAttribute('data-bnav')||'';
+      window.__munaWant=(target==='munafisun');
+      setTimeout(tick, 120);
+    }catch(e){}
+  }, true);
   document.addEventListener('click', function(){ setTimeout(fix, 120); }, true);
 })();
 </script>
@@ -7070,6 +7097,7 @@ function sendDM(){
 })();
 </script>
 <style id="munaLook">
+body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display:none !important}
 #view.muna-page{background:radial-gradient(120% 60% at 50% 0%,#0d3b34 0%,#0a2b26 45%,transparent 100%);border-radius:0 0 26px 26px;padding-bottom:10px}
 #view.muna-page .card{background:#0f2f2a;border:1px solid #1d4a42;color:#eaf5f1;box-shadow:0 10px 24px -18px #000}
 #view.muna-page .card h3{color:#f0d9a8;font-family:"Noto Naskh Arabic","Amiri",Georgia,serif}
@@ -7223,11 +7251,6 @@ function sendDM(){
       try{
         var v=document.getElementById('view');
         if(v){ if(pg==='munafisun') v.classList.add('muna-page'); else v.classList.remove('muna-page'); }
-        var hide=(pg==='munafisun');
-        ['floatChatBtn','fabAdd','fabMain','floatAIBtn'].forEach(function(id){
-          var el=document.getElementById(id); if(!el) return;
-          el.style.display=hide?'none':'';
-        });
       }catch(e){}
       return _gp.apply(this,arguments);
     };
