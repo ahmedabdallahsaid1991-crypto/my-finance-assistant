@@ -413,7 +413,7 @@ public class MainActivity extends Activity {
             + "var list=[];try{list=JSON.parse((window.AndroidSms&&window.AndroidSms.pending())||'[]');}catch(e){list=[];}"
             + "if(!list.length){host.innerHTML='';return;}"
             + "var s=list[0];var more=list.length>1?(' +'+(list.length-1)+' كمان'):'';"
-            + "host.innerHTML='<div style=\"pointer-events:auto;margin:0 10px 88px;background:var(--panel,#fff);color:var(--text,#172235);"
+            + "host.innerHTML='<div style=\"pointer-events:auto;margin:0 10px calc(var(--barh,70px) + 150px);background:var(--panel,#fff);color:var(--text,#172235);"
             + "border:1px solid var(--line,#dce4ef);border-radius:16px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);"
             + "font-family:Tahoma,Arial,sans-serif;direction:rtl\">'"
             + "+'<div style=\"font-size:12px;color:var(--muted,#66758b)\">🔔 مصروف مقترح من رسالة البنك'+esc(more)+'</div>'"

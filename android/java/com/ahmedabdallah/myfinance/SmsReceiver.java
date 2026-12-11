@@ -26,8 +26,10 @@ public class SmsReceiver extends BroadcastReceiver {
             Object[] parts = (Object[]) intent.getExtras().get("pdus");
             if (parts == null) return;
             for (Object p : parts) {
-                android.telephony.SmsMessage m = android.telephony.SmsMessage.createFromPdu((byte[]) p,
-                        intent.getStringExtra("format"));
+                String fmt = intent.getStringExtra("format");
+                android.telephony.SmsMessage m = fmt == null
+                        ? android.telephony.SmsMessage.createFromPdu((byte[]) p)
+                        : android.telephony.SmsMessage.createFromPdu((byte[]) p, fmt);
                 if (m == null) continue;
                 String addr = m.getOriginatingAddress() == null ? "" : m.getOriginatingAddress();
                 String body = m.getMessageBody() == null ? "" : m.getMessageBody();
