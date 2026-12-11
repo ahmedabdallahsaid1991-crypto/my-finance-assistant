@@ -5173,9 +5173,12 @@ function sendDM(){
   window.__mfaVersionBar=bar;
   function checkVersion(){
     try{
-      fetch('./sw.js?cb='+Date.now(),{cache:'no-store'}).then(function(r){ return r.text(); }).then(function(txt){
-        var m=String(txt).match(/mfa-v(\d+(?:\.\d+)*)/);
-        if(m&&m[1]&&m[1]!==RUNNING) bar(m[1]);
+      fetch('./build.json?cb='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+        var cur=window.__MFA_BUILD_ID||'';
+        var b=(j&&j.build)||'';
+        if(!b) return;
+        if(b!==cur){ bar(b); }
+        else { var ex=document.getElementById('mfaUpdBar'); if(ex) ex.remove(); }
       }).catch(function(){});
     }catch(e){}
   }
@@ -5183,11 +5186,10 @@ function sendDM(){
     if('serviceWorker' in navigator){
       navigator.serviceWorker.getRegistration().then(function(reg){
         if(!reg) return;
-        if(reg.waiting) bar('');
         reg.addEventListener('updatefound',function(){
           var nw=reg.installing;
           if(!nw) return;
-          nw.addEventListener('statechange',function(){ if(nw.state==='installed'&&navigator.serviceWorker.controller) bar(''); });
+          nw.addEventListener('statechange',function(){});
         });
         try{ reg.update(); }catch(e){}
       }).catch(function(){});
@@ -7160,23 +7162,6 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
 #view.muna-page .list{background:transparent !important}
 #view.muna-page .empty{background:transparent !important;color:#a9cec4 !important}
 #view.muna-page select.field option{background:#0a2420;color:#eaf5f1}
-#view.muna-page,body.muna-on #view [style*="var(--panel2)"],#view.muna-page,body.muna-on #view [style*="var(--panel)"]{background:#0a2420 !important;color:#eaf5f1 !important;border-color:#1d4a42 !important}
-#view.muna-page,body.muna-on #view .muted.tiny{color:#b9d7ce !important}
-#view.muna-page,body.muna-on #view .card h3{cursor:pointer;display:flex;align-items:center;gap:8px}
-#view.muna-page,body.muna-on #view .card h3 .fold{margin-inline-start:auto;font-size:13px;color:#9fc4ba}
-#view.muna-page,body.muna-on #view .mushaf-ayah{border-bottom:1px solid #1d4a42;padding:10px 2px}
-#view.muna-page,body.muna-on #view .mushaf-ayah .txt{font-family:"Noto Naskh Arabic","Amiri",Georgia,serif;font-size:22px;line-height:2.35;color:#f3fbf8}
-#view.muna-page,body.muna-on #view .mushaf-num{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:99px;background:#123f38;color:#f0d9a8;border:1px solid #2b6a5e;font-size:12px;margin:0 4px;vertical-align:middle}
-#view.muna-page,body.muna-on #view .mushaf-taf{background:#0a2420;border:1px solid #1d4a42;border-radius:12px;padding:10px;margin-top:8px;color:#dcefe8;font-size:14px;line-height:1.9}
-#view.muna-page,body.muna-on #view .mushaf-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-#view.muna-page,body.muna-on #view .mushaf-head .t{flex:1;text-align:center;font-family:"Noto Naskh Arabic","Amiri",Georgia,serif;font-size:18px;color:#f0d9a8}
-#view.muna-page,body.muna-on #view .surah-list{max-height:52vh;overflow:auto;margin-top:8px}
-#view.muna-page,body.muna-on #view .surah-row{display:flex;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid #1d4a42;cursor:pointer}
-#view.muna-page,body.muna-on #view .surah-row .nm{flex:1;font-weight:700}
-#view.muna-page,body.muna-on #view .surah-row .meta{font-size:12px;color:#9fc4ba}
-#view.muna-page,body.muna-on #view .tz-chip{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:12px;border:1px solid #1d4a42;background:#0a2420;color:#eaf5f1;font-size:13px;cursor:pointer}
-#view.muna-page,body.muna-on #view .tz-chip.on{background:#123f38;border-color:#e6c877;color:#f0d9a8;font-weight:800}
-#view.muna-page .tz-chip b{font-size:17px}
 .muna-book h4{margin:2px 0 6px;color:#f0d9a8;font-family:"Noto Naskh Arabic","Amiri",Georgia,serif}
 .muna-book p{margin:0 0 10px;line-height:2}
 .muna-hero{position:relative;overflow:hidden;border-radius:22px;background:linear-gradient(160deg,#0f3d35,#08211d 70%);border:1px solid #1d4a42;padding:16px 14px 12px;margin-bottom:12px;color:#eaf5f1}
@@ -7902,40 +7887,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
     });
   }
 
-  /* ---------- accordions: cards on المتنافسون open and close on tap ---------- */
-  (function(){
-    var KEY='mfa_fold_';
-    function fold(card){
-      if(!card||card.dataset.folded) return;
-      var h=card.querySelector('h3'); if(!h) return;
-      if(h.parentNode!==card) return;
-      var title=h.textContent.trim(); if(!title) return;
-      var kids=[]; var n=h.nextElementSibling;
-      while(n){ kids.push(n); n=n.nextElementSibling; }
-      if(!kids.length) return;
-      var wrapEl=document.createElement('div'); wrapEl.className='mfaFoldBody';
-      kids.forEach(function(k){ wrapEl.appendChild(k); });
-      card.appendChild(wrapEl);
-      var chip=document.createElement('span'); chip.className='fold'; h.appendChild(chip);
-      card.dataset.folded='1'; card.dataset.ftitle=title;
-      function setOpen(o){ wrapEl.style.display=o?'':'none'; chip.textContent=o?'▲':'▼'; }
-      var saved=null; try{ saved=localStorage.getItem(KEY+title); }catch(e){}
-      var openNow=(saved===null? true : saved==='1');
-      setOpen(openNow);
-      h.onclick=function(ev){ ev.preventDefault(); var now=wrapEl.style.display==='none'; setOpen(now); try{ localStorage.setItem(KEY+title, now?'1':'0'); }catch(e){} };
-    }
-    setInterval(function(){
-      var page=document.getElementById('view');
-      if(!page) return; if(!(page.classList.contains('muna-page')||document.body.classList.contains('muna-on'))) return;
-      var cards=page.querySelectorAll('.card');
-      for(var i=0;i<cards.length;i++){
-        if(!cards[i].dataset.folded){
-          if(!cards[i].dataset.defaultOpen && i===0) cards[i].dataset.defaultOpen='1';
-          fold(cards[i]);
-        }
-      }
-    },700);
-  })();
+})();
 })();
 </script>
 <style>
