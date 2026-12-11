@@ -6352,7 +6352,7 @@ function sendDM(){
   function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function mkey(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
 
-  var PTS={ pray:10, late:6, nafl:4, naflMax:12, fast:20, adhkar:5, tasbih:5, quran:1, hadith:1, recite:5 };
+  var PTS={ pray:10, late:1, nafl:4, naflMax:12, fast:20, adhkar:5, tasbih:5, quran:1, hadith:1, recite:5 };
 
   function store(create){
     var s=sp(); if(!s) return null;
@@ -6371,7 +6371,10 @@ function sendDM(){
   }
   function dayPts(d){
     if(!d) return 0;
-    var p=(d.pt?d.pt:(d.p||[])).filter(Boolean).length*PTS.pray;
+    var _pt=(d.pt&&d.pt.length)?d.pt:(d.p||[]).map(function(v){ return v?1:0; });
+    var _in=0,_late=0;
+    (d.p||[]).forEach(function(v,i){ if(!v) return; if(_pt[i]===1||_pt[i]===undefined) _in++; else _late++; });
+    var p=_in*PTS.pray+_late*PTS.late;
     var n=Math.min((Number(d.n)||0)*PTS.nafl, PTS.naflMax);
     var f=d.f?PTS.fast:0;
     var a=(d.am?PTS.adhkar:0)+(d.ae?PTS.adhkar:0);
@@ -6422,7 +6425,7 @@ function sendDM(){
     if(oldP){ d.p[i]=0; d.pt[i]=0; save(); paint(); window.__munaUndo('صلاة '+PRAYERS[i]+' (اتشالت)', revert); return; }
     var w=null; try{ if(window.__munaPrayerWindow) w=window.__munaPrayerWindow(i); }catch(e){ w=null; }
     if(w===true){ done(true,''); return; }
-    if(w===false){ done(false,'اتسجلت، بس بعد وقتها — مفيش نقاط'); return; }
+    if(w===false){ done(false,'اتسجلت بعد وقتها — +1 نقطة'); return; }
     /* المواقيت مش متاحة: مش هنقرر بداله — نسأله */
     if(window.__mfaSheet){
       window.__mfaSheet('صلاة '+PRAYERS[i],
@@ -6433,7 +6436,7 @@ function sendDM(){
       var d1=document.getElementById('mfaSheet');
       if(d1){
         d1.querySelector('#prayIn').onclick=function(){ d1.remove(); done(true,''); };
-        d1.querySelector('#prayOut').onclick=function(){ d1.remove(); done(false,'اتسجلت، بس بعد وقتها — مفيش نقاط'); };
+        d1.querySelector('#prayOut').onclick=function(){ d1.remove(); done(false,'اتسجلت بعد وقتها — +1 نقطة'); };
         return;
       }
     }
@@ -6625,7 +6628,7 @@ function sendDM(){
 
     html+='<div class="card section"><h3>🎯 قواعد النقاط</h3><div class="list">'
       +'<div class="item"><span>فرض في وقته</span><span class="pill">'+PTS.pray+'</span></div>'
-      +'<div class="item"><span>فرض بعد وقته (يتسجل، من غير نقاط)</span><span class="pill">0</span></div>'
+      +'<div class="item"><span>فرض بعد وقته (يتسجل)</span><span class="pill">'+PTS.late+'</span></div>'
       +'<div class="item"><span>نافلة (بحد أقصى 3 في اليوم)</span><span class="pill">'+PTS.nafl+' لكل واحدة</span></div>'
       +'<div class="item"><span>صيام يوم</span><span class="pill">'+PTS.fast+'</span></div>'
       +'<div class="item"><span>أذكار الصبح</span><span class="pill">'+PTS.adhkar+'</span></div>'
@@ -6735,10 +6738,13 @@ function sendDM(){
     Object.keys(DEF).forEach(function(k){ if(c[k]===undefined) c[k]=DEF[k]; });
     return c;
   }
-  var PTS={ pray:10, nafl:4, naflMax:12, fast:20, adhkar:5, tasbih:5, quran:1, hadith:1, recite:5 };
+  var PTS={ pray:10, late:1, nafl:4, naflMax:12, fast:20, adhkar:5, tasbih:5, quran:1, hadith:1, recite:5 };
   function dayPts(d){
     if(!d) return 0;
-    var p=(d.p||[]).filter(Boolean).length*PTS.pray;
+    var _pt=(d.pt&&d.pt.length)?d.pt:(d.p||[]).map(function(v){ return v?1:0; });
+    var _in=0,_late=0;
+    (d.p||[]).forEach(function(v,i){ if(!v) return; if(_pt[i]===1||_pt[i]===undefined) _in++; else _late++; });
+    var p=_in*PTS.pray+_late*PTS.late;
     var nafl=Math.min(n(d.n)*PTS.nafl, PTS.naflMax);
     return p+nafl+(d.f?PTS.fast:0)+((d.am?PTS.adhkar:0)+(d.ae?PTS.adhkar:0))+(n(d.tz)>=100?PTS.tasbih:0)+(d.q?PTS.quran:0)+(d.h?PTS.hadith:0)+(n(d.r)*PTS.recite);
   }
@@ -8184,7 +8190,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212005553';
+window.__MFA_BUILD_ID='20261212005830';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
