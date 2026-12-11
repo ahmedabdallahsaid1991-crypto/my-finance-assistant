@@ -43,3 +43,25 @@ same key as the installed app.
    first time — allow it, then press تثبيت / Install.
 3. Open **My Finance Assistant** and allow SMS access when asked.
 4. Sign in with the same email and password as the web app.
+
+## Staying on the current web build
+
+The app never trusts a cached copy of the web app:
+
+- It opens `index.html?app=android&d=YYYYMMDD`, a URL the WebView has not cached,
+  so the first launch of each day always goes to the network.
+- Once a day it also clears the WebView's own file cache. Page data (localStorage)
+  and the Firebase session are kept, so the login survives.
+- Pull down while the page is at the top: a pill shows "أفلت للتحديث", release and
+  it reloads with a unique timestamp URL. That forces the newest build without
+  reinstalling the APK.
+- The build actually loaded is logged as `MFA: loaded page title: ...` and the
+  sign-in screen shows it ("الإصدار 7.9.32").
+
+## Versions
+
+| versionName | versionCode | what changed |
+|---|---|---|
+| 1.0 | 1 | first build: WebView wrapper, SMS receiver, suggested expense |
+| 1.1 | 2 | pull-to-refresh, cache-busted load |
+| 1.2 | 3 | daily cache bucket + once-a-day cache clear, build title logged |
