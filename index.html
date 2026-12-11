@@ -7920,7 +7920,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
       card.dataset.folded='1'; card.dataset.ftitle=title;
       function setOpen(o){ wrapEl.style.display=o?'':'none'; chip.textContent=o?'▲':'▼'; }
       var saved=null; try{ saved=localStorage.getItem(KEY+title); }catch(e){}
-      var openNow=(saved===null? (card.dataset.defaultOpen==='1') : saved==='1');
+      var openNow=(saved===null? true : saved==='1');
       setOpen(openNow);
       h.onclick=function(ev){ ev.preventDefault(); var now=wrapEl.style.display==='none'; setOpen(now); try{ localStorage.setItem(KEY+title, now?'1':'0'); }catch(e){} };
     }
