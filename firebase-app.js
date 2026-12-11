@@ -1,4 +1,4 @@
-// My Finance Assistant 7.9.24 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
+// My Finance Assistant 7.9.25 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
 // Family spaces use direct Firestore writes (families/{joinCode} + requests) like 6.3 - works with current rules
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -26,7 +26,7 @@
         el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
         document.body.appendChild(el);
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.24 شغال ✅</b><br>' + msg;
+      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.25 شغال ✅</b><br>' + msg;
       el.style.display = 'block';
     }catch(e){}
   }
@@ -124,6 +124,7 @@ window.firebaseSyncFamilySpace = function(){
         payload.ownerUid = s.ownerUid || currentUid;
         var isOwner = payload.ownerUid === currentUid;
         var ref = famDoc(famCodeOf(s));
+        try{ if(s.familyId&&s.familyId!==famCodeOf(s)){ /* doc id wins once known */ } }catch(e){}
         var ts = firebase.firestore.FieldValue.serverTimestamp(), ms = Date.now();
         var done = function(){ famSyncing = false; };
         var fail = function(e){ famSyncing = false; console.warn(e); };
@@ -138,6 +139,61 @@ window.firebaseSyncFamilySpace = function(){
         });
       }, 1500);
     }catch(e){ famSyncing = false; }
+  };
+  // Make sure the document at the code the app shows really exists.
+  // If the family lives under a different document id, copy it to the shown code (the old doc is left alone).
+  window.firebaseEnsureFamilyDoc = function(space){
+    if(!currentUid || !space || space.type!=='family' || space.status==='pending') return Promise.resolve('skip');
+    var code = famCodeOf(space);
+    if(!code) return Promise.resolve('no-code');
+    return famDoc(code).get().then(function(snap){
+      if(snap.exists){
+        if(space.familyId!==code){ space.familyId=code; try{ window.__MFA_markDirty&&window.__MFA_markDirty(); }catch(e){} }
+        return 'exists';
+      }
+      var other = space.familyId && space.familyId!==code ? space.familyId : (space.cloudFamilyId && space.cloudFamilyId!==code ? space.cloudFamilyId : null);
+      var write = function(payload, ownerUid, memberUids){
+        return famDoc(code).set({ space: payload, joinCode: code, ownerUid: ownerUid, memberUids: memberUids, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true })
+          .then(function(){ space.familyId=code; return 'migrated'; });
+      };
+      if(other){
+        return famDoc(other).get().then(function(o){
+          if(o.exists && o.data()){
+            var d=o.data()||{}, payload=JSON.parse(JSON.stringify(d.space||space));
+            payload.joinCode=code; payload.familyId=code;
+            return write(payload, d.ownerUid||space.ownerUid||currentUid, (d.memberUids&&d.memberUids.length)?d.memberUids:[currentUid]);
+          }
+          var p2=JSON.parse(JSON.stringify(space)); p2.joinCode=code; p2.familyId=code;
+          return write(p2, space.ownerUid||currentUid, [currentUid]);
+        }).catch(function(){
+          var p3=JSON.parse(JSON.stringify(space)); p3.joinCode=code; p3.familyId=code;
+          return write(p3, space.ownerUid||currentUid, [currentUid]);
+        });
+      }
+      var p4=JSON.parse(JSON.stringify(space)); p4.joinCode=code; p4.familyId=code;
+      return write(p4, space.ownerUid||currentUid, [currentUid]);
+    }).catch(function(e){ console.warn('ensureFamilyDoc', e); return 'error'; });
+  };
+  // Move the family document to a new code (used when the owner regenerates the code)
+  window.firebaseMoveFamily = function(oldCode, newCode, space){
+    if(!currentUid || !newCode) return Promise.reject(new Error('no-user'));
+    var payload = JSON.parse(JSON.stringify(space||{}));
+    payload.joinCode = newCode; payload.familyId = newCode;
+    var ownerUid = payload.ownerUid || currentUid;
+    var memberUids = (payload.memberUids&&payload.memberUids.length)?payload.memberUids:[currentUid];
+    var doWrite = function(){
+      return famDoc(newCode).set({ space: payload, joinCode: newCode, ownerUid: ownerUid, memberUids: memberUids, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true });
+    };
+    var readOld = (oldCode && oldCode!==newCode) ? famDoc(oldCode).get().catch(function(){ return null; }) : Promise.resolve(null);
+    return readOld.then(function(o){
+      if(o && o.exists && o.data() && o.data().space){
+        payload = JSON.parse(JSON.stringify(o.data().space));
+        payload.joinCode = newCode; payload.familyId = newCode;
+        ownerUid = o.data().ownerUid || ownerUid;
+        memberUids = (o.data().memberUids&&o.data().memberUids.length)?o.data().memberUids:memberUids;
+      }
+      return doWrite();
+    }).then(function(){ if(space){ space.familyId=newCode; } return {familyId:newCode, joinCode:newCode}; });
   };
   // Create a family doc DIRECTLY. Returns {familyId, joinCode} like the 7.0 UI expects.
   window.firebaseCreateFamily = function(name, space){
@@ -169,7 +225,17 @@ window.firebaseSyncFamilySpace = function(){
     profile = profile || {};
     return reqDoc(code, currentUid).delete().catch(function(){}).then(function(){ return reqDoc(code, currentUid).set({ uid: currentUid, name: profile.name||'عضو', email: profile.email||'', photo: profile.photo||'', familyRole: profile.familyRole||'', time: new Date().toLocaleString('ar-EG'), status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() }); })
       .then(function(){ status('تم إرسال طلبك ✅ استنى موافقة رب الأسرة', 'green'); window.firebaseWatchMyRequest(code); return 'sent'; })
-      .catch(function(e){ console.warn(e); status('تعذر إرسال الطلب - تأكد من الكود وقواعد Firestore', 'red'); return 'error'; });
+      .catch(function(e){
+        console.warn(e);
+        var c=(e&&e.code)||'', msg=(e&&e.message)||'';
+        var reason = (c==='permission-denied') ? 'permission-denied'
+          : (c==='not-found') ? 'not-found'
+          : (c==='unavailable'||c==='network-request-failed') ? 'network'
+          : (c||'unknown');
+        try{ window.__mfaLastJoinError={code:c,message:msg,reason:reason}; }catch(_e){}
+        status('تعذر إرسال الطلب ('+reason+')', 'red');
+        return 'error';
+      });
   };
   // Owner watches pending requests live
   window.firebaseWatchJoinRequests = function(code){
