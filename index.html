@@ -7215,6 +7215,11 @@ function sendDM(){
       try{
         var v=document.getElementById('view');
         if(v){ if(pg==='munafisun') v.classList.add('muna-page'); else v.classList.remove('muna-page'); }
+        var hide=(pg==='munafisun');
+        ['floatChatBtn','fabAdd','fabMain','floatAIBtn'].forEach(function(id){
+          var el=document.getElementById(id); if(!el) return;
+          el.style.display=hide?'none':'';
+        });
       }catch(e){}
       return _gp.apply(this,arguments);
     };
@@ -7367,6 +7372,55 @@ function sendDM(){
       +'<div id="munaBookBox"></div></div>';
   };
   window.__munaBooksAfterPaint=function(){ if(BOOKS.length){ var p=pos(); paint(p.b,p.c,p.l); } };
+})();
+</script>
+<script>
+/* v1 - الأربعون النووية: شرح ابن دقيق العيد، مقسوم على الأحاديث، تحت كل حديث في زر «اقرأ الشرح» */
+(function(){
+  var DATA=null, loading=false;
+  function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function load(cb){
+    if(DATA){ cb(); return; }
+    if(loading) return;
+    loading=true;
+    fetch('./sharh40.json?cb='+Date.now()).then(function(r){ return r.json(); }).then(function(j){ DATA=j; loading=false; cb(); })
+      .catch(function(){ loading=false; var b=document.getElementById('munaSharhBox'); if(b) b.innerHTML='<div class="muted tiny">مش قادر أجيب الشرح دلوقتي.</div>'; });
+  }
+  function render(n){
+    var box=document.getElementById('munaSharhBox'); if(!box) return;
+    var it=(DATA||[]).filter(function(x){ return Number(x.n)===Number(n); })[0];
+    if(!it){ box.innerHTML='<div class="muted tiny">مفيش شرح للرقم ده في المصدر.</div>'; return; }
+    var body=esc2(it.text).replace(/\n/g,'<br>');
+    box.innerHTML='<div style="line-height:2;margin-top:8px">'+body+'</div>'
+      +'<div class="muted tiny">المصدر: شرح الأربعين النووية — ابن دقيق العيد (ت ٧٠٢هـ)، طبعة مؤسسة الريان ٢٠٠٣م، صفحة '+it.pages[0]+'–'+it.pages[1]+'. النص زي ما هو منشور، ومفيش حرف مكتوب هنا.</div>';
+  }
+  window.munaSharhToggle=function(n){
+    var box=document.getElementById('munaSharhBox'); if(!box) return;
+    if(box.getAttribute('data-open')===String(n)){ box.innerHTML=''; box.removeAttribute('data-open'); return; }
+    box.setAttribute('data-open',String(n));
+    box.innerHTML='<div class="muted tiny">بيجيب الشرح…</div>';
+    load(function(){ render(n); });
+  };
+  // append the شرح area under the Nawawi hadith when it opens
+  var _open=window.munaNawawiOpen;
+  if(typeof _open==='function'){
+    window.munaNawawiOpen=function(n){
+      var r=_open.apply(this,arguments);
+      try{
+        var box=document.getElementById('munaNawawiBox');
+        if(box && !document.getElementById('munaSharhArea')){
+          var d=document.createElement('div'); d.id='munaSharhArea';
+          d.innerHTML='<button class="btn small section" onclick="munaSharhToggle('+n+')">📖 اقرأ الشرح</button><div id="munaSharhBox"></div>';
+          box.appendChild(d);
+        } else if(box){
+          var b2=box.querySelector('#munaSharhArea button');
+          if(b2) b2.setAttribute('onclick','munaSharhToggle('+n+')');
+          var sb=document.getElementById('munaSharhBox'); if(sb){ sb.innerHTML=''; sb.removeAttribute('data-open'); }
+        }
+      }catch(e){}
+      return r;
+    };
+  }
 })();
 </script>
 </body></html>
