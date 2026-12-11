@@ -49,6 +49,23 @@
   }
   var auth = firebase.auth();
   var db = firebase.firestore();
+  /* 7.9.48: الكاش المحلي الدايم - أي كتابة بتتسجل على الجهاز الأول وتتبعت لوحدها لما النت يرجع */
+  try{
+    db.enablePersistence({ synchronizeTabs: true }).catch(function(e){
+      try{ console.warn('offline cache:', e && e.code); }catch(x){}
+    });
+  }catch(e){}
+  window.__mfaPendingWrites = 0;
+  function track(p){
+    window.__mfaPendingWrites = (window.__mfaPendingWrites||0) + 1;
+    try{ window.__mfaSyncUpdate && window.__mfaSyncUpdate(window.__mfaPendingWrites, null); }catch(e){}
+    var done=function(err){
+      window.__mfaPendingWrites = Math.max(0,(window.__mfaPendingWrites||1)-1);
+      try{ window.__mfaSyncUpdate && window.__mfaSyncUpdate(window.__mfaPendingWrites, err||null); }catch(e){}
+    };
+    return p.then(function(r){ done(null); return r; }, function(e){ done(e); throw e; });
+  }
+  window.__mfaTrackWrite = track;
   var provider = new firebase.auth.GoogleAuthProvider();
   var currentUid = null, saving = false, dirty = false;
 
@@ -61,7 +78,7 @@
       if(!data) return;
       saving = true;
       status('جارٍ الحفظ في السحابة...', 'gold');
-      docRef(currentUid).set({ data: data, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+      track(docRef(currentUid).set({ data: data, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }))
         .then(function(){ saving = false; status('تم الحفظ في السحابة ✅', 'green'); })
         .catch(function(e){ saving = false; status('تعذر الحفظ - شغال محلي', 'red'); console.warn(e); });
     }catch(e){ saving = false; }
@@ -140,7 +157,7 @@ window.firebaseSyncFamilySpace = function(){
         var done = function(){ famSyncing = false; };
         var fail = function(e){ famSyncing = false; console.warn(e); };
         // Only the shared space is written. memberUids/ownerUid change ONLY via the owner's accept flow.
-        ref.update({ space: payload, updatedAt: ts, updatedMs: ms }).then(done).catch(function(e){
+        track(ref.update({ space: payload, updatedAt: ts, updatedMs: ms })).then(done).catch(function(e){
           var c = (e && e.code) || '';
           if(isOwner && (c === 'permission-denied' || c === 'not-found')){
             // First sync of a new family: create it (rules require the creator as the only member).
@@ -264,9 +281,13 @@ window.firebaseSyncFamilySpace = function(){
       type: msg.type || 'text',
       time: msg.time || '',
       photoUrl: (msg.photoUrl && String(msg.photoUrl).length < 600000) ? msg.photoUrl : '',
-      clientMs: Date.now(),
+      clientMs: Number(msg.clientMs) || Date.now(),
       serverTime: firebase.firestore.FieldValue.serverTimestamp()
     };
+    if(msg.replyTo && msg.replyTo.id) payload.replyTo = { id:String(msg.replyTo.id), who:String(msg.replyTo.who||''), text:String(msg.replyTo.text||'').slice(0,200) };
+    if(msg.reactions && typeof msg.reactions==='object'){ var rk={}, rn=0; Object.keys(msg.reactions).forEach(function(k){ if(rn<40){ rk[String(k).slice(0,60)]=String(msg.reactions[k]).slice(0,8); rn++; } }); payload.reactions=rk; }
+    if(msg.forwarded) payload.forwarded = true;
+    if(msg.fwdFrom) payload.fwdFrom = String(msg.fwdFrom).slice(0,60);
     return famDoc(code).collection('chat').doc(payload.id).set(payload, { merge: true })
       .then(function(){ return 'sent'; })
       .catch(function(e){
