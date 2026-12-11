@@ -71,6 +71,18 @@
 
   function docRef(uid){ return db.collection('users').doc(uid); }
 
+
+  // ===== Private per-user notes (mushaf bookmarks, favourites, reflections) =====
+  // Stored in the user's own document users/{uid}.private.* — never in the family space.
+  window.firebasePrivateGet = function(){
+    if(!currentUid) return Promise.resolve(null);
+    return docRef(currentUid).get().then(function(d){ var j=d.data()||{}; return j.private||null; }).catch(function(){ return null; });
+  };
+  window.firebasePrivateSet = function(key, value){
+    if(!currentUid) return Promise.resolve('no-user');
+    var o={}; o['private.'+String(key)] = value;
+    return track(docRef(currentUid).set(o, { merge: true })).then(function(){ return 'saved'; }).catch(function(e){ console.warn('private save', e); return 'error'; });
+  };
   function saveCloud(){
     if(!currentUid || saving) return;
     try{
