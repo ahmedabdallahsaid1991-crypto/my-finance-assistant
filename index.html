@@ -7942,4 +7942,26 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn{display
   })();
 })();
 </script>
+<style>
+/* v1 - composer on a narrow screen: the send button stays inside, the floating buttons step aside */
+body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #floatAIBtn,body.mfa-chat-open #floatMicBtn{display:none !important}
+#floatChatPanel .row,#famComposer .row,.composer .row{flex-wrap:wrap !important;gap:6px !important}
+#floatChatPanel input,#floatChatPanel .field,#famInput,#dmFloatInput{min-width:0 !important;flex:1 1 120px !important}
+#floatChatPanel button[onclick*="end"],#floatChatPanel button[onclick*="Send"],#famComposer button,.composer button{flex:0 0 auto !important;min-width:58px !important;max-width:40% !important}
+@media (max-width:420px){#floatChatPanel{padding-bottom:8px !important} #floatChatPanel .row{gap:5px !important}}
+</style>
+<script>
+(function(){
+  function openChat(){
+    var p=document.getElementById('floatChatPanel');
+    var pv=p&&p.offsetParent!==null&&getComputedStyle(p).display!=='none';
+    var famTab=document.querySelector('.famTabs button[data-famtab="chat"]');
+    var famOn=famTab&&famTab.classList.contains('on');
+    return !!(pv||famOn);
+  }
+  setInterval(function(){
+    try{ document.body.classList.toggle('mfa-chat-open',openChat()); }catch(e){}
+  },800);
+})();
+</script>
 </body></html>
