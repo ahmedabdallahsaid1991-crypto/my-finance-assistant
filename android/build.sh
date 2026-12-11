@@ -29,7 +29,7 @@ echo "== aapt2 link =="
   -I "$PLATFORM_JAR" \
   --manifest "$HERE/AndroidManifest.xml" \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 1 --version-name "1.0" \
+  --version-code 2 --version-name "1.1" \
   --auto-add-overlay \
   -R "$OUT/res.zip"
 

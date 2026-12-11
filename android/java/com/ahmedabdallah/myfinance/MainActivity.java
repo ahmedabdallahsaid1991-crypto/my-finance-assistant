@@ -14,8 +14,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Base64;
+import android.util.Log;
+import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -45,6 +51,9 @@ public class MainActivity extends Activity {
     WebView web;
     ValueCallback<Uri[]> fileCallback;
     boolean pageReady = false;
+    TextView pullHint;
+    float downY = 0, downX = 0;
+    boolean pulling = false;
 
     private final BroadcastReceiver newSuggestion = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -79,6 +88,12 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 pageReady = true;
+                if (pullHint != null) pullHint.setVisibility(View.GONE);
+                v.evaluateJavascript("document.title", new ValueCallback<String>() {
+                    public void onReceiveValue(String t) {
+                        Log.i("MFA", "loaded page title: " + t);
+                    }
+                });
                 injectBanner();
             }
         });
@@ -107,11 +122,76 @@ public class MainActivity extends Activity {
             }
         });
 
-        setContentView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        FrameLayout root = new FrameLayout(this);
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+        pullHint = new TextView(this);
+        pullHint.setText("اسحب لأسفل للتحديث");
+        pullHint.setTextSize(12f);
+        pullHint.setGravity(Gravity.CENTER);
+        pullHint.setPadding(dp(18), dp(9), dp(18), dp(9));
+        pullHint.setBackgroundColor(0xE6121D30);
+        pullHint.setTextColor(0xFFEDF4FF);
+        pullHint.setVisibility(View.GONE);
+        FrameLayout.LayoutParams hintLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        hintLp.topMargin = dp(10);
+        root.addView(pullHint, hintLp);
+        setContentView(root);
 
-        web.loadUrl(APP_URL);
+        web.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downY = e.getY();
+                        downX = e.getX();
+                        pulling = !web.canScrollVertically(-1);
+                        break;
+                    case MotionEvent.ACTION_MOVE:
+                        if (pulling) {
+                            float dy = e.getY() - downY;
+                            float dx = Math.abs(e.getX() - downX);
+                            if (dy > dp(90) && dy > dx * 1.5f) {
+                                pullHint.setText("أفلت للتحديث");
+                                pullHint.setVisibility(View.VISIBLE);
+                            } else if (dy < dp(60)) {
+                                pullHint.setVisibility(View.GONE);
+                            }
+                        }
+                        break;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (pulling && pullHint.getVisibility() == View.VISIBLE
+                                && (e.getY() - downY) > dp(90)) {
+                            reloadLatest();
+                        } else {
+                            pullHint.setVisibility(View.GONE);
+                        }
+                        pulling = false;
+                        break;
+                }
+                return false;
+            }
+        });
+
+        web.loadUrl(APP_URL + "?app=android&t=" + System.currentTimeMillis());
         askSmsPermission();
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    /** Pull-to-refresh: a unique URL every time, so neither the WebView cache nor the
+     *  service worker can answer with an older copy of the web app. */
+    void reloadLatest() {
+        if (pullHint != null) {
+            pullHint.setText("جارٍ التحديث…");
+            pullHint.setVisibility(View.VISIBLE);
+        }
+        pageReady = false;
+        web.loadUrl(APP_URL + "?app=android&t=" + System.currentTimeMillis());
     }
 
     private boolean handleUrl(Uri uri) {
