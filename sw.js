@@ -1,5 +1,5 @@
 /* My Finance Assistant 7.9.31 - Service Worker: NEVER cache auth/app shell */
-var CACHE="mfa-v7.9.43";
+var CACHE="mfa-v7.9.45";
 /* Only static assets are cached. index.html and firebase-app.js are ALWAYS network-first
    so a login fix is never hidden behind a stale cache. */
 var CORE=['./manifest.json','./icon-192.png','./icon-512.png'];
@@ -47,7 +47,7 @@ self.addEventListener('fetch',function(e){
   }));
 });
 
-/* ===== 7.9.43: notifications that arrive with the app closed ===== */
+/* ===== 7.9.45: notifications that arrive with the app closed ===== */
 var SNAP_URL='./mfa-snapshot.json';
 var SEEN_KEY='./mfa-alert-seen.json';
 
