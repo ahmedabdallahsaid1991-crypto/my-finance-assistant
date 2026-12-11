@@ -1,5 +1,6 @@
 /* My Finance Assistant 1 - Service Worker: NEVER cache auth/app shell */
-var CACHE="mfa-v1";
+var CACHE="mfa-v2";
+var SW_BUILD="2026-12-11-1";
 /* Only static assets are cached. index.html and firebase-app.js are ALWAYS network-first
    so a login fix is never hidden behind a stale cache. */
 var CORE=['./manifest.json','./icon-192.png','./icon-512.png'];
@@ -18,7 +19,7 @@ self.addEventListener('fetch',function(e){
   var isShell = path.endsWith('/index.html') || path.endsWith('/') || path.endsWith('firebase-app.js');
   if(isShell){
     /* App shell + auth code: network first, cache only as offline fallback */
-    e.respondWith(fetch(e.request).then(function(res){
+    e.respondWith(fetch(new Request(e.request,{cache:'no-store'})).then(function(res){
       if(res && res.status===200 && url.origin===self.location.origin){
         var copy=res.clone();
         caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
@@ -123,6 +124,7 @@ self.addEventListener('periodicsync',function(e){
 });
 self.addEventListener('message',function(e){
   var d=e.data||{};
+  if(d.type==='mfa-version'){ try{ e.source.postMessage({type:'mfa-version',build:SW_BUILD,cache:CACHE}); }catch(err){} }
   if(d.type==='mfa-test'){
     e.waitUntil(self.registration.showNotification('إشعار تجريبي ✅',{body:'لو وصلتك الرسالة دي، الإشعارات شغالة على الموبايل.',icon:'./icon-192.png',badge:'./icon-192.png',data:{url:'./index.html'}}));
   }
