@@ -7870,7 +7870,7 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
       +'<button class="btn small" data-act="book" style="flex:1">'+(LST.book.indexOf(kk)>=0?'⭐ في العلامات':'☆ علامة')+'</button>'
       +'<button class="btn small" data-act="fav" style="flex:1">'+(LST.fav.indexOf(kk)>=0?'❤️ في المفضلة':'🤍 مفضلة')+'</button>'
       +'<button class="btn small" data-act="note" style="flex:1">📝 تدبر</button>'
-      +'<button class="btn small" data-act="card" style="flex:0 0 auto" title="بطاقة صورة للآية">🖼️</button></div>';
+      +'<button class="btn small" data-act="card" style="flex:0 0 auto;white-space:nowrap" title="بطاقة صورة للآية">🖼️ بطاقة</button></div>';
     var body='<div style="margin-bottom:10px">'+chips+'</div>'+acts+'<div id="tafBody" style="font-size:18px;line-height:2;color:#9fc4ba">بيجيب التفسير…</div><div class="src" id="tafSrc"></div>';
     window.__mfaSheet(head, body);
     var d=document.getElementById('mfaSheet'); if(!d) return;
@@ -8358,7 +8358,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212013544';
+window.__MFA_BUILD_ID='20261212014108';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8736,12 +8736,27 @@ body{scroll-padding-bottom:120px}
     x.fillStyle=g; x.fillRect(0,0,W,H);
     x.strokeStyle=b.line; x.lineWidth=4; x.strokeRect(56,56,W-112,H-112);
     x.textAlign='center'; x.direction='rtl';
-    var fs=o.fs;
+    var maxW=W-240, maxLines=9, maxH=H-560;
+    function wrap(fs2){
+      x.font=fs2+'px "Noto Naskh Arabic","Amiri",Georgia,serif';
+      var words=String(o.text||'').split(/\s+/), lines=[], cur='', widest=0;
+      words.forEach(function(w){
+        var t=cur?cur+' '+w:w;
+        if(cur&&x.measureText(t).width>maxW){ lines.push(cur); cur=w; }
+        else cur=t;
+      });
+      if(cur) lines.push(cur);
+      lines.forEach(function(l){ widest=Math.max(widest,x.measureText(l).width); });
+      return {lines:lines,widest:widest};
+    }
+    /* الكلمة مبتتقصّش أبداً: لو سطر أعرض من الإطار أو النص طويل، بنصغّر الخط درجة درجة */
+    var fs=o.fs, lay=wrap(fs);
+    while((lay.widest>maxW||lay.lines.length*Math.round(fs*1.95)>maxH||lay.lines.length>maxLines) && fs>30){
+      fs-=4; lay=wrap(fs);
+    }
+    var lines=lay.lines;
     x.font=fs+'px "Noto Naskh Arabic","Amiri",Georgia,serif';
     x.fillStyle=b.ink;
-    var words=String(o.text||'').split(/\s+/), lines=[], cur='', maxW=W-240;
-    words.forEach(function(w){ var t=cur?cur+' '+w:w; if(x.measureText(t).width>maxW&&cur){ lines.push(cur); cur=w; } else cur=t; });
-    if(cur) lines.push(cur);
     var lh=Math.round(fs*1.95), total=lines.length*lh;
     var y=Math.max(230,Math.round((H-total)/2));
     lines.forEach(function(l){ x.fillText(l,W/2,y); y+=lh; });
