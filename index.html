@@ -7964,4 +7964,26 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
   },800);
 })();
 </script>
+<script>
+/* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
+window.__MFA_BUILD_ID='2026-12-11-2244';
+(function(){
+  var KEY='mfa_reloaded_for';
+  function check(){
+    try{
+      fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+        if(!j||!j.build) return;
+        if(String(j.build)===String(window.__MFA_BUILD_ID)) return;
+        if(sessionStorage.getItem(KEY)===String(j.build)) return;   /* reload once per build, never loop */
+        sessionStorage.setItem(KEY,String(j.build));
+        try{ if(window.toast) toast('في نسخة جديدة — بنحمّلها ✅'); }catch(e){}
+        setTimeout(function(){ try{ location.reload(); }catch(e){} },600);
+      }).catch(function(){});
+    }catch(e){}
+  }
+  setTimeout(check,8000);
+  setInterval(check,45000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) check(); });
+})();
+</script>
 </body></html>
