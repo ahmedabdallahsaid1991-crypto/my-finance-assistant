@@ -6858,7 +6858,7 @@ function sendDM(){
     }catch(e){}
   };
   window.munaTzPick=function(k){ var d=day(true); if(!d) return; d.tzx=k; save(); paint(); };
-  window./* الضغطات السريعة على «سبّح +» بتتجمع في العدّاد ده وتتفرّغ على البيانات بعد شوية،
+  /* الضغطات السريعة على «سبّح +» بتتجمع في العدّاد ده وتتفرّغ على البيانات بعد شوية،
      فمفيش ضغطة بتضيع لو وصل تحديث من السحابة في نص الطريق */
   var TZBUF={s:0,h:0,a:0}, TZTIMER=null;
   function tzFlush(){
@@ -6878,7 +6878,7 @@ function sendDM(){
     document.addEventListener('visibilitychange', function(){ if(document.hidden) { try{ tzFlush(); }catch(e){} } });
     window.addEventListener('pagehide', function(){ try{ tzFlush(); }catch(e){} });
   }catch(e){}
-munaTasbih=function(){
+window.munaTasbih=function(){
     var d=day(true); if(!d) return;
     d.tzb=d.tzb||{s:0,h:0,a:0};
     var k=d.tzx||'s';
