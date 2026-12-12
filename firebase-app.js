@@ -119,9 +119,16 @@
   // Discover all direct chats I'm part of + live updates.
   window.firebaseWatchDirects = function(){
     if(!currentUid) return;
+    if(window.__mfaDirectsDenied) return;
     try{ var em = auth.currentUser && auth.currentUser.email; if(!em) return;
       db.collection('direct_chats').where('participants','array-contains',em).onSnapshot(function(snap){
         snap.forEach(function(d){ var data=d.data()||{}; if(window.__MFA_mergeDirect) window.__MFA_mergeDirect(d.id, data.messages||[], data.participants||[]); });
+      }, function(err){
+        var c=(err&&err.code)||'';
+        if(c==='permission-denied'||c==='firestore/permission-denied'){
+          window.__mfaDirectsDenied=1;
+          console.info('[MFA] direct chats: stopped, no Firestore rules for direct_chats');
+        } else { console.warn('[MFA] direct chats listener error', c); }
       });
     }catch(e){ console.warn(e); }
   };
@@ -400,6 +407,12 @@ window.firebaseSyncFamilySpace = function(){
       var local = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
       if(local && famCodeOf(local) === code && local.cloudUpdatedAt && d.updatedMs && d.updatedMs <= local.cloudUpdatedAt) return;
       if(window.__MFA_applyFamilySpace) window.__MFA_applyFamilySpace(d.space, code);
+    }, function(err){
+      var c=(err&&err.code)||'';
+      try{ if(famUnsub) famUnsub(); }catch(e){}
+      famUnsub=null;
+      if(c==='permission-denied'||c==='firestore/permission-denied'){ console.info('[MFA] family watch: stopped, no access to families/'+code); }
+      else { console.warn('[MFA] family watch error', c); }
     });
   };
   window.firebaseLoadFamily = function(code){
