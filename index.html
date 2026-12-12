@@ -984,7 +984,7 @@ window.__mfaAskOpening=function(walletId, cb){
     };
   }catch(e){ try{ toast('مش قادر أفتح الرصيد دلوقتي'); }catch(e2){} }
 };
-function quickExpense(){let s=current();let amt=Number($('qAmt').value),cat=($('qCat').value||'عام').trim(),walletId=$('qWallet').value;if(!amt||amt<=0)return toast('اكتب مبلغ صحيح');let w=s.wallets.find(x=>x.id===walletId)||s.wallets[0];if(!w){s.wallets.push({id:'main-wallet',name:'المحفظة النقدية',kind:'cash',currency:'EGP',opening:0});w=s.wallets[0];}if(walletBalance(s,w)<amt){ try{ toast('المحفظة فيها '+money(walletBalance(s,w))+' بس. حط رصيد البداية الأول.'); }catch(e){} window.__mfaAskOpening(w.id,function(){ try{ var _a=document.getElementById('qAmt'); if(_a)_a.value=String(amt); var _c=document.getElementById('qCat'); if(_c)_c.value=cat; var _w=document.getElementById('qWallet'); if(_w)_w.value=w.id; quickExpense(); }catch(e){} }); return; }s.transactions.push({id:uid(),type:'expense',title:cat,category:cat,amount:amt,currency:w.currency||db.settings.baseCurrency||'EGP',walletId:w.id,date:today(),note:'مصروف سريع'});persist();toast('تم ✅ سجلت مصروف '+money(amt)+' - '+cat)}
+function quickExpense(){let s=current();let amt=Number($('qAmt').value),cat=($('qCat').value||'عام').trim(),walletId=$('qWallet').value;if(!amt||amt<=0)return toast('اكتب مبلغ صحيح');let w=s.wallets.find(x=>x.id===walletId)||s.wallets[0];if(!w){s.wallets.push({id:'main-wallet',name:'المحفظة النقدية',kind:'cash',currency:'EGP',opening:0});w=s.wallets[0];}if(walletBalance(s,w)<amt){ try{ toast('المحفظة فيها '+money(walletBalance(s,w))+' بس. حط رصيد البداية الأول.'); }catch(e){} window.__mfaAskOpening(w.id,function(){ try{ var _a=document.getElementById('qAmt'); if(_a)_a.value=String(amt); var _c=document.getElementById('qCat'); if(_c)_c.value=cat; var _w=document.getElementById('qWallet'); if(_w)_w.value=w.id; }catch(e){} }); return; }s.transactions.push({id:uid(),type:'expense',title:cat,category:cat,amount:amt,currency:w.currency||db.settings.baseCurrency||'EGP',walletId:w.id,date:today(),note:'مصروف سريع'});persist();toast('تم ✅ سجلت مصروف '+money(amt)+' - '+cat)}
 
 function getAlerts(s){let alerts=[];let m=txTotals(s,'month');let month=monthKey();
  // Budget alerts
@@ -5761,6 +5761,7 @@ function sendDM(){
     }
     if(!text){ el.style.display='none'; return; }
     el.textContent=text; el.style.display='block';
+    try{ if(window.__MFA_setCloudStatus) window.__MFA_setCloudStatus(text, kind==='ok'?'green':kind==='err'?'red':'gold'); }catch(e){}
     if(kind==='ok'){ el.style.background='#0c8f66'; el.style.color='#fff'; }
     else if(kind==='wait'){ el.style.background='#b45309'; el.style.color='#fff'; }
     else if(kind==='err'){ el.style.background='#b91c1c'; el.style.color='#fff'; }
@@ -8489,7 +8490,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212122904';
+window.__MFA_BUILD_ID='20261212135541';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8513,11 +8514,11 @@ window.__MFA_BUILD_ID='20261212122904';
 /* v1 - الشيت الكامل: أي نص طويل يفتح فوق الصفحة، بصفحته الخاصة وزرار رجوع */
 (function(){
   var st=document.createElement('style');
-  st.textContent='#mfaSheet{position:fixed;inset:0;z-index:10100;background:#08211d;color:#eaf5f1;display:flex;flex-direction:column}'
+  st.textContent='#mfaSheet{position:fixed;left:0;right:0;top:0;bottom:auto;max-height:100vh;z-index:10100;background:#08211d;color:#eaf5f1;display:flex;flex-direction:column;border-radius:0 0 18px 18px;box-shadow:0 18px 40px -20px #000}'
    +'#mfaSheet .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0f2f2a;border-bottom:1px solid #1d4a42;position:sticky;top:0}'
    +'#mfaSheet .hd .t{flex:1;text-align:center;font-weight:800;color:#f0d9a8}'
    +'#mfaSheet .hd button{background:#123f38;color:#eaf5f1;border:1px solid #1d4a42;border-radius:10px;padding:7px 12px;font-weight:700}'
-   +'#mfaSheet .bd{flex:1;overflow:auto;padding:14px 14px 90px;-webkit-overflow-scrolling:touch;line-height:2;font-size:17px}'
+   +'#mfaSheet .bd{flex:1 1 auto;overflow:auto;padding:14px 14px 22px;-webkit-overflow-scrolling:touch;line-height:2;font-size:17px}'
    +'#mfaSheet .bd .src{color:#9fc4ba;font-size:12px;margin-top:12px}'
    +'#mfaSheet .bd .card{background:#0a2420 !important;border:1px solid #1d4a42 !important;color:#eaf5f1 !important}';
   document.head.appendChild(st);
