@@ -5192,7 +5192,7 @@ function sendDM(){
   window.checkRecurring=function(){
     var s=S(); if(!s) return;
     s.recurring=s.recurring||[];
-    var t0=tstr(), added=0, moved=false;
+    var t0=tstr(), added=0, addedInc=0, moved=false;
     s.recurring.forEach(function(r){
       if(!r||r.active===false) return;
       var next=r.nextDate||r.startDate||t0, guard=0;
@@ -5202,10 +5202,12 @@ function sendDM(){
         if(w&&num(r.amount)>0){
           var dup=(s.transactions||[]).some(function(t){ return t&&t.recurringId===r.id&&t.date===next; });
           if(!dup){
-            s.transactions.push({id:(typeof uid==='function'?uid():('r'+Date.now())),type:'expense',transfer:false,title:r.title||'مصروف متكرر',
+            var _inc=(r.kind==='income');
+            var _pf=(typeof db!=='undefined'&&db&&db.profile)||{};
+            s.transactions.push({id:(typeof uid==='function'?uid():('r'+Date.now())),type:(_inc?'income':'expense'),transfer:false,title:r.title||(_inc?'دخل متكرر':'مصروف متكرر'),
               amount:num(r.amount),currency:r.currency||w.currency||'EGP',walletId:r.walletId,toWalletId:null,
-              category:r.category||'أخرى',date:next,note:'مصروف متكرر تلقائي',recurringId:r.id,by:r.by||'',byName:r.byName||''});
-            added++;
+              category:r.category||(_inc?'راتب':'أخرى'),date:next,note:(_inc?'دخل متكرر تلقائي':'مصروف متكرر تلقائي'),recurringId:r.id,by:r.by||String(_pf.email||''),byName:r.byName||String(_pf.name||'')});
+            if(_inc) addedInc++; else added++;
           }
         }
         var nx=(typeof advanceRecurring==='function')?advanceRecurring(next,r.freq,r.day):null;
@@ -5214,11 +5216,12 @@ function sendDM(){
       }
       if(next&&next!==r.nextDate){ r.nextDate=next; moved=true; }
     });
-    if(added||moved){
+    if(added||addedInc||moved){
       try{ persist(); }catch(e){}
-      if(added){
-        try{ notifyUser('🔁 مصاريف متكررة','تم تسجيل '+added+' مصروف متكرر تلقائيًا'); }catch(e){}
-        try{ toast('تم تسجيل '+added+' مصروف متكرر ✅'); }catch(e){}
+      if(added||addedInc){
+        var _bits=[]; if(addedInc) _bits.push(addedInc+' دخل متكرر'); if(added) _bits.push(added+' مصروف متكرر');
+        try{ notifyUser('🔁 حركات متكررة','تم تسجيل '+_bits.join(' و')+' تلقائيًا'); }catch(e){}
+        try{ toast('تم تسجيل '+_bits.join(' و')+' ✅'); }catch(e){}
       }
     }
   };
@@ -8524,7 +8527,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212150300';
+window.__MFA_BUILD_ID='20261212150437';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
