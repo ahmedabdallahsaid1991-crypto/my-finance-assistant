@@ -1127,71 +1127,9 @@ function planner(s){let m=txTotals(s,'month'),income=Number(m.income),expense=Nu
 function assistant(s){let t=txTotals(s,'month'),bal=totalBase(s),net=bal+sum(s.assets,a=>a.value)-sum(s.liabilities,a=>a.balance);return `<div class="grid two"><div class="card"><h3>ملخص سريع</h3><div class="list"><div class="item"><span>دخل الشهر</span><b class="positive">${money(t.income)}</b></div><div class="item"><span>مصروف الشهر</span><b class="negative">${money(t.expense)}</b></div><div class="item"><span>رصيد المحافظ</span><b>${money(bal)}</b></div><div class="item"><span>صافي الثروة</span><b>${money(net)}</b></div></div></div><div class="card"><h3>اسأل المساعد المحلي</h3><p class="muted">جرّب: صرفت كام الشهر ده؟ / دخلي كام؟ / صافي ثروتي كام؟</p><div id="chatLog" class="list" style="max-height:260px;overflow:auto">${(s.chat||[]).slice(-10).map(c=>`<div class="item"><div class="item-main"><b>${esc(c.role)}</b><small>${esc(c.text)}</small></div></div>`).join('')||empty('ابدأ بسؤال عن بياناتك المسجلة')}</div><div class="row section"><input id="ask" class="field" placeholder="اكتب سؤالك"><button class="btn primary" id="askBtn">إرسال</button></div></div></div>`}
 
 function applyBg(){var img=db.settings&&db.settings.bgImage;if(img){document.body.classList.add('has-bg');document.body.style.setProperty('--bg-img','url("'+img+'")');}else{document.body.classList.remove('has-bg');document.body.style.removeProperty('--bg-img');}}
-function directChatId(other){var a=[(db.profile.email||'').toLowerCase(),(other||'').toLowerCase()].sort();return 'direct_'+btoa(a.join('|')).replace(/[^A-Za-z0-9]/g,'');}
-function directChatsCard(){let list=db.directChats||[];let open=window.__MFA_openDirect||'';let th=list.find(x=>x.id===open);return `<div class="card section"><h3>💬 محادثات خاصة</h3><p class="muted tiny">اكتب إيميل أي حد معاه التطبيق وابدأ شات معاه — من غير ما يكون في عيلتك.</p><div class="row"><input id="directEmailInput" class="field" placeholder="إيميل الشخص..."><button class="btn primary" onclick="startDirectChat()">ابدأ محادثة ➤</button></div><div class="row wrap section">${list.map(x=>`<button class="btn small ${x.id===open?'primary':''}" onclick="openDirectChat('${x.id}')">💬 ${esc(x.name||x.email)}</button>`).join('')||'<span class="muted tiny">لسه مفيش محادثات خاصة</span>'}</div>${th?`<div id="directBox" style="height:280px;overflow:auto;display:grid;gap:8px;padding:12px;background:var(--panel2);border-radius:12px;margin:12px 0">${(th.messages||[]).filter(c=>!window.__mfaDmIsHidden(th.id,c.id)).map(c=>`<div style="display:flex;gap:6px;align-items:flex-end">${chatBubble(c)}<button class="btn small" style="padding:2px 7px;font-size:12px;opacity:.65" onclick="__mfaDmAsk('${th.id}','${c.id}')" title="مسح الرسالة">🗑️</button></div>`).join('')||'<div class="empty">ابدأ بأول رسالة 👋</div>'}</div><div class="row"><input id="directInput" class="field" placeholder="اكتب رسالة..."><button class="btn primary" onclick="sendDirectMsg()">إرسال ➤</button><button class="btn small" onclick="clearDirectChat()" title="مسح رسائل المحادثة دي">🗑️ مسح الشات</button></div>`:''}</div>`}
-function startDirectChat(){var em=($('directEmailInput').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('اكتب إيميل صحيح');if(em===(db.profile.email||'').toLowerCase())return toast('ده إيميلك انت 😄');db.directChats=db.directChats||[];var id=directChatId(em);var th=db.directChats.find(x=>x.id===id);if(!th){th={id:id,email:em,name:em,messages:[],participants:[db.profile.email,em]};db.directChats.push(th);}window.__MFA_openDirect=id;persist();if(window.firebaseWatchDirects)window.firebaseWatchDirects();}
-function openDirectChat(id){window.__MFA_openDirect=id;render();}
-function sendDirectMsg(){var th=(db.directChats||[]).find(x=>x.id===window.__MFA_openDirect);if(!th)return;var inp=$('directInput');var txt=inp.value.trim();if(!txt)return;var m={id:uid(),who:db.profile.name||'أنت',whoEmail:db.profile.email||'',photo:db.profile.photo||'',text:txt,time:new Date().toLocaleString('en-GB'),type:'text'};th.messages.push(m);inp.value='';persist();if(window.firebaseSendDirect)window.firebaseSendDirect(th.id,th.participants,m);}
-window.__MFA_mergeDirect=(chatId,messages,participants)=>{try{db.directChats=db.directChats||[];var me=(db.profile.email||'').toLowerCase();var other=(participants||[]).find(function(e){return (e||'').toLowerCase()!==me;})||'';var th=db.directChats.find(x=>x.id===chatId);if(!th){th={id:chatId,email:other,name:other||chatId,messages:[],participants:participants||[]};db.directChats.push(th);}var added=false;(messages||[]).forEach(function(m){if(!th.messages.some(function(x){return x.id===m.id;})){th.messages.push(m);added=true;}});if(added)persist();}catch(e){}};
 function sendFamilyMsg(){let s=current();let inp=$('famInput');let txt=inp.value.trim();if(!txt)return;let who=db.profile.name||'أنت';s.familyChat=s.familyChat||[];s.familyChat.push({id:uid(),who,whoEmail:db.profile.email||'',photo:db.profile.photo||'',text:txt,time:new Date().toLocaleString('en-GB'),type:'text'});inp.value='';persist();let box=$('famBox');if(box)box.scrollTop=box.scrollHeight}
 function clearFamilyChat(){ let s=current(); if(!isOwner(s)){ toast('رب الأسرة بس اللي يقدر يمسح الشات'); return; } if(!(s.familyChat||[]).length){ toast('الشات فاضي أصلاً'); return; } if(!confirm('تمسح كل رسائل شات العائلة نهائيًا؟ مش هينفع ترجعها.')) return; pushUndo('شات العائلة قبل المسح'); s.familyChat=[]; persist(); render(); toast('تم مسح شات العائلة 🗑️'); } /* v1 - مسح الرسائل زي الواتس: امسح عندي / امسح للطرفين / امسح الشات كله */
-function __mfaDmHiddenMap(){ db.dmHidden=db.dmHidden||{}; return db.dmHidden; }
-window.__mfaDmIsHidden=function(chatId,msgId){ try{ var a=__mfaDmHiddenMap()[chatId]||[]; return a.indexOf(String(msgId))>=0; }catch(e){ return false; } };
-function __mfaDmMsgTime(m){ try{ var p=String(m&&m.time||'').split(', '); var d=(p[0]||'').split('/'); var t=(p[1]||'00:00:00').split(':'); if(d.length<3) return 0; return new Date(Number(d[2]),Number(d[1])-1,Number(d[0]),Number(t[0]||0),Number(t[1]||0),Number(t[2]||0)).getTime(); }catch(e){ return 0; } }
-window.__mfaDmAsk=function(chatId,msgId){
-  var th=(db.directChats||[]).find(function(x){ return x.id===chatId; });
-  var msg=th&&(th.messages||[]).find(function(m){ return String(m.id)===String(msgId); });
-  if(!msg) return;
-  var mine=String(msg.who||'')===String(db.profile.name||'');
-  var when=__mfaDmMsgTime(msg);
-  var fresh=!when || (Date.now()-when) < 60*3600*1000;   /* نفس نافذة الواتس: 60 ساعة */
-  var h='<p class="muted tiny">'+esc(String(msg.text||'').slice(0,60))+'</p><div class="row wrap" style="gap:8px">'
-    +'<button class="btn" onclick="__mfaDmDo(\''+chatId+'\',\''+msgId+'\',\'me\')">امسح عندي</button>'
-    +(fresh?'<button class="btn danger" onclick="__mfaDmDo(\''+chatId+'\',\''+msgId+'\',\'all\')">امسح للطرفين</button>':'')
-    +'</div>'
-    +(!fresh?'<p class="muted tiny">الرسالة قديمة عن 60 ساعة، فمينفعش تمسحها للطرفين — تقدر تمسحها عندك بس.</p>':'')
-    +(!mine?'<p class="muted tiny">الرسالة دي مش مكتوبة منك. القواعد الحالية بتسمح لك تمسحها للطرفين برضه.</p>':'');
-  simpleModal('مسح الرسالة', h, function(){});
-};
-window.__mfaDmDo=function(chatId,msgId,mode){
-  var th=(db.directChats||[]).find(function(x){ return x.id===chatId; });
-  if(!th) return;
-  if(mode==='me'){
-    var map=__mfaDmHiddenMap(); var arr=map[chatId]=map[chatId]||[];
-    if(arr.indexOf(String(msgId))<0) arr.push(String(msgId));
-    persist(); try{ closeModal(); }catch(e){} render(); toast('اتمسحت عندك بس ✅');
-    return;
-  }
-  if(!(window.firebase&&firebase.firestore)){ toast('محتاج نت عشان تمسحها للطرفين'); return; }
-  var fb=firebase.firestore(); var ref=fb.collection('direct_chats').doc(chatId);
-  ref.get().then(function(snap){
-    var data=(snap.exists&&snap.data())||{};
-    var msgs=(data.messages||[]).filter(function(m){ return String(m&&m.id)!==String(msgId); });
-    var gone=(data.messages||[]).find(function(m){ return String(m&&m.id)===String(msgId); })||{};
-    msgs.push({id:'del-'+msgId, who:gone.who||'', time:gone.time||'', type:'text', text:'تم حذف هذه الرسالة', deleted:true});
-    return ref.set({participants:data.participants||th.participants||[], messages:msgs, updatedAt:fb.firestore.FieldValue.serverTimestamp()},{merge:true});
-  }).then(function(){
-    var local=(th.messages||[]).filter(function(m){ return String(m.id)!==String(msgId); });
-    var gone=(th.messages||[]).find(function(m){ return String(m.id)===String(msgId); })||{};
-    local.push({id:'del-'+msgId, who:gone.who||'', time:gone.time||'', type:'text', text:'تم حذف هذه الرسالة', deleted:true});
-    th.messages=local; persist(); try{ closeModal(); }catch(e){} render(); toast('اتمسحت للطرفين ✅');
-  }).catch(function(e){ console.warn(e); toast('مش قادر أمسحها للطرفين — القواعد لسه مش منشورة'); });
-};
-function clearDirectChat(){
-  var th=(db.directChats||[]).find(function(x){ return x.id===window.__MFA_openDirect; });
-  if(!th || !(th.messages||[]).length){ toast('مفيش رسائل تتمسح'); return; }
-  simpleModal('مسح الشات كله',
-    '<p class="muted tiny">المحادثة هتختفي من عندك انت بس، والطرف التاني هيفضل شايفها زي ما هي.</p>'
-    +'<div class="row wrap" style="gap:8px"><button class="btn danger" onclick="__mfaClearDirectDo()">امسح الشات عندي</button></div>',
-    function(){});
-}
-window.__mfaClearDirectDo=function(){
-  var th=(db.directChats||[]).find(function(x){ return x.id===window.__MFA_openDirect; });
-  if(!th) return;
-  var map=__mfaDmHiddenMap(); var arr=map[th.id]=map[th.id]||[];
-  (th.messages||[]).forEach(function(m){ if(arr.indexOf(String(m.id))<0) arr.push(String(m.id)); });
-  persist(); try{ closeModal(); }catch(e){} render(); toast('اتمسح الشات عندك 🗑️');
-}; function sendFamilyQuick(text){let s=current();s.familyChat=s.familyChat||[];s.familyChat.push({id:uid(),who:db.profile.name||'أنت',whoEmail:db.profile.email||'',text,time:new Date().toLocaleString('en-GB'),type:'text'});persist()}
+function sendFamilyQuick(text){let s=current();s.familyChat=s.familyChat||[];s.familyChat.push({id:uid(),who:db.profile.name||'أنت',whoEmail:db.profile.email||'',text,time:new Date().toLocaleString('en-GB'),type:'text'});persist()}
 
 function pruneStatuses(s){ var now=Date.now(); s.statuses=(s.statuses||[]).filter(function(st){ return now-(st.time||0) < 24*60*60*1000; }); }
 function postStatus(){ var s=current(); simpleModal('📸 حالتك (24 ساعة)', `<label>اكتب حالتك${field('','statusText','مثال: ادخرنا 1000 جنيه الشهر ده 🎉')}</label><label class="section">إيموجي${selectField('','statusEmoji',[['💰','💰'],['🎉','🎉'],['🏠','🏠'],['📈','📈'],['❤️','❤️'],['🙏','🙏']])}</label><p class="muted tiny">حالتك هتظهر لأعضاء العائلة لمدة 24 ساعة.</p><button id="saveSimple" class="btn primary section">نشر الحالة</button>`, function(){ var txt=$('statusText').value.trim(); if(!txt) return toast('اكتب حالتك الأول'); pruneStatuses(s); s.statuses.push({id:uid(), email:db.profile.email||'', name:db.profile.name||'عضو', photo:db.profile.photo||'', text:txt, emoji:$('statusEmoji').value||'💰', time:Date.now()}); closeModal(); persist(); toast('تم نشر حالتك ✅'); }); }
@@ -3058,6 +2996,7 @@ function sendDM(){
     if(p) return p;
     p=document.createElement('div'); p.id='dmFloat';
     p.innerHTML='<div class="dm-head"><span class="dm-hbtn" id="dmFloatBack" onclick="__mfaDmBack()" title="رجوع للقايمة">→</span><b id="dmFloatTitle">💬</b>'
+      +'<span class="dm-hbtn" onclick="__mfaClearDirectAsk()" title="امسح الشات">🗑️</span>'
       +'<span class="dm-hbtn" onclick="__mfaDMClose()" title="اقفل">✕</span></div>'
       +'<div id="dmFloatBox" class="dm-box"></div>'
       +'<div class="dm-compose">'
@@ -3189,7 +3128,14 @@ function sendDM(){
       (th.messages||[]).forEach(function(m){ if(m&&m.id) have[m.id]=1; });
       var added=0;
       (msgs||[]).forEach(function(m){
-        if(!m||!m.id||have[m.id]) return;
+        if(!m||!m.id) return;
+        if(have[m.id]){
+          var cur=(th.messages||[]).filter(function(x){ return String(x.id)===String(m.id); })[0];
+          if(cur && String(m.text||'')!==String(cur.text||'')){
+            cur.text=m.text||''; cur.type=m.type||'text'; cur.photoUrl=m.photoUrl||''; cur.audioUrl=m.audioUrl||''; added++;
+          }
+          return;
+        }
         th.messages.push({id:m.id,who:m.fromName||'',whoEmail:m.fromEmail||'',text:m.text||'',type:m.type||'text',photoUrl:m.photoUrl||'',audioUrl:m.audioUrl||'',time:m.time||''});
         have[m.id]=1; added++;
       });
@@ -6576,9 +6522,6 @@ function sendDM(){
   }
 
   // the direct-message collection is denied by the published rules; the space carries it instead
-  if(window.firebaseSendDirectMsg){
-    window.firebaseSendDirectMsg = function(){ return Promise.resolve('ok'); };
-  }
 
   // camera + call buttons inside the private chat compose bar
   var _panel = window.__mfaDMOpen;
@@ -7413,11 +7356,69 @@ function sendDM(){
 
   // render with reactions, reply strip and long-press hooks
   var _render=window.__mfaDMRender;
+  /* ===== مسح الرسائل زي الواتس: امسح عندي / امسح للطرفين / امسح الشات ===== */
+  function __dmMap(){ db.dmHidden=db.dmHidden||{}; return db.dmHidden; }
+  function __dmHidden(cid,mid){ try{ return (__dmMap()[cid]||[]).indexOf(String(mid))>=0; }catch(e){ return false; } }
+  function __dmHide(cid,mid){ var m=__dmMap(); var a=m[cid]=m[cid]||[]; if(a.indexOf(String(mid))<0) a.push(String(mid)); }
+  function __dmMs(x){
+    try{ if(x&&x.clientMs) return +x.clientMs;
+      var p=String(x&&x.time||'').split(', '); var d=(p[0]||'').split('/'); var t=(p[1]||'00:00:00').split(':');
+      if(d.length===3) return new Date(+d[2], (+d[1]||1)-1, +d[0], +(t[0]||0), +(t[1]||0), +(t[2]||0)).getTime();
+    }catch(e){}
+    return 0;
+  }
+  function __dmAsk(idx){
+    var t=window.__mfaDMTarget; if(!t) return;
+    var th=thread(t.email); if(!th) return;
+    var msg=(th.messages||[])[idx]; if(!msg) return;
+    var mine=String(msg.whoEmail||'').toLowerCase()===me();
+    var when=__dmMs(msg);
+    var fresh=!when || (Date.now()-when) < 60*3600*1000;
+    var h='<p class="muted tiny">'+esc2(String(msg.text||('نوع الرسالة: '+(msg.type||'text'))).slice(0,70))+'</p><div class="row wrap" style="gap:8px">'
+      +'<button class="btn" onclick="__dmDelete('+idx+',\'me\')">امسح عندي</button>'
+      +((mine&&fresh)?'<button class="btn danger" onclick="__dmDelete('+idx+',\'all\')">امسح للطرفين</button>':'')
+      +'</div>'
+      +((mine&&!fresh)?'<p class="muted tiny">الرسالة قديمة عن 60 ساعة، فمينفعش تمسحها للطرفين — تقدر تمسحها عندك بس.</p>':'')
+      +((!mine)?'<p class="muted tiny">الرسالة دي من الطرف التاني، فتقدر تمسحها عندك بس.</p>':'');
+    simpleModal('مسح الرسالة', h, function(){});
+  }
+  window.__dmDelete=function(idx,mode){
+    var t=window.__mfaDMTarget; if(!t) return;
+    var th=thread(t.email); if(!th) return;
+    var msg=(th.messages||[])[idx]; if(!msg) return;
+    var cid=chatId(t.email);
+    if(mode==='me'){
+      __dmHide(cid,msg.id); save(); try{ closeModal(); }catch(e){}
+      window.__mfaDMRender(); try{ toast('اتمسحت عندك بس ✅'); }catch(e){}
+      return;
+    }
+    if(typeof window.firebaseDeleteDirectMsg!=='function'){ try{ toast('محتاج نت عشان تمسحها للطرفين'); }catch(e){} return; }
+    window.firebaseDeleteDirectMsg(String(msg.id)).then(function(r){
+      if(r!=='sent'){ try{ toast('مش قادر أمسحها للطرفين — جرّب تاني'); }catch(e){} return; }
+      msg.type='text'; msg.text='تم حذف هذه الرسالة'; msg.photoUrl=''; msg.audioUrl=''; msg.deleted=true;
+      save(); try{ closeModal(); }catch(e){}
+      window.__mfaDMRender(); try{ toast('اتمسحت للطرفين ✅'); }catch(e){}
+    });
+  };
+  function sheet(idx){ __dmAsk(idx); }
+  window.__mfaClearDirectAsk=function(){
+    if(!window.__mfaDMTarget) return;
+    simpleModal('مسح الشات كله','<p class="muted tiny">المحادثة هتختفي من عندك انت بس، والطرف التاني هيفضل شايفها زي ما هي.</p><div class="row wrap" style="gap:8px"><button class="btn danger" onclick="__mfaClearDirectDo()">امسح الشات عندي</button></div>',function(){});
+  };
+  window.__mfaClearDirectDo=function(){
+    var t=window.__mfaDMTarget; if(!t) return;
+    var th=thread(t.email); if(!th) return;
+    var cid=chatId(t.email);
+    (th.messages||[]).forEach(function(x){ if(x&&x.id) __dmHide(cid,x.id); });
+    save(); try{ closeModal(); }catch(e){}
+    window.__mfaDMRender(); try{ toast('اتمسح الشات عندك 🗑️'); }catch(e){}
+  };
+
   window.__mfaDMRender=function(){
     var t=window.__mfaDMTarget; if(!t) return;
     var box=document.getElementById('dmFloatBox'); if(!box) return;
     var th=thread(t.email); if(!th) return;
-    var msgs=th.messages.slice().sort(function(a,b){ return String(a.time||'').localeCompare(String(b.time||'')); });
+    var msgs=th.messages.slice().filter(function(m){ return !__dmHidden(chatId(t.email), m&&m.id); }).sort(function(a,b){ return String(a.time||'').localeCompare(String(b.time||'')); });
     box.innerHTML=msgs.length?msgs.map(function(m,idx){
       var mine=String(m.whoEmail||'').toLowerCase()===me();
       var inner='';
@@ -8695,7 +8696,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212191000';
+window.__MFA_BUILD_ID='20261212182600';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
