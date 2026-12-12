@@ -1658,7 +1658,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261212211000"></script><script>
+<script src="./firebase-app.js?v=20261212212000"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -8807,7 +8807,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212211000';
+window.__MFA_BUILD_ID='20261212212000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8998,7 +8998,7 @@ window.__MFA_BUILD_ID='20261212211000';
               +'<button class="btn small'+(done?'':' primary')+'" data-nm="'+x.id+'">'+(done?'تمّ ✅':'قريت')+'</button></div>'
               +'<div class="muted" style="margin-top:6px;line-height:1.9">'+e2(x.meaning)+'</div></div>';
           }).join('')
-          +'<div class="src">المصدر: '+e2(j.source||'')+' — '+e2(j.attribution||'')+' ('+e2(j.license||'')+'). الأسماء ومعانيها منشورة كما هي.</div>';
+          +'<div class="src">المصدر: '+e2(j.source||'')+' — '+e2(j.attribution||'')+' ('+e2(j.license||'')+'). المعروض هنا ٩٩ اسمًا من غير اسم «الله» — المصدر بينشر ١٠٠ — والأسماء ومعانيها اللي ظاهرة زي ما هي في المصدر.</div>';
         [].forEach.call(pane.querySelectorAll('[data-nm]'),function(btn){
           btn.onclick=function(){ var id=btn.getAttribute('data-nm'); mark(id, !seen()[id]); paint(); };
         });
