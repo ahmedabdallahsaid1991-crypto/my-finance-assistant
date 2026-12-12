@@ -6548,16 +6548,29 @@ function sendDM(){
   window.munaTafsir=function(id){ curTafsir=id; window.munaLoadSurah(curSurah); };
 
   /* ---------- hadith ---------- */
+  /* فهرس بس: كل سطر حديث واحد بأول كلماته ورقمه، والنص الكامل بيتفتح في شيت عند الضغط */
   window.munaHadithSearch=function(q){
     var box=document.getElementById('munaHadithBox'); if(!box||!DATA) return;
     q=String(q||'').trim();
-    var list=DATA.hadith.filter(function(h){ return !q || String(h.t).indexOf(q)>=0; }).slice(0,40);
-    box.innerHTML=list.length?list.map(function(h){
-      return '<div class="card" style="padding:10px;margin:8px 0;background:transparent">'
-        +'<div class="muted tiny">'+esc2(h.b)+' — حديث رقم '+esc2(h.n)+'</div>'
-        +'<div style="line-height:1.9;margin-top:4px">'+esc2(h.t)+'</div></div>';
-    }).join('')+'<div class="muted tiny">المصدر: مجموعة hadith-api (fawazahmed0) — نص صحيح البخاري وصحيح مسلم بأرقام الأحاديث. الأحاديث من الصحيحين، وده تصنيف الكتاب نفسه.</div>'
+    var list=DATA.hadith.filter(function(h){ return !q || String(h.t).indexOf(q)>=0; }).slice(0,80);
+    box.innerHTML=list.length?list.map(function(h,ix){
+      var words=String(h.t||'').split(/\s+/).filter(Boolean).slice(0,7).join(' ');
+      return '<div class="hadithRow" data-ix="'+ix+'" style="display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer">'
+        +'<b style="flex:0 0 auto;font-size:13px;opacity:.75;min-width:34px">'+esc2(h.n)+'</b>'
+        +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px">'+esc2(words)+'…</span>'
+        +'<span style="flex:0 0 auto;font-size:12px;opacity:.65">'+esc2(h.b||'')+'</span>'
+        +'</div>';
+    }).join('')+'<div class="muted tiny" style="margin-top:8px">اضغط على أي حديث يفتح نصه كامل. المصدر: مجموعة hadith-api (fawazahmed0) — نص صحيح البخاري وصحيح مسلم بأرقام الأحاديث.</div>'
     :'<div class="muted tiny">مفيش حديث فيه الكلمة دي في اللي محمّل.</div>';
+    window.__munaHadithList=list;
+  };
+  window.__munaHadithOpen=function(ix){
+    var list=window.__munaHadithList||[]; var h=list[Number(ix)];
+    if(!h||!window.__mfaSheet) return;
+    var html='<div style="line-height:2.1;font-size:18px">'+esc2(h.t)+'</div>'
+      +'<div class="src">'+esc2(h.b||'')+' · حديث رقم '+esc2(h.n)+'</div>'
+      +'<div class="src">المصدر: مجموعة hadith-api (fawazahmed0) — نص صحيح البخاري وصحيح مسلم بأرقام الأحاديث، والنص زي ما هو منشور.</div>';
+    window.__mfaSheet('حديث '+h.n, html);
   };
 
   /* ---------- zakat ---------- */
@@ -6668,12 +6681,10 @@ function sendDM(){
     try{ if(window.__munaKhatmaCardHtml) html+=window.__munaKhatmaCardHtml(); }catch(e){}
     try{ if(window.__munaQuizCardHtml) html+=window.__munaQuizCardHtml(); }catch(e){}
     try{ if(window.__munaSeasonCardHtml) html+=window.__munaSeasonCardHtml(); }catch(e){}
-    try{ if(window.__munaTafsirCardHtml) html+=window.__munaTafsirCardHtml(); }catch(e){}
     try{ if(window.__munaBooksCardHtml) html+=window.__munaBooksCardHtml(); }catch(e){}
     try{ if(window.__munaDuaCardHtml) html+=window.__munaDuaCardHtml(); }catch(e){}
     try{ if(window.__munaNawawiCardHtml) html+=window.__munaNawawiCardHtml(); }catch(e){}
     view.innerHTML=html;
-    try{ if(window.__munaTafsirAfterPaint) window.__munaTafsirAfterPaint(); }catch(e){}
     try{ if(window.__munaTimesAfterPaint) window.__munaTimesAfterPaint(); }catch(e){}
     try{ if(window.__munaQuizAfterPaint) window.__munaQuizAfterPaint(); }catch(e){}
     try{ if(window.__munaBooksAfterPaint) window.__munaBooksAfterPaint(); }catch(e){}
@@ -7112,80 +7123,10 @@ function sendDM(){
 })();
 </script>
 <script>
-/* v1 - المتنافسون: continuous tafsir الميسر reader (by surah or mushaf page) + الأربعون النووية */
+/* v1 - المتنافسون: الأربعون النووية (التفسير المتواصل اتشال؛ التفسير بقى من جوه المصحف عند الضغط على الآية) */
 (function(){
-  var POS_KEY='mfa_tafsir_pos';
-  var state={mode:'page', n:1, cache:null};
   function esc2(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  function savePos(){ try{ localStorage.setItem(POS_KEY, JSON.stringify({mode:state.mode,n:state.n})); }catch(e){} }
-  function loadPos(){ try{ var p=JSON.parse(localStorage.getItem(POS_KEY)||'null'); if(p&&p.mode){ state.mode=p.mode; state.n=Number(p.n)||1; } }catch(e){} }
 
-  window.munaTafsirMode=function(m){
-    state.mode=(m==='surah'?'surah':'page');
-    state.n=1; state.cache=null; savePos(); loadTafsir();
-  };
-  window.munaTafsirJump=function(v){
-    var n=Number(v)||1;
-    if(state.mode==='page'){ n=Math.min(604,Math.max(1,n)); } else { n=Math.min(114,Math.max(1,n)); }
-    state.n=n; savePos(); loadTafsir();
-  };
-  window.munaTafsirStep=function(d){
-    var max=(state.mode==='page')?604:114;
-    state.n=Math.min(max,Math.max(1,state.n+d)); savePos(); loadTafsir();
-  };
-  function loadTafsir(){
-    var box=document.getElementById('munaTafsirBox'); if(!box) return;
-    box.innerHTML='<div class="muted tiny">بيجيب التفسير من alquran.cloud…</div>';
-    var url='https://api.alquran.cloud/v1/'+state.mode+'/'+state.n+'/ar.muyassar';
-    fetch(url).then(function(r){ return r.json(); }).then(function(j){
-      state.cache=j; paintTafsir();
-    }).catch(function(){
-      box.innerHTML='<div class="muted tiny">مش قادر أوصل للمصدر دلوقتي. جرّب تاني والنت شغال.</div>';
-    });
-  }
-  function paintTafsir(){
-    var box=document.getElementById('munaTafsirBox'); if(!box) return;
-    var j=state.cache; if(!j||!j.data){ return; }
-    var d=j.data;
-    var ayahs=d.ayahs||[];
-    var head=(state.mode==='page') ? ('صفحة المصحف '+d.number) : ('سورة '+(d.name||d.number));
-    var html='<div class="muted tiny" style="margin-bottom:6px">'+esc2(head)+' — تفسير الميسر</div>';
-    var lastS='';
-    html+=ayahs.map(function(a){
-      var sn=(a.surah&&a.surah.number)?a.surah.number:'';
-      var nm=(a.surah&&a.surah.name)?a.surah.name:'';
-      var tag='';
-      if(state.mode==='page' && nm && nm!==lastS){ tag='<div class="pill" style="display:inline-block;margin:6px 0">'+esc2(nm)+'</div>'; lastS=nm; }
-      return tag+'<div style="margin:8px 0;line-height:2">'
-        +(state.mode==='surah'?('<b style="opacity:.6">'+a.numberInSurah+'</b> '):'')
-        +esc2(a.text||'')+'</div>';
-    }).join('');
-    html+='<div class="muted tiny">المصدر: alquran.cloud — تفسير «الميسر» (ar.muyassar، مجمع الملك فهد)، النص زي ما هو منشور.</div>';
-    box.innerHTML=html;
-  }
-
-  window.__munaTafsirCardHtml=function(){
-    loadPos();
-    var isPage=state.mode==='page';
-    var max=isPage?604:114;
-    return '<div class="card section" id="munaTafsirCard"><h3>📖 قراءة التفسير الميسر متواصل</h3>'
-      +'<div class="row wrap" style="gap:6px;margin-bottom:8px">'
-      +'<button class="btn small" onclick="munaTafsirMode(\'page\')" style="'+(isPage?'background:#1754c8;color:#fff;font-weight:800':'')+'">بصفحة المصحف</button>'
-      +'<button class="btn small" onclick="munaTafsirMode(\'surah\')" style="'+(!isPage?'background:#1754c8;color:#fff;font-weight:800':'')+'">بالسورة</button>'
-      +'</div>'
-      +'<div class="row" style="gap:6px;align-items:center">'
-      +'<button class="btn small" onclick="munaTafsirStep(-1)">◀ السابق</button>'
-      +'<input id="munaTafsirN" class="field" type="number" inputmode="numeric" min="1" max="'+max+'" value="'+state.n+'" style="max-width:90px;text-align:center">'
-      +'<button class="btn small" onclick="munaTafsirJump(document.getElementById(\'munaTafsirN\').value)">روح</button>'
-      +'<button class="btn small" onclick="munaTafsirStep(1)">التالي ▶</button>'
-      +'</div>'
-      +'<div class="muted tiny" style="margin:4px 0 8px">'+(isPage?('صفحة من ١ لـ ٦٠٤'):('سورة من ١ لـ ١١٤'))+'</div>'
-      +'<div id="munaTafsirBox"></div></div>';
-  };
-  window.__munaTafsirAfterPaint=function(){
-    var box=document.getElementById('munaTafsirBox'); if(!box) return;
-    if(state.cache){ paintTafsir(); } else { loadTafsir(); }
-  };
 
   window.munaNawawiOpen=function(n){
     var box=document.getElementById('munaNawawiBox'); if(!box) return;
@@ -8358,7 +8299,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212014108';
+window.__MFA_BUILD_ID='20261212084133';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8399,13 +8340,12 @@ window.__MFA_BUILD_ID='20261212014108';
     d.querySelector('#mfaSheetBack').onclick=function(){ d.remove(); };
     d.querySelector('.bd').scrollTop=0;
   };
-  /* a hadith opens in the sheet instead of stretching the page */
+  /* a hadith row opens its full text in the sheet */
   document.addEventListener('click',function(ev){
     var box=document.getElementById('munaHadithBox'); if(!box) return;
-    var card=ev.target&&ev.target.closest?ev.target.closest('#munaHadithBox .card'):null;
-    if(!card||!box.contains(card)) return;
-    var ref=card.querySelector('.muted.tiny');
-    window.__mfaSheet(ref?ref.textContent:'حديث', card.innerHTML+'<div class="src">النص من مجموعة hadith-api (fawazahmed0) — صحيح البخاري وصحيح مسلم بأرقام الأحاديث.</div>');
+    var row=ev.target&&ev.target.closest?ev.target.closest('#munaHadithBox .hadithRow'):null;
+    if(!row||!box.contains(row)) return;
+    try{ if(window.__munaHadithOpen) window.__munaHadithOpen(row.getAttribute('data-ix')); }catch(e){}
   },true);
 })();
 </script>
