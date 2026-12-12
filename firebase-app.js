@@ -828,5 +828,17 @@ window.firebaseSignOut = function(){
 })();
 
 window.__MFA_restoreFromCloud = function(){
-  try{ if(!currentUid) return Promise.resolve('no-user'); return loadCloud(currentUid); }catch(e){ return Promise.resolve('error'); }
+  /* مستقل عن الـ closure: بيقرأ مستند الحساب الحالي ويحطه في التطبيق */
+  try{
+    var u = (firebase.auth && firebase.auth().currentUser) || null;
+    if(!u) return Promise.resolve('no-user');
+    return firebase.firestore().collection('users').doc(u.uid).get().then(function(s){
+      var d = (s && s.exists && s.data() && s.data().data) || null;
+      if(!d) return 'no-data';
+      try{ window.__MFA_cloudConflict = null; }catch(e){}
+      if(window.__MFA_setDB) window.__MFA_setDB(d);
+      try{ var st=document.getElementById('cloudStatus'); if(st){ st.textContent='تم استرجاع بياناتك من السحابة ✅'; st.className='pill green'; } }catch(e){}
+      return 'restored';
+    }).catch(function(e){ return 'error '+((e&&e.code)||''); });
+  }catch(e){ return Promise.resolve('error'); }
 };
