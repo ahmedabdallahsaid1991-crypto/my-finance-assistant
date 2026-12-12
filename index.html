@@ -883,7 +883,21 @@ window.__MFA_cloudConflictPrompt=function(){
     simpleModal('في بيانات على السحابة','<p class="muted tiny">النسخة اللي على السحابة فيها حركات أو محافظ، والنسخة اللي على الجهاز فاضية. مش هنكتب فوق بياناتك. تحب نرجّع اللي في السحابة؟</p><div class="row wrap" style="gap:8px"><button class="btn primary" onclick="__mfaCloudRestore()">رجّع بياناتي من السحابة</button><button class="btn" onclick="closeModal()">سيبها زي ما هي</button></div>',function(){});
   }catch(e){}
 };
-window.__mfaCloudRestore=function(){ try{ closeModal(); }catch(e){} try{ toast('بنجيب بياناتك من السحابة...'); }catch(e){} try{ window.__MFA_restoreFromCloud(); }catch(e){} };
+window.__mfaCloudRestore=function(){
+  try{ closeModal(); }catch(e){}
+  try{ toast('بنجيب بياناتك من السحابة...'); }catch(e){}
+  try{
+    var u=firebase.auth().currentUser; if(!u) return;
+    firebase.firestore().collection('users').doc(u.uid).get().then(function(sn){
+      var d=(sn&&sn.exists&&sn.data()&&sn.data().data)||null;
+      if(!d){ try{ toast('مفيش نسخة على السحابة'); }catch(e){} return; }
+      window.__MFA_cloudConflict=null;
+      if(window.__MFA_setDB) window.__MFA_setDB(d);
+      try{ toast('تم استرجاع بياناتك ✅'); }catch(e){}
+      try{ var st=document.getElementById('cloudStatus'); if(st){ st.textContent='تم استرجاع بياناتك من السحابة ✅'; st.className='pill green'; } }catch(e){}
+    }).catch(function(e){ try{ toast('مش قادر أجيب النسخة ('+((e&&e.code)||'error')+')'); }catch(_e){} });
+  }catch(e){}
+};
 window.__MFA_resetLocalData=function(reason){
   try{
     try{ localStorage.setItem(KEY+'_backup_other_'+Date.now(), JSON.stringify(db)); }catch(e){}
@@ -8681,7 +8695,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212190500';
+window.__MFA_BUILD_ID='20261212191000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
