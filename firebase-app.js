@@ -111,6 +111,32 @@
         if(_u){ if(!_p.email && _u.email) _p.email=_u.email;
           if(!_p.name || _p.name==='مستخدم'){ var _dn=String(_u.displayName||'').trim(); if(_dn) _p.name=_dn; } }
       }catch(e){}
+      /* حماية من المسح: لو اللي هنرفعه فاضي والسحابة فيها حركات أو محافظ، منكتبش فوقها */
+      var _empty = true;
+      try{ _empty = (data.spaces||[]).every(function(sp){
+        var tx=(sp.transactions||[]).length, bl=(sp.bills||[]).length;
+        var wal=(sp.wallets||[]).some(function(w){ return Number(w&&w.opening||0)!==0; });
+        return !tx && !bl && !wal; }); }catch(e){ _empty=false; }
+      if(_empty){
+        saving = true;
+        status('بنتأكد من النسخة السحابية قبل الحفظ...', 'gold');
+        track(docRef(currentUid).get()).then(function(snap){
+          var cd = (snap && snap.exists && snap.data() && snap.data().data) || null;
+          var hasData = false;
+          try{ hasData = !!(cd && (cd.spaces||[]).some(function(sp){
+            return (sp.transactions||[]).length || (sp.bills||[]).length || (sp.wallets||[]).some(function(w){ return Number(w&&w.opening||0)!==0; }); })); }catch(e){}
+          if(hasData){
+            saving = false;
+            status('السحابة فيها بياناتك — مش هنكتب فوقها', 'red');
+            try{ window.__MFA_cloudConflict = cd; }catch(e){}
+            try{ if(window.__MFA_cloudConflictPrompt) window.__MFA_cloudConflictPrompt(); }catch(e){}
+            return;
+          }
+          saving = false;
+          saveCloud();
+        }).catch(function(){ saving = false; saveCloud(); });
+        return;
+      }
       saving = true;
       status('جارٍ الحفظ في السحابة...', 'gold');
       track(docRef(currentUid).set({ data: data, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }))
@@ -787,3 +813,22 @@ window.firebaseSignOut = function(){
     }catch(e){ console.warn(e); }
   };
 })();
+
+(function(){
+  var _orig = window.firebaseEmailSignup;
+  if(typeof _orig !== 'function') return;
+  window.firebaseEmailSignup = function(familyName, email, pass){
+    /* حساب جديد = مساحة جديدة: بيانات حساب تاني على نفس الجهاز تتشال قبل إنشاء العيلة */
+    try{
+      var d = window.__MFA_getDB ? window.__MFA_getDB() : null;
+      var pe = d && d.profile ? String(d.profile.email||'').toLowerCase() : '';
+      var ne = String(email||'').toLowerCase();
+      if(d && pe && ne && pe !== ne && window.__MFA_resetLocalData){ window.__MFA_resetLocalData('signup as '+ne); }
+    }catch(e){}
+    return _orig.apply(this, arguments);
+  };
+})();
+
+window.__MFA_restoreFromCloud = function(){
+  try{ if(!currentUid) return Promise.resolve('no-user'); return loadCloud(currentUid); }catch(e){ return Promise.resolve('error'); }
+};
