@@ -561,7 +561,7 @@ body.topmenu-open .top-dropdown{display:block}
 </div>
 <div class="shell">
 <aside class="sidebar">
- <div class="brand"><div class="logo">₣</div><div><b>My Finance Assistant</b></div></div><div class="card" style="display:flex;gap:10px;align-items:center;padding:10px;margin:6px 2px 0"><img id="sideProfilePhoto" src="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div style="min-width:0"><b id="sideProfileName" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">مستخدم</b><small class="muted" id="sideProfileEmail" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small><small id="sideProfileStatus" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2,#888);font-size:12px"></small><button class="btn small" style="margin-top:6px" onclick="goPage('settings')">✏️ عدّل بروفايلي</button></div></div>
+ <div class="brand"><div class="logo">₣</div><div><b>My Finance Assistant</b><small id="mfaBuildId" class="muted tiny" style="display:block;opacity:.75"></small></div></div><div class="card" style="display:flex;gap:10px;align-items:center;padding:10px;margin:6px 2px 0"><img id="sideProfilePhoto" src="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div style="min-width:0"><b id="sideProfileName" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">مستخدم</b><small class="muted" id="sideProfileEmail" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small><small id="sideProfileStatus" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2,#888);font-size:12px"></small><button class="btn small" style="margin-top:6px" onclick="goPage('settings')">✏️ عدّل بروفايلي</button></div></div>
  <div class="card" id="familyMembersCard" style="padding:12px;margin:6px 2px 0">
   <div class="row between"><b>👨‍👩‍👧 أفراد العائلة</b><small class="muted" id="famNameLabel"></small></div>
   <div id="familyMembersList" style="display:grid;gap:6px;margin-top:10px"></div>
@@ -1593,7 +1593,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261212184000"></script><script>
+<script src="./firebase-app.js?v=20261212184200"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -8697,7 +8697,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212184000';
+window.__MFA_BUILD_ID='20261212184200';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -9179,6 +9179,15 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
     try{ t.dispatchEvent(new Event('input',{bubbles:true})); }catch(_e){}
     try{ t.dispatchEvent(new Event('change',{bubbles:true})); }catch(_e){}
   }, true);
+})();
+</script>
+
+<script>
+/* رقم البيلد ظاهر جوه التطبيق: لو التغيير مش باين، الرقم ده بيقول على أي نسخة انت */
+(function(){
+  function paint(){ try{ var el=document.getElementById('mfaBuildId'); if(el && !el.textContent){ el.textContent='الإصدار: '+String(window.__MFA_BUILD_ID||''); } }catch(e){} }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paint); else paint();
+  setTimeout(paint,1500); setTimeout(paint,4000);
 })();
 </script>
 </body></html>
