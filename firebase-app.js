@@ -84,7 +84,8 @@
     return track(docRef(currentUid).set(o, { merge: true })).then(function(){ return 'saved'; }).catch(function(e){ console.warn('private save', e); return 'error'; });
   };
   function saveCloud(){
-    if(!currentUid || saving) return;
+    if(saving) return;
+    if(!auth.currentUser || !currentUid){ status('محفوظ على الجهاز بس — مفيش حساب سحابي داخل', 'gold'); return; }
     try{
       var data = window.__MFA_getDB ? window.__MFA_getDB() : null;
       if(!data) return;
@@ -624,7 +625,7 @@ window.firebaseSyncFamilySpace = function(){
         // Safety: never upload data stamped with ANOTHER account's uid.
         var _db0 = window.__MFA_getDB ? window.__MFA_getDB() : null;
         if(_db0 && _db0.ownerUid && _db0.ownerUid !== uid){ status('شغال محلي - بياناتك على جهازك زي ما هي', 'gold'); }
-        else { saveCloud(); status('تم إنشاء حسابك السحابي ✅', 'green'); }
+        else { saveCloud(); }
       }
     }).catch(function(e){
       console.warn(e);
