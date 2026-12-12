@@ -1450,7 +1450,7 @@ window.__MFA_setJoinRequests=(code,reqs)=>{let sp=db.spaces.find(x=>x.joinCode==
   try{ var _me = (window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid())||''; if(sp.ownerUid && _me && sp.ownerUid===_me){ (sp.joinRequests||[]).filter(function(r){ return r.status==='pending'; }).forEach(function(r){ var inv = (sp.invites||[]).find(function(v){ return v && v.status==='pending' && (v.email||'').toLowerCase() === (r.email||'').toLowerCase(); }); if(inv){ r.familyRole = inv.role||'member'; inv.status = 'accepted'; try{ window.__MFA_autoAcceptInvite && window.__MFA_autoAcceptInvite(sp, r); }catch(e){} } }); } }catch(e){} };
 window.__MFA_onJoinAccepted=(code)=>{notifyUser('✅ تم قبولك في العائلة', 'رب الأسرة قبل طلب انضمامك');let sp=db.spaces.find(x=>x.joinCode===code);if(sp){sp.status='active';localStorage.setItem(KEY,JSON.stringify(db));}if(window.firebaseLoadFamily)window.firebaseLoadFamily(code);toast('تم قبولك في العائلة ✅');};
 window.__MFA_onJoinRejected=(code)=>{notifyUser('❌ تم رفض طلب انضمامك', 'رب الأسرة رفض طلب انضمامك');toast('تم رفض طلب انضمامك');};
-window.__MFA_setProfile=(user)=>{let changed=false;if((!db.profile.name||db.profile.name==='مستخدم')&&user.displayName){db.profile.name=user.displayName;changed=true;}try{if((!db.profile.name||db.profile.name==='مستخدم')){var _em=String((user&&user.email)||'').toLowerCase();var _m=null;(db.spaces||[]).forEach(function(sp){(sp.members||[]).forEach(function(mm){if(!_m&&_em&&String(mm.email||'').toLowerCase()===_em&&String(mm.name||'').trim()&&String(mm.name).trim()!=='مستخدم')_m=mm;});});if(_m){db.profile.name=String(_m.name).trim();changed=true;}}}catch(_e){}if(user.email&&db.profile.email!==user.email){db.profile.email=user.email;changed=true;}if(user.photoURL&&!db.profile.photo){db.profile.photo=user.photoURL;changed=true;}if(changed){localStorage.setItem(KEY,JSON.stringify(db));render();}};
+window.__MFA_setProfile=(user)=>{try{ if(window.__MFA_signupIdentity) window.__MFA_signupIdentity.apply(); }catch(e){} let changed=false;if((!db.profile.name||db.profile.name==='مستخدم')&&user.displayName){db.profile.name=user.displayName;changed=true;}try{if((!db.profile.name||db.profile.name==='مستخدم')){var _em=String((user&&user.email)||'').toLowerCase();var _m=null;(db.spaces||[]).forEach(function(sp){(sp.members||[]).forEach(function(mm){if(!_m&&_em&&String(mm.email||'').toLowerCase()===_em&&String(mm.name||'').trim()&&String(mm.name).trim()!=='مستخدم')_m=mm;});});if(_m){db.profile.name=String(_m.name).trim();changed=true;}}}catch(_e){}if(user.email&&db.profile.email!==user.email){db.profile.email=user.email;changed=true;}if(user.photoURL&&!db.profile.photo){db.profile.photo=user.photoURL;changed=true;}if(changed){localStorage.setItem(KEY,JSON.stringify(db));render();}};
 window.__MFA_getCurrentSpace=()=>{try{return current();}catch(e){return null;}};
 window.__MFA_applyFamilySpace=(space,code)=>{
   if(!space) return;
@@ -1503,10 +1503,38 @@ render();
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
+window.__MFA_signupIdentity = (function(){
+  var K='mfa_signup_identity';
+  function get(){ try{ var s=sessionStorage.getItem(K); return s?JSON.parse(s):null; }catch(e){ return null; } }
+  function set(o){ try{ sessionStorage.setItem(K, JSON.stringify(o||{})); }catch(e){} }
+  function clear(){ try{ sessionStorage.removeItem(K); }catch(e){} }
+  function apply(){
+    var id=get(); if(!id) return false;
+    var d=window.__MFA_getDB?window.__MFA_getDB():null; if(!d) return false;
+    var nm=String(id.name||'').trim(), em=String(id.email||'').trim();
+    if(!nm && !em) return false;
+    var changed=false;
+    d.profile=d.profile||{};
+    if(nm && d.profile.name!==nm){ d.profile.name=nm; changed=true; }
+    if(em && d.profile.email!==em){ d.profile.email=em; changed=true; }
+    var sps=d.spaces||[];
+    var sp=sps.filter(function(x){ return x.id===d.activeSpace; })[0]||sps[0];
+    if(sp){
+      if(nm && sp.type==='family' && sp.name!==nm){ sp.name=nm; changed=true; }
+      (sp.members||[]).forEach(function(m){
+        if(m && (m.role==='owner' || (em && String(m.email||'')===em))){ if(nm&&m.name!==nm){m.name=nm;changed=true;} if(em&&m.email!==em){m.email=em;changed=true;} }
+      });
+    }
+    if(changed){ try{ window.__MFA_setDB(d); }catch(e){} }
+    return changed;
+  }
+  return {get:get,set:set,clear:clear,apply:apply};
+})();
 window.__MFA_applySignupIdentity = function(name, email){
   try{
     var d=window.__MFA_getDB?window.__MFA_getDB():null; if(!d) return false;
     var nm=String(name||'').trim(), em=String(email||'').trim();
+    try{ window.__MFA_signupIdentity.set({name:nm,email:em}); }catch(e){}
     d.profile=d.profile||{};
     if(nm) d.profile.name=nm;
     if(em) d.profile.email=em;
@@ -8490,7 +8518,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212141116';
+window.__MFA_BUILD_ID='20261212145427';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
