@@ -6848,7 +6848,7 @@ function sendDM(){
     try{ if(window.__munaQuizAfterPaint) window.__munaQuizAfterPaint(); }catch(e){}
     try{ if(window.__munaBooksAfterPaint) window.__munaBooksAfterPaint(); }catch(e){}
     loadData(function(){ try{ window.munaHadithSearch(''); }catch(e){} if(window.__munaData && !window.__munaDataPainted){ window.__munaDataPainted=1; try{ paint(); }catch(e){} } });
-    } finally { window.__munaPainting=0; }
+    } finally { window.__munaPainting=0; try{ var _v0=document.getElementById('view'); var _s0=document.getElementById('munaStanding'); if(_v0&&_s0&&_v0.firstElementChild!==_s0){ _v0.insertBefore(_s0,_v0.firstElementChild); } }catch(e){} }
   }
 
   window.munaShowAdh=function(){
@@ -7119,6 +7119,7 @@ function sendDM(){
       var pt=document.getElementById('pageTitle'); if(pt && pt.textContent!=='المتنافسون') pt.textContent='المتنافسون';
       var ps=document.getElementById('pageSub'); if(ps) ps.textContent='نافس عيلتك في الطاعات';
       document.body.classList.add('muna-on');
+      try{ var _s1=document.getElementById('munaStanding'); if(_s1 && v.firstElementChild!==_s1) v.insertBefore(_s1, v.firstElementChild); }catch(e){}
       if(!document.getElementById('munaPtsCard') && window.__munaPaint) window.__munaPaint();
     }catch(e){ console.warn('muna tick',e); }
   }
@@ -8488,7 +8489,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212101055';
+window.__MFA_BUILD_ID='20261212101232';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
