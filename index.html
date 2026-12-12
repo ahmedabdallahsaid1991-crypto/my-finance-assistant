@@ -6831,9 +6831,9 @@ function sendDM(){
       +'<div class="muted tiny">النصاب 85 جرام ذهب بسعر الجرام اللي في إعداداتك، والزكاة ٢٫٥٪. ده تقدير مبدئي مش فتوى.</div></div>';
 
     try{ var _pt=document.getElementById('pageTitle'); if(_pt) _pt.textContent='المتنافسون'; var _ps=document.getElementById('pageSub'); if(_ps) _ps.textContent='نافس عيلتك في الطاعات'; }catch(e){}
-    try{ if(window.__munaStandingHtml) html=window.__munaStandingHtml()+html; }catch(e){}
-    try{ if(window.__munaRestoreCardHtml) html=window.__munaRestoreCardHtml()+html; }catch(e){}
     try{ if(window.__munaHeroHtml) html=window.__munaHeroHtml()+html; }catch(e){}
+    try{ if(window.__munaRestoreCardHtml) html=window.__munaRestoreCardHtml()+html; }catch(e){}
+    try{ if(window.__munaStandingHtml) html=window.__munaStandingHtml()+html; }catch(e){}
     try{ if(window.__munaTimesCardHtml) html+=window.__munaTimesCardHtml(); }catch(e){}
     try{ if(window.__munaMoneyCardHtml) html+=window.__munaMoneyCardHtml(); }catch(e){}
     try{ if(window.__munaReciteCardHtml) html+=window.__munaReciteCardHtml(); }catch(e){}
@@ -8489,7 +8489,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212101232';
+window.__MFA_BUILD_ID='20261212122509';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8711,6 +8711,7 @@ window.__MFA_BUILD_ID='20261212101232';
       var groups={}, rest=[];
       ORDER.forEach(function(g){ groups[g[0]]=[]; });
       cards.forEach(function(c){
+        if(c.id==='munaStanding') return; /* البطاقة بتتحط فوق كل حاجة في آخر الدالة */
         var t=(c.innerText||'').split('\n')[0];
         var hit=null;
         ORDER.forEach(function(g){ g[1].forEach(function(k){ if(!hit&&t.indexOf(k)>=0) hit=g[0]; }); });
@@ -8731,6 +8732,8 @@ window.__MFA_BUILD_ID='20261212101232';
         groups[g[0]].forEach(function(c){ v.appendChild(head); v.appendChild(c); });
       });
       rest.forEach(function(c){ v.appendChild(c); });
+      var _st=document.getElementById('munaStanding');
+      if(_st && v.firstElementChild!==_st){ try{ v.insertBefore(_st, v.firstElementChild); }catch(e){} }
     }catch(e){}
   }
   setInterval(reorder,700);
