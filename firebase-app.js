@@ -155,29 +155,6 @@
   function famCodeOf(s){ return s && (s.joinCode || s.familyId) || null; }
   window.__MFA_getFirebaseUid = function(){ return currentUid; };
   
-  // Direct chat by email: shared doc per pair, readable only by its two participants.
-  window.firebaseSendDirect = function(chatId, participants, msg){
-    if(!currentUid || !chatId) return Promise.resolve('no-user');
-    var ref = db.collection('direct_chats').doc(chatId);
-    return ref.set({ participants: participants||[], messages: firebase.firestore.FieldValue.arrayUnion(msg), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, {merge:true})
-      .then(function(){ return 'sent'; }).catch(function(e){ console.warn(e); return 'error'; });
-  };
-  // Discover all direct chats I'm part of + live updates.
-  window.firebaseWatchDirects = function(){
-    if(!currentUid) return;
-    if(window.__mfaDirectsDenied) return;
-    try{ var em = auth.currentUser && auth.currentUser.email; if(!em) return;
-      db.collection('direct_chats').where('participants','array-contains',em).onSnapshot(function(snap){
-        snap.forEach(function(d){ var data=d.data()||{}; if(window.__MFA_mergeDirect) window.__MFA_mergeDirect(d.id, data.messages||[], data.participants||[]); });
-      }, function(err){
-        var c=(err&&err.code)||'';
-        if(c==='permission-denied'||c==='firestore/permission-denied'){
-          window.__mfaDirectsDenied=1;
-          console.info('[MFA] direct chats: stopped, no Firestore rules for direct_chats');
-        } else { console.warn('[MFA] direct chats listener error', c); }
-      });
-    }catch(e){ console.warn(e); }
-  };
   window.__MFA_getFirebaseEmail = function(){ try{ return auth.currentUser ? (auth.currentUser.email||'') : ''; }catch(e){ return ''; } };
   // Reset cloud data: deletes ONLY this account's own cloud doc + join requests.
   // Auth account stays - use when an account still shows another account's data.
@@ -394,6 +371,17 @@ window.firebaseSyncFamilySpace = function(){
     return famDoc(code).collection('direct').doc(payload.id).set(payload,{merge:true})
       .then(function(){ return 'sent'; })
       .catch(function(e){ console.warn('dm send', e); try{ window.__mfaDMError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){} return 'error'; });
+  };
+  /* مسح للطرفين: صاحب الرسالة بس، والقواعد بتسمح له يعدّل مستنده */
+  window.firebaseDeleteDirectMsg = function(msgId){
+    if(!currentUid || !msgId) return Promise.resolve('no-user');
+    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    var code = s && famCodeOf(s);
+    if(!code) return Promise.resolve('no-code');
+    return famDoc(code).collection('direct').doc(String(msgId))
+      .update({text:'تم حذف هذه الرسالة', type:'text', photoUrl:'', audioUrl:''})
+      .then(function(){ return 'sent'; })
+      .catch(function(e){ console.warn('dm delete', e); try{ window.__mfaDMDeleteError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){} return 'error'; });
   };
   window.firebaseWatchDirectMsgs = function(chatId){
     if(!currentUid || !chatId) return;
@@ -771,7 +759,6 @@ window.firebaseSignOut = function(){
       try{ if(window.__MFA_setProfile) window.__MFA_setProfile(user); }catch(e){}
       try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='none';_a.style.visibility='hidden';} }catch(e){} try{ hideLoginDebug(); }catch(e){}
       loadCloud(user.uid);
-      try{ window.firebaseWatchDirects(); }catch(e){}
     } else {
       currentUid = null;
       try{ var _soTs2=+(sessionStorage.getItem('mfa_so_ts')||0); if(!_soTs2 || (Date.now()-_soTs2)>12000){ sessionStorage.removeItem('mfa_just_signed_out'); sessionStorage.removeItem('mfa_so_ts'); } }catch(e){}
