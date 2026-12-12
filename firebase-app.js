@@ -312,7 +312,7 @@ window.firebaseSyncFamilySpace = function(){
   // Append-only so two phones can never overwrite each other's messages.
   window.firebaseSendFamilyChatMsg = function(msg){
     if(!currentUid || !msg || !msg.id) return Promise.resolve('no-user');
-    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    var s = dmSpace();
     var code = s && famCodeOf(s);
     if(!code) return Promise.resolve('no-code');
     var payload = {
@@ -357,7 +357,7 @@ window.firebaseSyncFamilySpace = function(){
   // ===== Private chat: one document per message in families/{code}/direct =====
   window.firebaseSendDirectMsg = function(msg){
     if(!currentUid || !msg || !msg.id) return Promise.resolve('no-user');
-    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    var s = dmSpace();
     var code = s && famCodeOf(s);
     if(!code) return Promise.resolve('no-code');
     var payload = {
@@ -372,10 +372,20 @@ window.firebaseSyncFamilySpace = function(){
       .then(function(){ return 'sent'; })
       .catch(function(e){ console.warn('dm send', e); try{ window.__mfaDMError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){} return 'error'; });
   };
+  /* الشات الخاص لازم يمشي في المساحة المشتركة (العيلة)، مش في المساحة الشخصية */
+  function dmSpace(){
+    try{
+      var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+      if(s && s.type==='family' && famCodeOf(s)) return s;
+      var d = window.__MFA_getDB ? window.__MFA_getDB() : null;
+      var fam = (d && d.spaces || []).filter(function(x){ return x && x.type==='family' && famCodeOf(x) && x.status!=='pending'; })[0];
+      return fam || s;
+    }catch(e){ return null; }
+  }
   /* مسح للطرفين: صاحب الرسالة بس، والقواعد بتسمح له يعدّل مستنده */
   window.firebaseDeleteDirectMsg = function(msgId){
     if(!currentUid || !msgId) return Promise.resolve('no-user');
-    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    var s = dmSpace();
     var code = s && famCodeOf(s);
     if(!code) return Promise.resolve('no-code');
     return famDoc(code).collection('direct').doc(String(msgId))
@@ -388,7 +398,7 @@ window.firebaseSyncFamilySpace = function(){
     if(dmWatchChatId===chatId && dmUnsub) return;
     dmWatchChatId = chatId;
     if(dmUnsub){ try{ dmUnsub(); }catch(e){} dmUnsub=null; }
-    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    var s = dmSpace();
     var code = s && famCodeOf(s); if(!code) return;
     dmUnsub = quietListen(famDoc(code).collection('direct').where('chatId','==',String(chatId)).limit(200), function(qs){
       var msgs=[]; qs.forEach(function(d){ var m=d.data()||{}; if(!m.id) m.id=d.id; msgs.push(m); });
