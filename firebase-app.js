@@ -632,6 +632,14 @@ window.firebaseSyncFamilySpace = function(){
         // Cloud exists -> use it (it replaces local in-memory data)
         try{
           if(window.__MFA_setDB) window.__MFA_setDB(snap.data().data);
+          try{
+            var _si = window.__MFA_signupIdentity && window.__MFA_signupIdentity.get();
+            if(_si){
+              var _pn = String((snap.data().data.profile && snap.data().data.profile.name)||'');
+              if(_pn === String(_si.name||'')){ window.__MFA_signupIdentity.clear(); }
+              else if(window.__MFA_signupIdentity.apply()){ saveCloud(); }
+            }
+          }catch(e){}
           try{ var fs = window.__MFA_getCurrentSpace && window.__MFA_getCurrentSpace(); if(fs && fs.type==='family' && fs.joinCode) window.firebaseLoadFamily(fs.joinCode); }catch(e){}
           status('تم تحميل بياناتك من السحابة ✅', 'green');
           try{ var _db = window.__MFA_getDB ? window.__MFA_getDB() : null;
@@ -648,7 +656,7 @@ window.firebaseSyncFamilySpace = function(){
         // Safety: never upload data stamped with ANOTHER account's uid.
         var _db0 = window.__MFA_getDB ? window.__MFA_getDB() : null;
         if(_db0 && _db0.ownerUid && _db0.ownerUid !== uid){ status('شغال محلي - بياناتك على جهازك زي ما هي', 'gold'); }
-        else { saveCloud(); }
+        else { try{ if(window.__MFA_signupIdentity) window.__MFA_signupIdentity.apply(); }catch(e){} saveCloud(); }
       }
     }).catch(function(e){
       console.warn(e);
