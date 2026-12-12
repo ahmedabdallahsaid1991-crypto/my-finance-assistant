@@ -1488,7 +1488,7 @@ window.__MFA_applyFamilySpace=(space,code)=>{
 window.__MFA_showApp=()=>{window.__MFA_appShown=true;try{var el=$('authScreen');if(el){el.style.display='none';el.style.visibility='hidden';}}catch(e){}try{render();}catch(e){}try{if(window.__MFA_renderMembers)window.__MFA_renderMembers();}catch(e){}try{setTimeout(function(){var el2=$('authScreen');if(el2&&window.__MFA_appShown){el2.style.display='none';el2.style.visibility='hidden';}},700);}catch(e){}}; setInterval(function(){try{if(window.__MFA_appShown){var a=$('authScreen');if(a&&(a.style.display!=='none')){a.style.display='none';a.style.visibility='hidden';}}}catch(e){}},1500);
 // No auto-show: app stays behind email login until the user signs in.
 window.__MFA_setCloudStatus=(message,kind='gold')=>{const el=$('cloudStatus');if(el){el.textContent=message;el.className='pill '+kind}};
-window.__MFA_signOut=()=>{ try{ var _d=localStorage.getItem(KEY); var _u=window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid(); if(_d && _u) localStorage.setItem(KEY+'_backup_'+_u, _d); localStorage.removeItem(KEY); localStorage.removeItem('mfa_guest'); try{ sessionStorage.removeItem('mfa_member_unlocked'); }catch(e){} try{ sessionStorage.setItem('mfa_just_signed_out','1'); }catch(e){} }catch(e){} try{ if(window.firebaseSignOut) window.firebaseSignOut(); }catch(e){} setTimeout(function(){ location.reload(); }, 1500); };
+window.__MFA_signOut=()=>{ try{ var _d=localStorage.getItem(KEY); var _u=window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid(); if(_d && _u) localStorage.setItem(KEY+'_backup_'+_u, _d); localStorage.removeItem(KEY); localStorage.removeItem('mfa_guest'); try{ sessionStorage.removeItem('mfa_member_unlocked'); }catch(e){} try{ sessionStorage.setItem('mfa_just_signed_out','1'); sessionStorage.setItem('mfa_so_ts', String(Date.now())); }catch(e){} }catch(e){} try{ if(window.firebaseSignOut) window.firebaseSignOut(); }catch(e){} setTimeout(function(){ location.reload(); }, 1500); };
 
 render();
 </script>
@@ -1526,25 +1526,31 @@ window.__MFA_applySignupIdentity = function(name, email){
 (function(){
   var orig=window.firebaseEmailSignup;
   if(!orig) return;
+  function uidNow(){ try{ return (window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid())||''; }catch(e){ return ''; } }
+  function waitUid(n){ return new Promise(function(res){ (function step(k){ var u=uidNow(); if(u||k<=0){ return res(u); } setTimeout(function(){ step(k-1); },250); })(n); }); }
   window.firebaseEmailSignup=function(familyName,email,pass){
     var p=orig.apply(this,arguments);
-    try{
-      if(p&&p.then) p.then(function(){
-        try{ window.__MFA_applySignupIdentity(familyName,email); }catch(e){}
-        try{
-          var uid=window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid();
-          if(!uid && window.firebaseEmailLogin && email && pass){
-            window.firebaseEmailLogin(email,pass).catch(function(){});
-          }
-        }catch(e){}
-      }).catch(function(){});
-    }catch(e){}
-    return p;
+    if(!p||!p.then) return p;
+    return p.then(function(res){
+      var uid=(res&&res.user&&res.user.uid)||uidNow();
+      var ensure=function(){
+        if(uid) return Promise.resolve(uid);
+        return waitUid(4).then(function(u){
+          if(u) return u;
+          if(!(window.firebaseEmailLogin&&email&&pass)) return '';
+          return window.firebaseEmailLogin(email,pass).then(function(){ return waitUid(12); },function(){ return waitUid(6); });
+        });
+      };
+      return ensure().then(function(u){
+        if(u){ try{ window.__MFA_applySignupIdentity(familyName,email); }catch(e){} return res; }
+        throw {code:'auth/no-session', message:'no session after create'};
+      });
+    });
   };
 })();
 window.__MFA_doFamilyAuth = function(){ var email = (document.getElementById('famEmailInput').value||'').trim(); var pass = document.getElementById('famPassInput').value||''; var msg = document.getElementById('authMsg'); var btn = document.getElementById('famAuthBtn'); if(window.__MFA_inviteMode){ var code = (document.getElementById('inviteCodeInput').value||'').trim().toUpperCase(); var nm = (document.getElementById('inviteNameInput').value||'').trim(); if(code.length < 4){ msg.textContent='اكتب كود الدعوة الأول.'; return; } if(!nm){ msg.textContent='اكتب اسمك زي ما مكتوب في الدعوة.'; return; } if(!email || email.indexOf('@')<0){ msg.textContent='اكتب بريد إلكتروني صحيح.'; return; } if(pass.length < 6){ msg.textContent='كلمة المرور لازم 6 أحرف على الأقل.'; return; } window.__MFA_pendingInvite = {code: code, name: nm}; if(btn) btn.disabled = true; msg.textContent='جارٍ إنشاء حسابك وإرسال طلب الانضمام...'; if(window.firebaseEmailLogin) window.firebaseEmailLogin(email, pass).catch(function(e){ if(e && (e.code==='auth/user-not-found' || e.code==='auth/invalid-credential')){ if(window.firebaseEmailSignup) return window.firebaseEmailSignup('', email, pass).catch(function(se){ if(se && se.code==='auth/email-already-in-use') throw {code:'auth/wrong-password'}; throw se; }); } throw e; }).then(function(){ if(btn) btn.disabled = false; }).catch(function(e){ if(btn) btn.disabled = false; if(e && (e.code==='auth/wrong-password' || e.code==='auth/invalid-credential')) msg.textContent='كلمة المرور غلط - أو دوس "نسيت كلمة المرور".'; else msg.textContent = window.__MFA_authErrorText(e); }); return; } if(!email || email.indexOf('@')<0){ msg.textContent='اكتب بريد إلكتروني صحيح.'; return; } if(pass.length < 6){ msg.textContent='كلمة المرور لازم 6 أحرف على الأقل.'; return; } if(btn) btn.disabled = true; msg.textContent='جارٍ...'; if(window.__MFA_authMode==='signup'){ var fam = (document.getElementById('famNameInput').value||'').trim(); if(!fam){ msg.textContent='اكتب اسم العائلة الأول.'; if(btn) btn.disabled = false; return; } if(window.firebaseEmailSignup) window.firebaseEmailSignup(fam, email, pass).catch(function(e){ if(btn) btn.disabled = false; msg.textContent = window.__MFA_authErrorText(e); }); } else { if(window.firebaseEmailLogin) window.firebaseEmailLogin(email, pass).then(function(){ msg.textContent=''; }).catch(function(e){ if(btn) btn.disabled = false; msg.textContent = window.__MFA_authErrorText(e); }); } };
 window.__MFA_forgotPass = function(){ var email = (document.getElementById('famEmailInput').value||'').trim(); var msg = document.getElementById('authMsg'); if(!email || email.indexOf('@')<0){ msg.textContent='اكتب بريدك الأول وبعدين دوس نسيت كلمة المرور.'; return; } if(window.firebaseForgotPassword) window.firebaseForgotPassword(email).then(function(){ msg.textContent='بعتنا رابط الاستعادة على بريدك - افتح بريدك ودوس عليه.'; }).catch(function(){ msg.textContent='تعذر إرسال الرابط - اتأكد من البريد.'; }); };
-window.__MFA_authErrorText = function(e){ var c=(e&&e.code)||''; if(c==='auth/user-not-found') return 'مفيش حساب بالبريد ده - دوس "سجّل عائلة جديدة" تحت.'; if(c==='auth/wrong-password'||c==='auth/invalid-credential') return 'كلمة المرور غلط - جرّب تاني أو دوس "نسيت كلمة المرور؟".'; if(c==='auth/invalid-email') return 'البريد الإلكتروني مش صحيح.'; if(c==='auth/too-many-requests') return 'محاولات كتير - استنى شوية وحاول تاني.'; if(c==='auth/network-request-failed') return 'مشكلة في الشبكة - اتأكد من النت وجرّب تاني.'; if(c==='auth/operation-not-allowed') return 'الدخول بالبريد مش مفعّل في Firebase - فعّله من Authentication.'; if(c==='auth/email-already-in-use') return 'البريد ده متسجّل قبل كده - جرّب تدخل بيه.'; if(c==='auth/weak-password') return 'كلمة المرور ضعيفة - 6 أحرف على الأقل.'; return 'تعذر الدخول - جرّب تاني.'; };
+window.__MFA_authErrorText = function(e){ var c=(e&&e.code)||''; if(c==='auth/user-not-found') return 'مفيش حساب بالبريد ده - دوس "سجّل عائلة جديدة" تحت.'; if(c==='auth/wrong-password'||c==='auth/invalid-credential') return 'كلمة المرور غلط - جرّب تاني أو دوس "نسيت كلمة المرور؟".'; if(c==='auth/invalid-email') return 'البريد الإلكتروني مش صحيح.'; if(c==='auth/too-many-requests') return 'محاولات كتير - استنى شوية وحاول تاني.'; if(c==='auth/network-request-failed') return 'مشكلة في الشبكة - اتأكد من النت وجرّب تاني.'; if(c==='auth/operation-not-allowed') return 'الدخول بالبريد مش مفعّل في Firebase - فعّله من Authentication.'; if(c==='auth/email-already-in-use') return 'البريد ده متسجّل قبل كده - جرّب تدخل بيه.'; if(c==='auth/weak-password') return 'كلمة المرور ضعيفة - 6 أحرف على الأقل.'; if(c==='auth/no-session') return 'الحساب اتعمل، بس الدخول مش قايم. دوس «دخول» بنفس البريد وكلمة المرور.'; return 'تعذر الدخول - جرّب تاني.'; };
 window.__MFA_autoAcceptInvite = function(sp, req){ if(!sp || !req) return; var ruid = req.uid||req.id; if(!(sp.members||[]).some(function(m){ return (m.email||'').toLowerCase() === (req.email||'').toLowerCase(); })){ sp.members = sp.members||[]; sp.members.push({id: uid(), firebaseUid: ruid, name: req.name||'عضو', email: req.email||'', photo: req.photo||'', role: req.familyRole||'member', permissions:{transactions:true}}); } sp.memberUids = sp.memberUids||[]; if(ruid && sp.memberUids.indexOf(ruid)<0) sp.memberUids.push(ruid); req.status = 'accepted'; try{ db.familyMembers = db.familyMembers||[]; if(!db.familyMembers.some(function(m){ return (m.email||'').toLowerCase() === (req.email||'').toLowerCase(); })){ db.familyMembers.push({id: ruid, name: (String(req.name||'').trim()||req.email||'عضو'), role: req.familyRole||'member', email: req.email||''}); } }catch(e){} if(window.firebaseAnswerJoinRequest && sp.joinCode) window.firebaseAnswerJoinRequest(sp.joinCode, ruid, true); var _prev = db.activeSpace; db.activeSpace = sp.id; try{ persist(); }catch(e){} db.activeSpace = _prev; try{ render(); }catch(e){} try{ notifyUser('✅ انضم ' + (req.name||'عضو') + ' للعائلة', 'دعوته كانت موجودة فتم قبوله أوتوماتيك بدور: ' + (req.familyRole||'عضو')); }catch(e){} };
 window.__MFA_onFamilyDeleted = function(code){ try{ var sp=(db.spaces||[]).find(function(x){ return x.joinCode===code && x.type==='family'; }); if(!sp) return; db.spaces=db.spaces.filter(function(x){ return x.id!==sp.id; }); if(!db.spaces.length) db.spaces.push(freshSpace('شخصية','personal')); db.activeSpace=db.spaces[0].id; persist(); toast('تم حذف مساحة العائلة دي بواسطة رب الأسرة'); }catch(e){} };
 window.__MFA_familySpace = function(){ return (db.spaces||[]).find(function(s){ return s.type==='family' && s.joinCode; }) || null; };
@@ -8473,7 +8479,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212095012';
+window.__MFA_BUILD_ID='20261212095934';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
