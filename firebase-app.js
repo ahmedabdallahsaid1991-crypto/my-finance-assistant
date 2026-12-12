@@ -93,17 +93,23 @@
     var o={}; o['private.'+String(key)] = value;
     return track(docRef(currentUid).set(o, { merge: true })).then(function(){ return 'saved'; }).catch(function(e){ console.warn('private save', e); return 'error'; });
   };
+  var savePending=false;
   function saveCloud(){
-    if(saving) return;
+    if(saving){ savePending=true; return; }
     if(!auth.currentUser || !currentUid){ status('محفوظ على الجهاز بس — مفيش حساب سحابي داخل', 'gold'); return; }
     try{
       var data = window.__MFA_getDB ? window.__MFA_getDB() : null;
       if(!data) return;
+      /* آخر فرصة: البروفايل مايتحفظش في السحابة وهو لسه «مستخدم» أو من غير بريد */
+      try{ var _p=data.profile||(data.profile={}); var _u=auth.currentUser;
+        if(_u){ if(!_p.email && _u.email) _p.email=_u.email;
+          if(!_p.name || _p.name==='مستخدم'){ var _dn=String(_u.displayName||'').trim(); if(_dn) _p.name=_dn; } }
+      }catch(e){}
       saving = true;
       status('جارٍ الحفظ في السحابة...', 'gold');
       track(docRef(currentUid).set({ data: data, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }))
-        .then(function(){ saving = false; status('تم الحفظ في السحابة ✅', 'green'); })
-        .catch(function(e){ saving = false; status('تعذر الحفظ - شغال محلي', 'red'); console.warn(e); });
+        .then(function(){ saving = false; status('تم الحفظ في السحابة ✅', 'green'); if(savePending){ savePending=false; saveCloud(); } })
+        .catch(function(e){ saving = false; status('تعذر الحفظ - شغال محلي', 'red'); console.warn(e); if(savePending){ savePending=false; saveCloud(); } });
     }catch(e){ saving = false; }
   }
     // ---- Family spaces 7.9 MIX: direct Firestore writes (6.3 style). NO Cloud Functions. ----
