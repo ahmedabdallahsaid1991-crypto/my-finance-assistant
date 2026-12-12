@@ -874,7 +874,7 @@ const convertCurrency=(amount,from,to=(db?.settings?.baseCurrency||'EGP'))=>(Num
 const toBase=(amount,currency)=>convertCurrency(amount,currency);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function makeJoinCode(){let chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',out='';for(let i=0;i<6;i++)out+=chars[Math.floor(Math.random()*chars.length)];return out;}
-const freshSpace=(name='مساحتي الشخصية',type='personal')=>({id:uid(),name,type,joinCode:makeJoinCode(),members:[{id:uid(),name:'المالك',email:'',role:'owner',permissions:{accounts:true,transactions:true,budgets:true,goals:true,assets:true,liabilities:true,reports:true,members:true}}],wallets:[{id:uid(),name:'المحفظة النقدية',kind:'cash',currency:'EGP',opening:0}],transactions:[],budgets:[],bills:[],goals:[],assets:[],liabilities:[],chat:[],statuses:[],groups:[]});
+const freshSpace=(name='مساحتي الشخصية',type='personal')=>({id:uid(),name,type,joinCode:makeJoinCode(),members:[{id:uid(),name:((typeof db!=='undefined'&&db&&db.profile&&db.profile.name&&db.profile.name!=='مستخدم')?db.profile.name:'المالك'),email:((typeof db!=='undefined'&&db&&db.profile&&String(db.profile.email||'').toLowerCase())||''),firebaseUid:((typeof window!=='undefined'&&window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid())||''),role:'owner',permissions:{accounts:true,transactions:true,budgets:true,goals:true,assets:true,liabilities:true,reports:true,members:true}}],wallets:[{id:uid(),name:'المحفظة النقدية',kind:'cash',currency:'EGP',opening:0}],transactions:[],budgets:[],bills:[],goals:[],assets:[],liabilities:[],chat:[],statuses:[],groups:[]});
 function seed(){let s=freshSpace();s.id='personal';s.name='مساحتي الشخصية';let f=freshSpace('عائلتي','family');return {version:1,activeSpace:'personal',spaces:[s,f],settings:{theme:'light',language:'ar',baseCurrency:'EGP',rates:{USD:50,EUR:54,SAR:13.3,AED:13.6,GBP:64},gold21:4300,silverGram:55},profile:{name:'مستخدم',email:''},notifications:[]}}
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||seed();if(!db||!Array.isArray(db.spaces)||!db.spaces.length)db=seed();db.settings=db.settings||seed().settings;db.settings.rates={...seed().settings.rates,...(db.settings.rates||{})};db.profile=db.profile||{name:'مستخدم',email:''};db.directChats=db.directChats||[];if(!db.spaces.some(x=>x.type==='family')){let f=freshSpace('عائلتي','family');f.members=[{id:uid(),name:db.profile.name||'رب الأسرة',email:db.profile.email||'',role:'owner',permissions:{accounts:true,transactions:true,budgets:true,goals:true,assets:true,liabilities:true,reports:true,members:true}}];db.spaces.push(f);}
 db.spaces.forEach(s=>{if(!s.joinCode)s.joinCode=makeJoinCode();if(Array.isArray(s.wallets))s.wallets.forEach(w=>{if(w.opening==null)w.opening=0;if(!w.kind)w.kind='cash';if(!w.currency)w.currency='EGP';});if(!Array.isArray(s.wallets)||!s.wallets.length)s.wallets=[{id:'main-wallet',name:'المحفظة النقدية',kind:'cash',currency:'EGP',opening:0}];for(const k of ['members','wallets','transactions','budgets','bills','goals','assets','liabilities','chat','familyChat','statuses','groups'])if(!Array.isArray(s[k]))s[k]=[]})}catch(e){db=seed()}
@@ -931,7 +931,11 @@ function go(p){page=p;render();} function goPage(p){ go(p); try{ window.scrollTo
 function toggleTopMenu(force){var open=typeof force==='boolean'?force:!document.body.classList.contains('topmenu-open');document.body.classList.toggle('topmenu-open',open);var bd=$('topMenuBackdrop');if(bd)bd.style.display=open?'block':'none';}
 function applyFontSize(){document.body.classList.remove('font-lg','font-xl');var f=db.settings&&db.settings.fontSize;if(f==='lg')document.body.classList.add('font-lg');if(f==='xl')document.body.classList.add('font-xl');}
 // ---- Family permissions (ENFORCED - not just stored) ----
-function myMember(s){ s=s||current(); var em=(db.profile.email||'').toLowerCase(); if(!em) return null; return (s.members||[]).find(function(m){ return (m.email||'').toLowerCase()===em; }) || null; }
+function myMember(s){ s=s||current(); var em=String((db.profile.email||'')).toLowerCase(); var arr=(s&&s.members)||[];
+  var me= em ? arr.filter(function(m){ return String((m&&m.email)||'').toLowerCase()===em; })[0] : null;
+  if(!me && em){ var own=arr.filter(function(m){ return m && m.role==='owner' && !String(m.email||'').trim(); })[0];
+    if(own){ own.email=em; if(db.profile.name) own.name=db.profile.name; delete own.noAccount; me=own; } }
+  return me||null; }
 function isOwner(s){ s=s||current(); if(s.type!=='family') return true; var me=myMember(s); return !!(me && me.role==='owner'); }
 function myPerms(s){ s=s||current(); if(s.type!=='family') return {all:true}; var me=myMember(s); if(me && me.role==='owner') return {all:true}; if(me) return me.permissions||{}; return {}; }
 var PAGE_PERM = {dashboard:null, transactions:'transactions', wallets:'accounts', budgets:'budgets', bills:'transactions', goals:'goals', assets:'assets', reports:'reports', planner:'reports', assistant:null, family:null, prices:null, settings:null};
@@ -1150,7 +1154,7 @@ function modal(title,html){$('modalTitle').textContent=title;$('modalBody').inne
 function closeModal(){$('modal').classList.remove('show')}
 function field(label,id,placeholder='',type='text',value=''){return `<label>${label}<input class="field" id="${id}" type="${type}" placeholder="${placeholder}" value="${esc(value)}"></label>`}
 function selectField(label,id,opts,def){return `<label>${label}<select class="field" id="${id}">${opts.map(o=>`<option value="${o[0]}"${def&&String(o[0])===String(def)?' selected':''}>${o[1]}</option>`).join('')}</select></label>`}
-function newTx(){let s=current();modal('إضافة حركة مالية',`<div class="form-grid">${selectField('نوع الحركة','txType',[['expense','مصروف'],['income','دخل'],['transfer','تحويل بين محافظ']])}${field('البيان','txTitle','مثال: مشتريات المنزل')}${field('المبلغ','txAmount','0','number')}${selectField('العملة','txCurrency',[['EGP','جنيه مصري'],['USD','دولار'],['EUR','يورو'],['SAR','ريال سعودي'],['AED','درهم'],['GBP','جنيه إسترليني']])}${selectField('المحفظة','txWallet',s.wallets.map(w=>[w.id,w.name+' ('+w.currency+')']))}${selectField('إلى محفظة','txToWallet',s.wallets.map(w=>[w.id,w.name]))}${selectField('التصنيف','txCategory',categoryList().map(function(c){return [c,c];}))+field('أو فئة جديدة','txCategoryNew','اكتب فئة جديدة لو مش موجودة')}${field('التاريخ','txDate','', 'date',today())}<label class="full">ملاحظات<textarea id="txNote" rows="2"></textarea></label></div><div class="row between section"><span class="muted tiny">التحويل لا يُحسب دخلًا أو مصروفًا.</span><button class="btn primary" id="saveTx">حفظ الحركة</button></div>`);$('txType').onchange=()=>{$('txCategory').disabled=$('txType').value==='transfer';$('txToWallet').parentElement.style.display=$('txType').value==='transfer'?'grid':'none'};$('txToWallet').parentElement.style.display='none';$('txWallet').onchange=()=>{let selected=s.wallets.find(w=>w.id===$('txWallet').value);if(selected)$('txCurrency').value=selected.currency};$('txWallet').onchange();$('saveTx').onclick=()=>{let type=$('txType').value,amount=Number($('txAmount').value),walletId=$('txWallet').value,toWalletId=$('txToWallet').value;if(!(amount>0)||!walletId)return toast('أدخل مبلغًا ومحفظة صحيحة');if(type==='transfer'&&(!toWalletId||toWalletId===walletId))return toast('اختر محفظة أخرى للتحويل');let wallet=s.wallets.find(w=>w.id===walletId);let currency=$('txCurrency').value;if(type!=='transfer'&&wallet.currency!==currency)return toast('عملة الحركة يجب أن تطابق عملة المحفظة المختارة');if(type==='transfer'&&s.wallets.find(w=>w.id===toWalletId)?.currency!==currency)return toast('في هذه النسخة يجب أن تتطابق عملتا محفظتي التحويل');var _newCat=($('txCategoryNew')&&$('txCategoryNew').value.trim())||'';if(_newCat&&categoryList().indexOf(_newCat)<0){db.settings=db.settings||{};db.settings.customCats=db.settings.customCats||[];db.settings.customCats.push(_newCat);}var _author = window.__MFA_txAuthor ? window.__MFA_txAuthor() : {email: db.profile.email||'', name: db.profile.name||'أنت'};
+function newTx(){let s=current();modal('إضافة حركة مالية',`<div class="form-grid">${selectField('نوع الحركة','txType',[['expense','مصروف'],['income','دخل'],['transfer','تحويل بين محافظ']])}${field('البيان','txTitle','مثال: مشتريات المنزل')}${field('المبلغ','txAmount','0','number')}${selectField('العملة','txCurrency',[['EGP','جنيه مصري'],['USD','دولار'],['EUR','يورو'],['SAR','ريال سعودي'],['AED','درهم'],['GBP','جنيه إسترليني']])}${selectField('المحفظة','txWallet',s.wallets.map(w=>[w.id,w.name+' ('+w.currency+')']))}${selectField('إلى محفظة','txToWallet',s.wallets.map(w=>[w.id,w.name]))}${selectField('التصنيف','txCategory',categoryList().map(function(c){return [c,c];}))+field('أو فئة جديدة','txCategoryNew','اكتب فئة جديدة لو مش موجودة')}${field('التاريخ','txDate','', 'date',today())}<label class="full">ملاحظات<textarea id="txNote" rows="2"></textarea></label></div><div class="row between section"><span class="muted tiny">التحويل لا يُحسب دخلًا أو مصروفًا.</span><button class="btn primary" id="saveTx">حفظ الحركة</button></div>`);$('txType').onchange=()=>{$('txCategory').disabled=$('txType').value==='transfer';$('txToWallet').parentElement.style.display=$('txType').value==='transfer'?'grid':'none'};$('txToWallet').parentElement.style.display='none';$('txWallet').onchange=()=>{let selected=s.wallets.find(w=>w.id===$('txWallet').value);if(selected)$('txCurrency').value=selected.currency};$('txWallet').onchange();$('saveTx').onclick=()=>{let type=$('txType').value,amount=Number($('txAmount').value),walletId=$('txWallet').value,toWalletId=$('txToWallet').value;if(!(amount>0)||!walletId)return toast('اكتب المبلغ والمحفظة صح');if(type==='transfer'&&(!toWalletId||toWalletId===walletId))return toast('اختر محفظة أخرى للتحويل');let wallet=s.wallets.find(w=>w.id===walletId);let currency=$('txCurrency').value;if(type!=='transfer'&&wallet.currency!==currency)return toast('عملة الحركة يجب أن تطابق عملة المحفظة المختارة');if(type==='transfer'&&s.wallets.find(w=>w.id===toWalletId)?.currency!==currency)return toast('في هذه النسخة يجب أن تتطابق عملتا محفظتي التحويل');var _newCat=($('txCategoryNew')&&$('txCategoryNew').value.trim())||'';if(_newCat&&categoryList().indexOf(_newCat)<0){db.settings=db.settings||{};db.settings.customCats=db.settings.customCats||[];db.settings.customCats.push(_newCat);}var _author = window.__MFA_txAuthor ? window.__MFA_txAuthor() : {email: db.profile.email||'', name: db.profile.name||'أنت'};
 var _txCat = type==='transfer'?'تحويل':((($('txCategoryNew')&&$('txCategoryNew').value.trim())||$('txCategory').value||'أخرى'));
 if(s.type==='family' && type==='expense' && (Number(s.approvalThreshold)||0)>0 && amount>=Number(s.approvalThreshold) && !isOwner(s)){ s.pendingApprovals=s.pendingApprovals||[]; s.pendingApprovals.push({id:uid(),title:$('txTitle').value||'حركة مالية',amount:amount,currency:currency,walletId:walletId,category:_txCat,date:$('txDate').value||today(),note:$('txNote').value,by:_author.email,byName:_author.name,status:'pending',createdAt:Date.now()}); closeModal(); persist(); toast('⏳ المصروف فوق حد الموافقة - تم إرسال طلب موافقة لرب الأسرة'); return; }
 s.transactions.push({id:uid(),by:_author.email,byName:_author.name,type,transfer:type==='transfer',title:$('txTitle').value||'حركة مالية',amount,currency,walletId,toWalletId:type==='transfer'?toWalletId:null,category:type==='transfer'?'تحويل':((($('txCategoryNew')&&$('txCategoryNew').value.trim())||$('txCategory').value||'أخرى')),date:$('txDate').value||today(),note:$('txNote').value});closeModal();persist();toast('تم حفظ الحركة')}}
@@ -1618,6 +1622,13 @@ window.__MFA_signupIdentity = (function(){
     if(em && d.profile.email!==em){ d.profile.email=em; changed=true; }
     var sps=d.spaces||[];
     var sp=sps.filter(function(x){ return x.id===d.activeSpace; })[0]||sps[0];
+    (sps||[]).forEach(function(x){
+      if(!x || x.type!=='family') return;
+      (x.members||[]).forEach(function(m){
+        if(!m || m.role!=='owner') return;
+        if(em && (!String(m.email||'').trim() || String(m.email||'').toLowerCase()===em)){ if(m.email!==em){ m.email=em; changed=true; } delete m.noAccount; if(nm && m.name!==nm){ m.name=nm; changed=true; } }
+      });
+    });
     if(sp){
       if(nm && sp.type==='family' && sp.name!==nm){ sp.name=nm; changed=true; }
       (sp.members||[]).forEach(function(m){
@@ -8620,7 +8631,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212162815';
+window.__MFA_BUILD_ID='20261212175200';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -9082,6 +9093,26 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
     if(el&&/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)&&el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='file'){ on(); try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_e){} }
   },true);
   document.addEventListener('focusout',function(){ off(); },true);
+})();
+</script>
+
+<script>
+/* 7.9.52: الفاصلة في المبلغ (1,500) ما تفضّيش الخانة وما ترفضش الحركة */
+(function(){
+  function clean(v){ return String(v==null?'':v).replace(/[,،٬ \s]/g,''); }
+  document.addEventListener('keydown', function(e){
+    if(e.key===',' || e.key==='،' || e.key==='٬'){
+      var t=e.target; if(t && String(t.type||'').toLowerCase()==='number'){ e.preventDefault(); }
+    }
+  }, true);
+  document.addEventListener('paste', function(e){
+    var t=e.target; if(!t || String(t.type||'').toLowerCase()!=='number') return;
+    var cd=e.clipboardData||window.clipboardData; var txt=cd?cd.getData('text'):'';
+    if(txt==null || clean(txt)===String(txt)) return;
+    e.preventDefault(); t.value=clean(txt);
+    try{ t.dispatchEvent(new Event('input',{bubbles:true})); }catch(_e){}
+    try{ t.dispatchEvent(new Event('change',{bubbles:true})); }catch(_e){}
+  }, true);
 })();
 </script>
 </body></html>
