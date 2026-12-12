@@ -3054,7 +3054,7 @@ function sendDM(){
     try{
       if(window.firebaseSendDirectMsg){
         window.firebaseSendDirectMsg({
-          id:msg.id, chatId:chatId(t.email), participants:[me(),t.email],
+          id:msg.id, chatId:__dmCid(t), participants:[me(),t.email],
           fromEmail:msg.whoEmail, fromName:msg.who, to:t.email,
           text:msg.text||'', type:msg.type||'text', photoUrl:msg.photoUrl||'', audioUrl:msg.audioUrl||'', time:msg.time||''
         }).then(function(r){ if(r==='error'){ try{ var e=window.__mfaDMError||{}; toast('الشات الخاص مش بيتزامن ('+(e.code||'error')+')'); }catch(_e){} } });
@@ -3123,7 +3123,7 @@ function sendDM(){
   window.__MFA_mergeDirectMsgs=function(id,msgs){
     try{
       var t=window.__mfaDMTarget; if(!t) return;
-      if(String(id)!==chatId(t.email)) return;
+      if(String(id)!==__dmCid(t)) return;
       var th=thread(t.email), have={};
       (th.messages||[]).forEach(function(m){ if(m&&m.id) have[m.id]=1; });
       var added=0;
@@ -7357,6 +7357,7 @@ function sendDM(){
   // render with reactions, reply strip and long-press hooks
   var _render=window.__mfaDMRender;
   /* ===== مسح الرسائل زي الواتس: امسح عندي / امسح للطرفين / امسح الشات ===== */
+  function __dmCid(t){ return [me(), String((t&&t.email)||'').toLowerCase()].sort().join('|'); }
   function __dmMap(){ db.dmHidden=db.dmHidden||{}; return db.dmHidden; }
   function __dmHidden(cid,mid){ try{ return (__dmMap()[cid]||[]).indexOf(String(mid))>=0; }catch(e){ return false; } }
   function __dmHide(cid,mid){ var m=__dmMap(); var a=m[cid]=m[cid]||[]; if(a.indexOf(String(mid))<0) a.push(String(mid)); }
@@ -7386,7 +7387,7 @@ function sendDM(){
     var t=window.__mfaDMTarget; if(!t) return;
     var th=thread(t.email); if(!th) return;
     var msg=(th.messages||[])[idx]; if(!msg) return;
-    var cid=chatId(t.email);
+    var cid=__dmCid(t);
     if(mode==='me'){
       __dmHide(cid,msg.id); save(); try{ closeModal(); }catch(e){}
       window.__mfaDMRender(); try{ toast('اتمسحت عندك بس ✅'); }catch(e){}
@@ -7408,7 +7409,7 @@ function sendDM(){
   window.__mfaClearDirectDo=function(){
     var t=window.__mfaDMTarget; if(!t) return;
     var th=thread(t.email); if(!th) return;
-    var cid=chatId(t.email);
+    var cid=__dmCid(t);
     (th.messages||[]).forEach(function(x){ if(x&&x.id) __dmHide(cid,x.id); });
     save(); try{ closeModal(); }catch(e){}
     window.__mfaDMRender(); try{ toast('اتمسح الشات عندك 🗑️'); }catch(e){}
@@ -7418,7 +7419,7 @@ function sendDM(){
     var t=window.__mfaDMTarget; if(!t) return;
     var box=document.getElementById('dmFloatBox'); if(!box) return;
     var th=thread(t.email); if(!th) return;
-    var msgs=th.messages.slice().filter(function(m){ return !__dmHidden(chatId(t.email), m&&m.id); }).sort(function(a,b){ return String(a.time||'').localeCompare(String(b.time||'')); });
+    var msgs=th.messages.slice().filter(function(m){ return !__dmHidden(__dmCid(t), m&&m.id); }).sort(function(a,b){ return String(a.time||'').localeCompare(String(b.time||'')); });
     box.innerHTML=msgs.length?msgs.map(function(m,idx){
       var mine=String(m.whoEmail||'').toLowerCase()===me();
       var inner='';
@@ -8696,7 +8697,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212182600';
+window.__MFA_BUILD_ID='20261212182800';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
