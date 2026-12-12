@@ -292,9 +292,12 @@ window.firebaseSyncFamilySpace = function(){
     payload.joinCode = code; payload.familyId = code;
     payload.cloudUpdatedAt = Date.now();
     payload.ownerUid = (space && space.ownerUid) || currentUid;
-    payload.memberUids = payload.memberUids && payload.memberUids.length ? payload.memberUids : [currentUid];
-    return famDoc(code).set({ space: payload, joinCode: code, ownerUid: payload.ownerUid, memberUids: payload.memberUids, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true })
+    payload.memberUids = payload.memberUids && payload.memberUids.length ? payload.memberUids : [];
+    return mergeMemberUids(code, payload.memberUids).then(function(uids){
+      payload.memberUids = uids;
+      return famDoc(code).set({ space: payload, joinCode: code, ownerUid: payload.ownerUid, memberUids: uids, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true })
       .then(function(){ window.firebaseWatchFamily(code); return { familyId: code, joinCode: code, code: code }; });
+    });
   };
   // Re-join / re-sync an existing family (already a member locally)
   window.firebaseJoinFamily = function(code){
