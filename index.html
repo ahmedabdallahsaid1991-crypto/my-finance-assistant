@@ -1643,7 +1643,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261212185800"></script><script>
+<script src="./firebase-app.js?v=20261212190000"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -8792,7 +8792,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212185800';
+window.__MFA_BUILD_ID='20261212190000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8899,9 +8899,11 @@ window.__MFA_BUILD_ID='20261212185800';
     var b=d.querySelector('.bd'); if(!b) return;
     b.innerHTML='<div class="row wrap" style="gap:6px;margin-bottom:10px">'
       +'<button class="btn small" id="tabDua">🤲 الأدعية</button>'
-      +'<button class="btn small" id="tabAdhkar">🌤️ أذكار الصباح والمساء</button></div><div id="duaPane"></div>';
+      +'<button class="btn small" id="tabAdhkar">🌤️ أذكار الصباح والمساء</button>'
+      +'<button class="btn small" id="tabNames">✨ أسماء الله الحسنى</button></div><div id="duaPane"></div>';
     b.querySelector('#tabDua').onclick=function(){ window.__duaList(); };
     b.querySelector('#tabAdhkar').onclick=function(){ window.__mfaAdhkarOpen(); };
+    b.querySelector('#tabNames').onclick=function(){ window.__mfaNamesOpen(); };
     window.__duaList();
   };
   window.__duaList=function(){
@@ -8957,6 +8959,35 @@ window.__MFA_BUILD_ID='20261212185800';
       });
       var rs=pane.querySelector('#dhReset'); if(rs) rs.onclick=function(){ try{ localStorage.removeItem('mfa_dhikr'); }catch(e){} window.__mfaAdhkarOpen(); };
     }).catch(function(){ pane.innerHTML='<div style="color:#e88">مش قادر أجيب الأذكار — جرّب تاني.</div>'; });
+  };
+  /* أسماء الله الحسنى: الاسم ومعناه المختصر، وعلامة «قريت» بتتحفظ على الجهاز */
+  window.__mfaNamesOpen=function(){
+    var pane=document.getElementById('duaPane'); if(!pane) return;
+    pane.innerHTML='<div style="color:#9fc4ba">بيجيب الأسماء…</div>';
+    function seen(){ try{ return JSON.parse(localStorage.getItem('mfa_names_seen')||'{}'); }catch(e){ return {}; } }
+    function mark(id,on){ var o=seen(); if(on) o[id]=1; else delete o[id]; try{ localStorage.setItem('mfa_names_seen',JSON.stringify(o)); }catch(e){} }
+    fetch('names.json?cb='+Date.now()).then(function(r){ return r.json(); }).then(function(j){
+      var items=j.items||[];
+      function paint(){
+        var o=seen(), n=items.filter(function(x){ return o[x.id]; }).length;
+        pane.innerHTML='<div class="row between wrap" style="margin-bottom:8px"><span class="muted tiny">قريت '+n+' من '+items.length+'</span>'
+          +'<button class="btn small" id="nmReset">ابدأ من جديد</button></div>'
+          + items.map(function(x){
+            var done=!!o[x.id];
+            return '<div class="card section" style="margin-bottom:8px;'+(done?'border-color:#48d6a0':'')+'">'
+              +'<div class="row between wrap" style="gap:8px;align-items:center">'
+              +'<b style="font-family:\'Noto Naskh Arabic\',Georgia,serif;font-size:20px;color:#f0d9a8">'+e2(x.name)+'</b>'
+              +'<button class="btn small'+(done?'':' primary')+'" data-nm="'+x.id+'">'+(done?'تمّ ✅':'قريت')+'</button></div>'
+              +'<div class="muted" style="margin-top:6px;line-height:1.9">'+e2(x.meaning)+'</div></div>';
+          }).join('')
+          +'<div class="src">المصدر: '+e2(j.source||'')+' — '+e2(j.attribution||'')+' ('+e2(j.license||'')+'). الأسماء ومعانيها منشورة كما هي.</div>';
+        [].forEach.call(pane.querySelectorAll('[data-nm]'),function(btn){
+          btn.onclick=function(){ var id=btn.getAttribute('data-nm'); mark(id, !seen()[id]); paint(); };
+        });
+        var rs=pane.querySelector('#nmReset'); if(rs) rs.onclick=function(){ try{ localStorage.removeItem('mfa_names_seen'); }catch(e){} paint(); };
+      }
+      paint();
+    }).catch(function(){ pane.innerHTML='<div style="color:#e88">مش قادر أجيب الأسماء — جرّب تاني.</div>'; });
   };
   window.__munaDuaCardHtml='<div class="card section" id="munaDuaCard"><h3>🤲 أدعية من حصن المسلم</h3>'
     +'<div class="muted tiny">أدعية الهم والدين والسفر واللباس وغيرها، بنصها المنشور ومصدرها.</div>'
