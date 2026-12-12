@@ -49,6 +49,16 @@
   }
   var auth = firebase.auth();
   var db = firebase.firestore();
+  /* one quiet error handler for every live listener: a refused path stops instead of throwing uncaught */
+  function quietListen(ref, onNext){
+    try{
+      return ref.onSnapshot(onNext, function(err){
+        var c=(err&&err.code)||'';
+        if(c==='permission-denied'||c==='firestore/permission-denied'){ try{ console.info('[MFA] listener stopped - no access to that path'); }catch(e){} }
+        else { try{ console.warn('[MFA] listener error', c); }catch(e){} }
+      });
+    }catch(e){ try{ console.warn('[MFA] listener setup failed', e&&e.code); }catch(x){} return function(){}; }
+  }
   /* 7.9.48: الكاش المحلي الدايم - أي كتابة بتتسجل على الجهاز الأول وتتبعت لوحدها لما النت يرجع */
   try{
     db.enablePersistence({ synchronizeTabs: true }).catch(function(e){
@@ -356,7 +366,7 @@ window.firebaseSyncFamilySpace = function(){
     if(dmUnsub){ try{ dmUnsub(); }catch(e){} dmUnsub=null; }
     var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
     var code = s && famCodeOf(s); if(!code) return;
-    dmUnsub = famDoc(code).collection('direct').where('chatId','==',String(chatId)).limit(200).onSnapshot(function(qs){
+    dmUnsub = quietListen(famDoc(code).collection('direct').where('chatId','==',String(chatId)).limit(200), function(qs){
       var msgs=[]; qs.forEach(function(d){ var m=d.data()||{}; if(!m.id) m.id=d.id; msgs.push(m); });
       try{ if(window.__MFA_mergeDirectMsgs) window.__MFA_mergeDirectMsgs(chatId, msgs); }catch(e){}
     }, function(e){ console.warn('dm watch', e); try{ window.__mfaDMWatchError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){} });
@@ -366,7 +376,7 @@ window.firebaseSyncFamilySpace = function(){
     if(!currentUid || !code || watchedReqCode === code) return;
     watchedReqCode = code;
     if(reqUnsub) reqUnsub();
-    reqUnsub = famDoc(code).collection('requests').where('status', '==', 'pending').onSnapshot(function(qs){
+    reqUnsub = quietListen(famDoc(code).collection('requests').where('status', '==', 'pending'), function(qs){
       var reqs = [];
       qs.forEach(function(d){ var r = d.data(); if(r) reqs.push(Object.assign({ uid: d.id }, r)); });
       if(window.__MFA_setJoinRequests) window.__MFA_setJoinRequests(code, reqs);
@@ -377,7 +387,7 @@ window.firebaseSyncFamilySpace = function(){
     if(!currentUid || !code || watchedMyCode === code) return;
     watchedMyCode = code;
     if(myReqUnsub) myReqUnsub();
-    myReqUnsub = reqDoc(code, currentUid).onSnapshot(function(snap){
+    myReqUnsub = quietListen(reqDoc(code, currentUid), function(snap){
       if(!snap.exists) return;
       var r = snap.data(); if(!r) return;
       if(r.status === 'accepted' && window.__MFA_onJoinAccepted) window.__MFA_onJoinAccepted(code);
@@ -479,7 +489,7 @@ window.firebaseSyncFamilySpace = function(){
   }
   function listenCandidates(code, callId){
     if(__candUnsub){ try{ __candUnsub(); }catch(e){} }
-    __candUnsub = callDoc(code, callId).collection('candidates').onSnapshot(function(qs){
+    __candUnsub = quietListen(callDoc(code, callId).collection('candidates'), function(qs){
       qs.docChanges().forEach(function(ch){
         if(ch.type !== 'added') return;
         var d = ch.doc.data(); if(!d || d.from === currentUid || !__pc) return;
@@ -532,7 +542,7 @@ window.firebaseSyncFamilySpace = function(){
     }).then(function(){
       if(window.__MFA_callStatus) window.__MFA_callStatus('بيرن... مستني الطرف التاني يرد');
       listenCandidates(code, callId);
-      __callUnsub = callDoc(code, callId).onSnapshot(function(snap){
+      __callUnsub = quietListen(callDoc(code, callId), function(snap){
         if(!snap.exists) return;
         var d = snap.data();
         if(d.answer && __pc && !__pc.currentRemoteDescription){
@@ -580,7 +590,7 @@ window.firebaseSyncFamilySpace = function(){
     }).then(function(){
       if(window.__MFA_callStatus) window.__MFA_callStatus('جاري الربط...');
       listenCandidates(code, callId);
-      __callUnsub = callDoc(code, callId).onSnapshot(function(snap){ if(snap.exists && snap.data().status === 'ended') window.firebaseEndCall(); });
+      __callUnsub = quietListen(callDoc(code, callId), function(snap){ if(snap.exists && snap.data().status === 'ended') window.firebaseEndCall(); });
     }).catch(function(e){
       console.warn(e);
       if(window.__MFA_callStatus) window.__MFA_callStatus('اسمح للميكروفون' + (withVideo ? ' والكاميرا' : '') + ' عشان المكالمة تشتغل');
@@ -596,7 +606,7 @@ window.firebaseSyncFamilySpace = function(){
   window.firebaseWatchCalls = function(code){
     if(!currentUid || !code) return;
     window.__MFA_currentFamilyCode = code;
-    famDoc(code).collection('calls').where('status', '==', 'ringing').onSnapshot(function(qs){
+    quietListen(famDoc(code).collection('calls').where('status', '==', 'ringing'), function(qs){
       qs.forEach(function(doc){
         var d = doc.data(); if(!d || d.from === currentUid) return;
         var myEmail = (window.__MFA_getProfileEmail && window.__MFA_getProfileEmail()) || '';
