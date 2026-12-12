@@ -1075,7 +1075,57 @@ function arKind(v){ var x=String(v||'').trim().toLowerCase();
   if(x==='card'||x==='بطاقة') return 'بطاقة';
   if(x==='wallet'||x==='محفظة') return 'محفظة إلكترونية';
   return String(v||'حساب'); }
-function wallets(s){return `<div class="row between wrap"><span class="muted">الرصيد الإجمالي: ${money(totalBase(s))}</span><button class="btn primary" data-action="new-wallet">＋ إضافة محفظة</button></div><div class="grid section">${s.wallets.map(w=>`<div class="card"><div class="row between"><b>${esc(w.name)}</b><span class="pill">${esc(w.currency)}</span></div><div class="stat-value">${money(walletBalance(s,w),w.currency)}</div><div class="muted tiny">${esc(arKind(w.kind))}</div><div class="row wrap" style="margin-top:12px"><button class="btn small" data-edit-wallet="${w.id}">تعديل</button><button class="btn small" data-transfer="${w.id}">تحويل</button><button class="btn small danger" data-delete-wallet="${w.id}">حذف</button></div></div>`).join('')}</div><div class="card section"><h3>ملاحظة عن العملات</h3><p class="muted">كل محفظة تحتفظ برصيدها بعملتها. أسعار التحويل الحالية تُدخل يدويًا من الإعدادات، ولا يتم جلب أسعار حية في ملف HTML المستقل.</p></div>`}
+function wallets(s){return `<div class="row between wrap"><span class="muted">الرصيد الإجمالي: ${money(totalBase(s))}</span><button class="btn primary" data-action="new-wallet">＋ إضافة محفظة</button></div><div class="grid section">${s.wallets.map(w=>`<div class="card"><div class="row between"><b>${esc(w.name)}</b><span class="pill">${esc(w.currency)}</span></div><div class="stat-value">${money(walletBalance(s,w),w.currency)}</div><div class="muted tiny">${esc(arKind(w.kind))}</div><div class="row wrap" style="margin-top:12px"><button class="btn small" data-edit-wallet="${w.id}">تعديل</button><button class="btn small" data-transfer="${w.id}">تحويل</button><button class="btn small danger" data-delete-wallet="${w.id}">حذف</button></div></div>`).join('')}</div>${loansCard(s)}<div class="card section"><h3>ملاحظة عن العملات</h3><p class="muted">كل محفظة تحتفظ برصيدها بعملتها. أسعار التحويل الحالية تُدخل يدويًا من الإعدادات، ولا يتم جلب أسعار حية في ملف HTML المستقل.</p></div>`}
+function loansCard(s){
+  var L=(s.loans||[]).filter(function(x){ return x && !x.settled; });
+  var tot=L.reduce(function(a,x){ return a+(Number(x.amount)||0); },0);
+  var rows=L.length?L.map(function(x){
+    var due=x.due?(' · مستحقة '+esc(String(x.due))):'';
+    return '<div class="item"><div class="item-main"><b>'+esc(x.person||'حد')+'</b>'
+      +'<small>'+money(x.amount,x.currency||'EGP')+due+(x.note?(' · '+esc(String(x.note))):'')+'</small></div>'
+      +'<div class="row"><button class="btn small primary" onclick="__mfaLoanSettle(\''+x.id+'\')">استلمتها</button>'
+      +'<button class="btn small danger" onclick="__mfaLoanDel(\''+x.id+'\')">×</button></div></div>';
+  }).join(''):'<div class="muted tiny" style="padding:8px 0">مفيش حد عليك فلوس ليه لحد دلوقتي.</div>';
+  return '<div class="card section" style="border-color:#f5c76a"><div class="row between wrap"><h3 style="margin:0">فلوس عند الناس</h3>'
+    +'<span class="pill gold">'+money(tot)+'</span></div>'
+    +'<p class="muted tiny" style="margin:6px 0 8px">اللي انت سلفته لحد ولسه مرجعش. لما تستلمه، اضغط «استلمتها» وهي تتسجل دخل في المحفظة.</p>'
+    +'<div class="list">'+rows+'</div>'
+    +'<button class="btn small primary" style="margin-top:8px" onclick="__mfaLoanNew()">＋ سلفة جديدة</button></div>';
+}
+window.__mfaLoanNew=function(){
+  var s=current();
+  simpleModal('سلفة جديدة','<div class="form-grid">'
+    +field('اسم الشخص','loanPerson','مثال: محمد')
+    +field('المبلغ','loanAmount','0','number')
+    +field('التاريخ','loanDate',(typeof today==='function'?today():new Date().toISOString().slice(0,10)),'date')
+    +field('مفروض ترجع امتى (اختياري)','loanDue','','date')
+    +field('ملاحظة (اختياري)','loanNote','مثال: سلفة شهر')
+    +'</div><button id="saveSimple" class="btn primary section">حفظ</button>',function(){
+      var person=document.getElementById('loanPerson').value.trim();
+      var amount=Number(document.getElementById('loanAmount').value);
+      if(!person||!(amount>0)) return toast('اكتب الاسم والمبلغ');
+      s.loans=s.loans||[];
+      s.loans.push({id:uid(),person:person,amount:amount,currency:'EGP',
+        date:document.getElementById('loanDate').value||'',
+        due:document.getElementById('loanDue').value||'',
+        note:document.getElementById('loanNote').value.trim(),settled:false});
+      persist(); render(); toast('اتسجلت السلفة ✅');
+    });
+};
+window.__mfaLoanSettle=function(id){
+  var s=current(); var x=(s.loans||[]).filter(function(y){ return y.id===id; })[0]; if(!x) return;
+  var w=(s.wallets||[])[0]; if(!w) return toast('ضيف محفظة الأول');
+  x.settled=true; x.settledAt=(typeof today==='function'?today():'');
+  s.transactions=s.transactions||[];
+  s.transactions.push({id:uid(),type:'income',amount:Number(x.amount)||0,walletId:w.id,
+    date:(typeof today==='function'?today():new Date().toISOString().slice(0,10)),
+    title:'استرداد سلفة من '+(x.person||''),category:'سلف',byName:(db.profile&&db.profile.name)||''});
+  persist(); render(); toast('اتسجلت دخل في '+w.name+' ✅');
+};
+window.__mfaLoanDel=function(id){
+  var s=current(); s.loans=(s.loans||[]).filter(function(y){ return y.id!==id; });
+  persist(); render();
+};
 function budgets(s){
  const month=budgetMonth||monthKey();
  const expenseFor=(category,key)=>sum(s.transactions.filter(t=>t.type==='expense'&&!t.transfer&&t.category===category&&t.date?.startsWith(key)),t=>toBase(t.amount,t.currency));
@@ -1443,7 +1493,7 @@ function currentAssetPrice(asset){
 }
 
 function notifyUser(title, body){ try{ db.notifications=db.notifications||[]; db.notifications.unshift({id:uid(),title:title,body:body||'',time:new Date().toLocaleString('en-GB'),read:false}); if(db.notifications.length>50) db.notifications.length=50; }catch(e){} try{ if('Notification' in window && Notification.permission==='granted'){ new Notification(title, {body: body}); } }catch(e){} }
-function requestPushNotifications(){ if(!('Notification' in window)){ toast('المتصفح مش بيدعم الإشعارات'); return; } Notification.requestPermission().then(function(p){ if(p==='granted'){ toast('تم تفعيل الإشعارات ✅'); if(window.firebaseRequestPush) window.firebaseRequestPush(); } else { toast('الإشعارات مش مفعّلة'); } }); }
+function requestPushNotifications(){ try{ if(/iPad|iPhone|iPod/.test(navigator.userAgent||'') && !(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true)){ if(window.__mfaIosInstall) window.__mfaIosInstall(); return; } }catch(e){} if(!('Notification' in window)){ toast('المتصفح مش بيدعم الإشعارات'); return; } Notification.requestPermission().then(function(p){ if(p==='granted'){ toast('تم تفعيل الإشعارات ✅'); if(window.firebaseRequestPush) window.firebaseRequestPush(); } else { toast('الإشعارات مش مفعّلة'); } }); }
 function checkPriceAlerts(){ var alerts=db.priceAlerts||[]; if(!alerts.length) return; db.settings.notifiedAlerts=db.settings.notifiedAlerts||[]; var hit=false; alerts.forEach(function(a){ if(db.settings.notifiedAlerts.indexOf(a.id)>=0) return; var cur=currentAssetPrice(a.asset); if(!cur) return; var reached=(a.dir==='above'&&cur>=Number(a.value))||(a.dir==='below'&&cur<=Number(a.value)); if(reached){ db.settings.notifiedAlerts.push(a.id); hit=true; var msg='سعر '+a.asset+' وصل '+Number(cur).toLocaleString('en-GB')+' (هدفك: '+Number(a.value).toLocaleString('en-GB')+')'; toast('🔔 تنبيه سعر: '+msg); notifyUser('🔔 تنبيه سعر', msg); } }); if(hit) persist(); }
 function pricesPage(){
   var lp = db.livePrices||null;
@@ -1593,7 +1643,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261212185400"></script><script>
+<script src="./firebase-app.js?v=20261212185600"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -4586,7 +4636,11 @@ function sendDM(){
   function sw(){ return ('serviceWorker' in navigator)?navigator.serviceWorker.ready:Promise.reject(new Error('no sw')); }
   function post(type){ try{ sw().then(function(r){ if(r.active) r.active.postMessage({type:type}); }); }catch(e){} }
 
+  /* على الآيفون مفيش إشعارات لموقع في التاب: لازم يكون مثبّت على الشاشة الرئيسية */
+  function iosNeedsInstall(){ try{ var ios=/iPad|iPhone|iPod/.test(navigator.userAgent||''); if(!ios) return false;
+    var inst=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true; return !inst; }catch(e){ return false; } }
   window.__mfaAlertsEnable=function(){
+    if(iosNeedsInstall()){ try{ if(window.__mfaIosInstall) window.__mfaIosInstall(); }catch(e){} return; }
     if(!('Notification' in window)){ try{ toast('المتصفح ده مش بيدعم الإشعارات.'); }catch(e){} return; }
     Notification.requestPermission().then(function(p){
       if(p!=='granted'){ try{ toast('من غير إذن الإشعارات مش هتوصل — تقدر تسمح بيها من إعدادات الموقع في كروم.'); }catch(e){} paint(); return; }
@@ -4608,6 +4662,7 @@ function sendDM(){
     paint();
   };
   window.__mfaAlertsTest=function(){
+    if(iosNeedsInstall()){ try{ if(window.__mfaIosInstall) window.__mfaIosInstall(); }catch(e){} return; }
     if(!('Notification' in window)){ try{ toast('المتصفح ده مش بيدعم الإشعارات.'); }catch(e){} return; }
     Notification.requestPermission().then(function(p){
       if(p!=='granted'){ try{ toast('لازم تسمح بالإشعارات الأول.'); }catch(e){} return; }
@@ -8737,7 +8792,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212185400';
+window.__MFA_BUILD_ID='20261212185600';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
