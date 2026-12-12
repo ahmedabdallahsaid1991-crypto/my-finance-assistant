@@ -6748,13 +6748,16 @@ function sendDM(){
   /* ---------- paint ---------- */
   var PRAYERS=['الفجر','الظهر','العصر','المغرب','العشاء'];
   function paint(){
+    if(window.__munaPainting){ return; }
+    window.__munaPainting=1;
+    try{
     var view=document.getElementById('view'); if(!view) return;
     var d=day(false)||{p:[0,0,0,0,0],n:0,f:0,am:0,ae:0,tz:0,q:0};
     var mine=monthPts((store(false)||{}));
     var rk=rank();
     var rankPos=rk.findIndex(function(x){ return x.email===me(); })+1;
 
-    var html='<div class="card" style="background:linear-gradient(135deg,#1754c8,#0e9aa7);color:#fff">'
+    var html='<div class="card" id="munaPtsCard" style="background:linear-gradient(135deg,#1754c8,#0e9aa7);color:#fff">'
       +'<div class="row between"><div><div style="font-size:13px;opacity:.9">نقاطك الشهر ده</div><div style="font-size:34px;font-weight:800">'+mine+'</div></div>'
       +'<div style="text-align:left"><div style="font-size:13px;opacity:.9">ترتيبك</div><div style="font-size:24px;font-weight:800">'+(rankPos||'—')+'</div></div></div>'
       +'<div class="muted tiny" style="color:#fff;opacity:.85;margin-top:6px">نقاط بس — مفيش تحويل لفلوس في النسخة دي.</div></div>';
@@ -6845,6 +6848,7 @@ function sendDM(){
     try{ if(window.__munaQuizAfterPaint) window.__munaQuizAfterPaint(); }catch(e){}
     try{ if(window.__munaBooksAfterPaint) window.__munaBooksAfterPaint(); }catch(e){}
     loadData(function(){ try{ window.munaHadithSearch(''); }catch(e){} if(window.__munaData && !window.__munaDataPainted){ window.__munaDataPainted=1; try{ paint(); }catch(e){} } });
+    } finally { window.__munaPainting=0; }
   }
 
   window.munaShowAdh=function(){
@@ -6881,7 +6885,7 @@ function sendDM(){
   if(typeof _render==='function'){
     window.render=function(){
       try{ _render.apply(this,arguments); }catch(e){ console.warn('render',e); }
-      try{ ensureMeta(); ensureNav(); if(window.page==='munafisun'){ paint(); } }catch(e){}
+      try{ ensureMeta(); ensureNav(); if(window.page==='munafisun' && !document.getElementById('munaPtsCard')){ paint(); } }catch(e){}
     };
   }
   window.__munaPaint=paint;
@@ -7094,7 +7098,7 @@ function sendDM(){
       var v=document.getElementById('view'); if(!v) return;
       var pt=document.getElementById('pageTitle'); if(pt && pt.textContent!=='المتنافسون') pt.textContent='المتنافسون';
       var ps=document.getElementById('pageSub'); if(ps) ps.textContent='نافس عيلتك في الطاعات';
-      if(!document.getElementById('munaMoneyCard') && window.__munaPaint) window.__munaPaint();
+      if(!document.getElementById('munaPtsCard') && window.__munaPaint) window.__munaPaint();
     }catch(e){ console.warn('muna fix',e); }
   }
   var _gp=window.goPage;
@@ -7115,7 +7119,7 @@ function sendDM(){
       var pt=document.getElementById('pageTitle'); if(pt && pt.textContent!=='المتنافسون') pt.textContent='المتنافسون';
       var ps=document.getElementById('pageSub'); if(ps) ps.textContent='نافس عيلتك في الطاعات';
       document.body.classList.add('muna-on');
-      if(!document.getElementById('munaMoneyCard') && window.__munaPaint) window.__munaPaint();
+      if(!document.getElementById('munaPtsCard') && window.__munaPaint) window.__munaPaint();
     }catch(e){ console.warn('muna tick',e); }
   }
   setInterval(tick, 700);
@@ -8479,7 +8483,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212100455';
+window.__MFA_BUILD_ID='20261212100812';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
