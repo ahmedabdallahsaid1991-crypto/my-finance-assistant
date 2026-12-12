@@ -727,7 +727,9 @@ window.firebaseSignOut = function(){
       loginDebug('مفيش مستخدم داخل - الدخول بالبريد وكلمة المرور. الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120));
       try{
         if(navigator.serviceWorker){
-          navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); });
+          /* مش بنلغي الـ service worker هنا: الإلغاء كان بيحصل في نفس اللحظة اللي الصفحة بتحدّثه فيها،
+             فكان بيطلع 3 أخطاء في الكونسول مع كل تحميل. الكاش بيتفضّى زي الأول، والـ sw بيجيب
+             index.html و firebase-app.js من الشبكة الأول، فمفيش نسخة قديمة بتتخبى. */
           if(window.caches) caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
         }
       }catch(e){}
