@@ -881,6 +881,17 @@ db.spaces.forEach(s=>{if(!s.joinCode)s.joinCode=makeJoinCode();if(Array.isArray(
 function current(){return db.spaces.find(s=>s.id===db.activeSpace)||db.spaces[0]}
 function persist(){
   var _u=window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid(); if(_u) db.ownerUid=_u;
+  /* v1 - أي حركة بتتسجل من غير صاحب، بنكتب صاحب المساحة الحالية عليها (سريع، فويس، متكرر، استيراد) */
+  try{
+    var _em=String((db.profile&&db.profile.email)||'').toLowerCase();
+    var _nm=String((db.profile&&db.profile.name)||'').trim();
+    var _sp=current();
+    (_sp&&_sp.transactions||[]).forEach(function(t){
+      if(!t||t.transfer) return;
+      if(!t.by && _em) t.by=_em;
+      if(!t.byName && _nm) t.byName=_nm;
+    });
+  }catch(e){}
   var saved=false;
   try{ localStorage.setItem(KEY,JSON.stringify(db)); saved=true; }
   catch(e){
@@ -1518,7 +1529,15 @@ window.__MFA_applySignupIdentity = function(name, email){
   window.firebaseEmailSignup=function(familyName,email,pass){
     var p=orig.apply(this,arguments);
     try{
-      if(p&&p.then) p.then(function(){ try{ window.__MFA_applySignupIdentity(familyName,email); }catch(e){} }).catch(function(){});
+      if(p&&p.then) p.then(function(){
+        try{ window.__MFA_applySignupIdentity(familyName,email); }catch(e){}
+        try{
+          var uid=window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid();
+          if(!uid && window.firebaseEmailLogin && email && pass){
+            window.firebaseEmailLogin(email,pass).catch(function(){});
+          }
+        }catch(e){}
+      }).catch(function(){});
     }catch(e){}
     return p;
   };
@@ -6467,6 +6486,45 @@ function sendDM(){
     }).sort(function(a,b){ return b.pts-a.pts; });
   }
 
+  /* v1 - الترتيب الشهر ده في أول الصفحة: مين في المقدمة، الفرق، وأقرب طريق يقفّل الفرق.
+     النقاط زي ما هي، مفيش أي تغيير في الجدول — بنقرا منه بس. */
+  window.__munaStandingHtml=function(){
+    try{
+      var sorted=rank().slice().sort(function(a,b){ return b.pts-a.pts; });
+      var meEm=me();
+      var idx=-1; sorted.forEach(function(x,i){ if(x.email===meEm) idx=i; });
+      var mine=idx>=0?sorted[idx]:{name:(db.profile&&db.profile.name)||'أنت',pts:0};
+      var h='<div class="card section" id="munaStanding" style="border-color:#e6c877"><h3>🏆 مين كسب الشهر ده</h3>';
+      if(!sorted.length || sorted[0].pts===0){
+        h+='<p class="muted" style="line-height:1.9;margin:0">مفيش نقاط متسجلة الشهر ده لسه. أول واحد يسجل صلاة في وقتها ('+PTS.pray+' نقطة) يبقى في المقدمة.</p>';
+        return h+'</div>';
+      }
+      var lead=sorted[0], second=sorted[1];
+      h+='<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:22px">'+esc2(lead.name)+'</b><span class="muted tiny">في المقدمة بـ '+lead.pts+' نقطة</span></div>';
+      if(second) h+='<div class="muted tiny" style="margin-top:4px">الفرق عن اللي بعده ('+esc2(second.name)+'): <b>'+(lead.pts-second.pts)+'</b> نقطة</div>';
+      if(idx>0){
+        var above=sorted[idx-1], gap=Math.max(0,above.pts-mine.pts);
+        h+='<div style="margin-top:8px;line-height:1.9">انت رقم '+(idx+1)+' بـ <b>'+mine.pts+'</b> نقطة، وفاضل <b>'+gap+'</b> نقطة تلحق '+esc2(above.name)+'.</div>';
+        if(gap>0){
+          var np=Math.ceil(gap/Math.max(1,PTS.pray));
+          var route=np+' صلاة في وقتها (+'+(np*PTS.pray)+')';
+          if(PTS.quran>0){ var nq=Math.ceil(gap/PTS.quran); if(nq*PTS.quran<=np*PTS.pray) route='قراءة ورد قرآن '+nq+' مرة (+'+(nq*PTS.quran)+')'; }
+          h+='<div class="muted tiny" style="margin-top:6px">أقرب طريق تقفّل الفرق: '+route+'</div>';
+        }
+      } else {
+        h+='<div style="margin-top:8px">انت في المقدمة بـ <b>'+mine.pts+'</b> نقطة. حافظ على الفرق.</div>';
+      }
+      var max=Math.max(1,lead.pts);
+      h+='<div class="section">'+sorted.slice(0,5).map(function(x,i){
+        return '<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><b style="min-width:16px">'+(i+1)+'</b>'
+          +'<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(x.name)+'</span>'
+          +'<span class="muted tiny" style="min-width:34px;text-align:left">'+x.pts+'</span>'
+          +'<div style="flex:0 0 84px;height:8px;background:#0a2420;border-radius:99px;overflow:hidden"><div style="height:100%;width:'+Math.round(100*x.pts/max)+'%;background:linear-gradient(90deg,#c8a24a,#e6c877)"></div></div></div>';
+      }).join('')+'</div>';
+      return h+'</div>';
+    }catch(e){ return ''; }
+  };
+
   /* ---------- marks ---------- */
   /* v1 - نسخة من يوم المستخدم قبل أي تسجيل، عشان «تراجع» يرجّع الحالة زي ما كانت بالظبط */
   window.__munaSnap=function(){ try{ var d=day(true); return d?JSON.parse(JSON.stringify(d)):null; }catch(e){ return null; } };
@@ -6764,6 +6822,7 @@ function sendDM(){
       +'<div class="muted tiny">النصاب 85 جرام ذهب بسعر الجرام اللي في إعداداتك، والزكاة ٢٫٥٪. ده تقدير مبدئي مش فتوى.</div></div>';
 
     try{ var _pt=document.getElementById('pageTitle'); if(_pt) _pt.textContent='المتنافسون'; var _ps=document.getElementById('pageSub'); if(_ps) _ps.textContent='نافس عيلتك في الطاعات'; }catch(e){}
+    try{ if(window.__munaStandingHtml) html=window.__munaStandingHtml()+html; }catch(e){}
     try{ if(window.__munaRestoreCardHtml) html=window.__munaRestoreCardHtml()+html; }catch(e){}
     try{ if(window.__munaHeroHtml) html=window.__munaHeroHtml()+html; }catch(e){}
     try{ if(window.__munaTimesCardHtml) html+=window.__munaTimesCardHtml(); }catch(e){}
@@ -7424,7 +7483,19 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
         var v=document.getElementById('view');
         if(v){ if(pg==='munafisun') v.classList.add('muna-page'); else v.classList.remove('muna-page'); }
       }catch(e){}
-      return _gp.apply(this,arguments);
+      var _r=_gp.apply(this,arguments);
+      try{
+        if(pg==='munafisun'){
+          if(window.__munaPaint) window.__munaPaint();
+          var v2=document.getElementById('view');
+          if(v2 && !document.getElementById('munaStanding') && window.__munaStandingHtml){
+            var _d=document.createElement('div'); _d.innerHTML=window.__munaStandingHtml();
+            var _c=_d.firstElementChild;
+            if(_c) v2.insertBefore(_c, v2.firstChild);
+          }
+        }
+      }catch(e){}
+      return _r;
     };
   }
 })();
@@ -8402,7 +8473,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212091517';
+window.__MFA_BUILD_ID='20261212092701';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8855,7 +8926,7 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
 (function(){
   var t=null;
   function on(){ document.body.classList.add('mfa-typing'); if(t)clearTimeout(t); }
-  function off(){ if(t)clearTimeout(t); t=setTimeout(function(){ document.body.classList.remove('mfa-typing'); },250); }
+  function off(){ if(t)clearTimeout(t); t=null; document.body.classList.remove('mfa-typing'); }
   document.addEventListener('focusin',function(e){
     var el=e.target;
     if(el&&/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)&&el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='file'){ on(); try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_e){} }
