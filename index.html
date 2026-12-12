@@ -1593,7 +1593,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261212184600"></script><script>
+<script src="./firebase-app.js?v=20261212184800"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -3897,10 +3897,24 @@ function sendDM(){
       return false;
     }).reduce(function(a,t){ return a+base(t); },0);
   }
+  /* الالتزامات اللي لسه عليها الدور قبل آخر الشهر بتتحجز من الفاضي قبل ما نقسم على الأيام */
+  window.__mfaBillsReserve=function(s){
+    s=s||S(); if(!s) return 0;
+    var now=new Date(), mk=month();
+    var last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+    var today=now.getDate();
+    return (s.bills||[]).filter(function(b){
+      if(!b) return false;
+      if(String(b.paidMonth||'')===mk) return false;
+      var day=Math.max(1,Math.min(last,Number(b.day)||1));
+      return day>=today;
+    }).reduce(function(a,b){ return a+base(b); },0);
+  };
   window.__mfaDaily=function(s,m){
     s=s||S(); m=m||{};
-    var allow=num(m.allowance), spent=spentOf(s,m), left=allow-spent, days=daysLeft();
-    return {allow:allow,spent:spent,left:left,days:days,daily:allow>0?Math.max(0,Math.floor(left/days)):null};
+    var allow=num(m.allowance), spent=spentOf(s,m), reserve=window.__mfaBillsReserve(s);
+    var left=allow-spent-reserve, days=daysLeft();
+    return {allow:allow,spent:spent,reserve:reserve,left:left,days:days,daily:allow>0?Math.max(0,Math.floor(left/days)):null};
   };
   function meMember(s){
     try{ var me=myMember(s); if(me) return me; }catch(e){}
@@ -5086,12 +5100,14 @@ function sendDM(){
         if(me&&num(me.allowance)>0) return out;          /* عنده ميزانية شخصية - سيبها زي ما هي */
         var hm=houseMonth(s);
         if(!(hm>0)) return out;                          /* مفيش حاجة نعرضها */
-        var spent=monthSpent(s), left=hm-spent, days=daysLeftMonth();
+        var spent=monthSpent(s), reserve=(window.__mfaBillsReserve?window.__mfaBillsReserve(s):0), left=hm-spent-reserve, days=daysLeftMonth();
         var daily=Math.max(0,Math.floor(left/days));
         var over=left<0;
         return '<div class="card section mfa-daily'+(over?' mfa-daily-over':'')+'"><div class="mfa-daily-head"><h3>المسموح تصرفه النهاردة</h3><span class="mfa-daily-who">ميزانية البيت</span></div>'
           +'<div class="mfa-daily-num">'+M(over?0:daily)+'</div>'
-          +'<p class="mfa-daily-foot">محسوبة على ميزانية البيت الشهرية '+M(hm)+': صرفت منها '+M(spent)+'، فاضل '+M(left)+' على '+days+' يوم.'
+          +'<p class="mfa-daily-foot">محسوبة على ميزانية البيت الشهرية '+M(hm)+': صرفت منها '+M(spent)
+          +(reserve>0?('، ومحجوز لالتزامات لسه جايه قبل آخر الشهر '+M(reserve)):'')
+          +'، فاضل '+M(left)+' على '+days+' يوم.'
           +(over?' خلصت ميزانية الشهر ✅':'')
           +' مفيش ميزانية شخصية متحددة ليك، ولو حددت واحدة هتبقى هي الرقم اللي فوق.</p>'
           +'<div class="row wrap" style="gap:6px"><button class="btn small" onclick="__mfaSetAllow(\''+esc(String(me.email||me.id)) +'\',\''+esc(String(me.name||'أنت'))+'\')">حدد ميزانيتك الشخصية</button>'
@@ -8697,7 +8713,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212184600';
+window.__MFA_BUILD_ID='20261212184800';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
