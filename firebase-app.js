@@ -114,9 +114,7 @@
       /* حماية من المسح: لو اللي هنرفعه فاضي والسحابة فيها حركات أو محافظ، منكتبش فوقها */
       var _empty = true;
       try{ _empty = (data.spaces||[]).every(function(sp){
-        var tx=(sp.transactions||[]).length, bl=(sp.bills||[]).length;
-        var wal=(sp.wallets||[]).some(function(w){ return Number(w&&w.opening||0)!==0; });
-        return !tx && !bl && !wal; }); }catch(e){ _empty=false; }
+        return !((sp.transactions||[]).length) && !((sp.bills||[]).length); }); }catch(e){ _empty=false; }
       if(_empty){
         saving = true;
         status('بنتأكد من النسخة السحابية قبل الحفظ...', 'gold');
@@ -124,7 +122,7 @@
           var cd = (snap && snap.exists && snap.data() && snap.data().data) || null;
           var hasData = false;
           try{ hasData = !!(cd && (cd.spaces||[]).some(function(sp){
-            return (sp.transactions||[]).length || (sp.bills||[]).length || (sp.wallets||[]).some(function(w){ return Number(w&&w.opening||0)!==0; }); })); }catch(e){}
+            return (sp.transactions||[]).length || (sp.bills||[]).length; })); }catch(e){}
           if(hasData){
             saving = false;
             status('السحابة فيها بياناتك — مش هنكتب فوقها', 'red');
