@@ -878,6 +878,12 @@ const freshSpace=(name='مساحتي الشخصية',type='personal')=>({id:uid(
 function seed(){let s=freshSpace();s.id='personal';s.name='مساحتي الشخصية';let f=freshSpace('عائلتي','family');return {version:1,activeSpace:'personal',spaces:[s,f],settings:{theme:'light',language:'ar',baseCurrency:'EGP',rates:{USD:50,EUR:54,SAR:13.3,AED:13.6,GBP:64},gold21:4300,silverGram:55},profile:{name:'مستخدم',email:''},notifications:[]}}
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||seed();if(!db||!Array.isArray(db.spaces)||!db.spaces.length)db=seed();db.settings=db.settings||seed().settings;db.settings.rates={...seed().settings.rates,...(db.settings.rates||{})};db.profile=db.profile||{name:'مستخدم',email:''};db.directChats=db.directChats||[];if(!db.spaces.some(x=>x.type==='family')){let f=freshSpace('عائلتي','family');f.members=[{id:uid(),name:db.profile.name||'رب الأسرة',email:db.profile.email||'',role:'owner',permissions:{accounts:true,transactions:true,budgets:true,goals:true,assets:true,liabilities:true,reports:true,members:true}}];db.spaces.push(f);}
 db.spaces.forEach(s=>{if(!s.joinCode)s.joinCode=makeJoinCode();if(Array.isArray(s.wallets))s.wallets.forEach(w=>{if(w.opening==null)w.opening=0;if(!w.kind)w.kind='cash';if(!w.currency)w.currency='EGP';});if(!Array.isArray(s.wallets)||!s.wallets.length)s.wallets=[{id:'main-wallet',name:'المحفظة النقدية',kind:'cash',currency:'EGP',opening:0}];for(const k of ['members','wallets','transactions','budgets','bills','goals','assets','liabilities','chat','familyChat','statuses','groups'])if(!Array.isArray(s[k]))s[k]=[]})}catch(e){db=seed()}
+window.__MFA_cloudConflictPrompt=function(){
+  try{
+    simpleModal('في بيانات على السحابة','<p class="muted tiny">النسخة اللي على السحابة فيها حركات أو محافظ، والنسخة اللي على الجهاز فاضية. مش هنكتب فوق بياناتك. تحب نرجّع اللي في السحابة؟</p><div class="row wrap" style="gap:8px"><button class="btn primary" onclick="__mfaCloudRestore()">رجّع بياناتي من السحابة</button><button class="btn" onclick="closeModal()">سيبها زي ما هي</button></div>',function(){});
+  }catch(e){}
+};
+window.__mfaCloudRestore=function(){ try{ closeModal(); }catch(e){} try{ toast('بنجيب بياناتك من السحابة...'); }catch(e){} try{ window.__MFA_restoreFromCloud(); }catch(e){} };
 window.__MFA_resetLocalData=function(reason){
   try{
     try{ localStorage.setItem(KEY+'_backup_other_'+Date.now(), JSON.stringify(db)); }catch(e){}
@@ -2690,6 +2696,12 @@ function sendDM(){
   /* create the account, then send the join request - no family space of her own */
   window.__mfaJoinName=function(name,email){ return (String(name||'').trim()||String(email||'').trim()); };
   window.__mfaJoinSignup=function(name,email,pass,code){
+    try{
+      var _d=window.__MFA_getDB?window.__MFA_getDB():null;
+      var _pe=_d&&_d.profile?String(_d.profile.email||'').toLowerCase():'';
+      var _ne=String(email||'').trim().toLowerCase();
+      if(_d&&_pe&&_ne&&_pe!==_ne&&window.__MFA_resetLocalData){ window.__MFA_resetLocalData('join signup as '+_ne); }
+    }catch(e){}
     name=(name||'').trim(); email=(email||'').trim(); code=(code||'').trim().toUpperCase();
     var display=(name||email||'').trim();
     if(!display) return Promise.resolve({ok:false,err:'اكتب اسمك أو بريدك'});
@@ -8667,7 +8679,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212181500';
+window.__MFA_BUILD_ID='20261212182500';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
