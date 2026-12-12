@@ -1542,7 +1542,7 @@ window.__MFA_applySignupIdentity = function(name, email){
         });
       };
       return ensure().then(function(u){
-        if(u){ try{ window.__MFA_applySignupIdentity(familyName,email); }catch(e){} return res; }
+        if(u){ try{ var _m=document.getElementById('authMsg'); if(_m){ _m.textContent='تم إنشاء العائلة ✅'; _m.style.color=''; } }catch(e){} try{ window.__MFA_applySignupIdentity(familyName,email); }catch(e){} return res; }
         throw {code:'auth/no-session', message:'no session after create'};
       });
     });
@@ -8479,7 +8479,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212095934';
+window.__MFA_BUILD_ID='20261212100455';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
