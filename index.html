@@ -8402,7 +8402,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212090801';
+window.__MFA_BUILD_ID='20261212091033';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8842,6 +8842,25 @@ body{scroll-padding-bottom:120px}
       }catch(e){ try{ window.toast&&toast('التحميل مشتغلش على الجهاز ده — اضغط على الصورة طويل واحفظها'); }catch(e2){} }
     };
   };
+})();
+</script>
+<style>
+/* v1 - الأزرار العائمة مش تغطي أي خانة بتتكتب: بتختفي وقت الكتابة، والخانة بتتزحزح فوقهم */
+#view input, #view select, #view textarea{ scroll-margin-bottom:130px; }
+body.mfa-typing #floatChatBtn, body.mfa-typing #floatMicBtn, body.mfa-typing #fabMain,
+body.mfa-typing #fabAdd, body.mfa-typing #micBtn, body.mfa-typing #floatAIBtn,
+body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important; pointer-events:none !important; }
+</style>
+<script>
+(function(){
+  var t=null;
+  function on(){ document.body.classList.add('mfa-typing'); if(t)clearTimeout(t); }
+  function off(){ if(t)clearTimeout(t); t=setTimeout(function(){ document.body.classList.remove('mfa-typing'); },250); }
+  document.addEventListener('focusin',function(e){
+    var el=e.target;
+    if(el&&/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)&&el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='file'){ on(); try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_e){} }
+  },true);
+  document.addEventListener('focusout',function(){ off(); },true);
 })();
 </script>
 </body></html>
