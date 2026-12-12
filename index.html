@@ -1658,7 +1658,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261212191500"></script><script>
+<script src="./firebase-app.js?v=20261212211000"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -8807,7 +8807,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212191500';
+window.__MFA_BUILD_ID='20261212211000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8984,7 +8984,8 @@ window.__MFA_BUILD_ID='20261212191500';
     function seen(){ try{ return JSON.parse(localStorage.getItem('mfa_names_seen_'+(window.__mfaAcctKey?window.__mfaAcctKey():'guest'))||'{}'); }catch(e){ return {}; } }
     function mark(id,on){ var o=seen(); if(on) o[id]=1; else delete o[id]; try{ localStorage.setItem('mfa_names_seen_'+(window.__mfaAcctKey?window.__mfaAcctKey():'guest'),JSON.stringify(o)); }catch(e){} }
     fetch('names.json?cb='+Date.now()).then(function(r){ return r.json(); }).then(function(j){
-      var items=j.items||[];
+      /* سطر واحد قابل للرجوع: «اللَّه» مش ضمن الـ99 المعروضة — احذف .slice(1) ويرجع */
+      var items=(j.items||[]).slice(1);
       function paint(){
         var o=seen(), n=items.filter(function(x){ return o[x.id]; }).length;
         pane.innerHTML='<div class="row between wrap" style="margin-bottom:8px"><span class="muted tiny">قريت '+n+' من '+items.length+'</span>'
