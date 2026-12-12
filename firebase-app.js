@@ -416,8 +416,9 @@ window.firebaseSyncFamilySpace = function(){
   };
   window.firebaseWatchDirectMsgs = function(chatId){
     if(!currentUid || !chatId) return;
-    if(dmWatchChatId===chatId && dmUnsub) return;
-    dmWatchChatId = chatId;
+    var _key = currentUid + '::' + chatId;
+    if(dmWatchChatId===_key && dmUnsub) return;
+    dmWatchChatId = _key;
     if(dmUnsub){ try{ dmUnsub(); }catch(e){} dmUnsub=null; }
     var s = dmSpace();
     var code = s && famCodeOf(s); if(!code) return;
@@ -778,6 +779,8 @@ window.firebaseSignOut = function(){
   auth.onAuthStateChanged(function(user){
     if(user){ try{ var _soTs=+(sessionStorage.getItem('mfa_so_ts')||0); var _soFresh=_soTs>0 && (Date.now()-_soTs)<12000; if(sessionStorage.getItem('mfa_just_signed_out')==='1' && _soFresh){ sessionStorage.removeItem('mfa_just_signed_out'); sessionStorage.removeItem('mfa_so_ts'); try{ auth.signOut(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='flex';_a.style.visibility='visible';} }catch(e){} status('تم تسجيل الخروج ✅', 'green'); return; } }catch(e){} try{ if(window.__MFA_pendingInvite && window.__MFA_pendingInvite.code){ var _inv = window.__MFA_pendingInvite; window.__MFA_pendingInvite = null; try{ window.firebaseSendJoinRequest(_inv.code, {name: _inv.name||'عضو', email: user.email||'', photo: user.photoURL||'', familyRole: ''}).then(function(r){ try{ if(r === 'sent' && window.firebaseWatchMyRequest) window.firebaseWatchMyRequest(_inv.code); }catch(e){} if(window.__MFA_inviteResult) window.__MFA_inviteResult(r === 'sent' ? 'sent' : 'error', r); }).catch(function(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', (e&&e.code)||''); }); }catch(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', ''); } } }catch(e){} try{ if(window.__MFA_pendingFamilyName){ var _pdb = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_pdb){ _pdb.familyName = window.__MFA_pendingFamilyName; if(!_pdb.familyMembers || !_pdb.familyMembers.length){ _pdb.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } window.__MFA_pendingFamilyName = null; } }catch(e){} try{ localStorage.removeItem('mfa_guest'); }catch(e){}
       hideLoginDebug();
+      if(dmUnsub){ try{ dmUnsub(); }catch(e){} dmUnsub=null; }
+      dmWatchChatId = null;
       currentUid = user.uid;
       /* بيانات حساب تاني على نفس الجهاز: تتحفظ على جنب وتتشال قبل أي تحميل أو رفع */
       try{
