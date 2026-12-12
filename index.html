@@ -1204,7 +1204,8 @@ $('sideNav').onclick=e=>{let b=e.target.closest('[data-page]');if(b){document.bo
       setTimeout(function(){ try{ location.reload(); }catch(e){} },500);
     });
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
-      try{ reg.update(); }catch(e){}
+      /* مفيش reg.update() هنا: التسجيل نفسه بيعمل فحص للتحديث، والنداء اليدوي في نفس اللحظة
+         بيرمي «Failed to update a ServiceWorker» في الكونسول. الفحص الدوري تحت كفاية. */
       setInterval(function(){ try{ reg.update(); }catch(e){} }, 60*1000);
       document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ reg.update(); }catch(e){} } });
     }).catch(function(){});
@@ -5276,7 +5277,6 @@ function sendDM(){
           if(!nw) return;
           nw.addEventListener('statechange',function(){});
         });
-        try{ reg.update(); }catch(e){}
       }).catch(function(){});
     }
   }catch(e){}
@@ -8490,7 +8490,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212140407';
+window.__MFA_BUILD_ID='20261212141116';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
