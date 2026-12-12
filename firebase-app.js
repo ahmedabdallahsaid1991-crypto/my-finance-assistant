@@ -173,6 +173,20 @@
   window.firebaseLeaveFamily = function(code, uid){ if(!currentUid) return Promise.reject(new Error('no-user')); var ref = famDoc(code); return ref.get().then(function(snap){ if(!snap.exists) return false; var d = snap.data(); var sp = d.space||{}; sp.members = (sp.members||[]).filter(function(m){ return m.firebaseUid!==uid && m.id!==uid; }); var uids = (sp.memberUids||[]).filter(function(x){ return x!==uid; }); return ref.update({space: sp, memberUids: uids}).then(function(){ return true; }); }); };
 window.firebaseDeleteFamily = function(code){ if(!currentUid) return Promise.reject(new Error('no-user')); return famDoc(code).delete().then(function(){ return true; }); };
 window.firebaseRemoveSubSpaceRef = function(parentCode, subCode){ if(!currentUid) return Promise.reject(new Error('no-user')); var ref = famDoc(parentCode); return ref.get().then(function(snap){ if(!snap.exists) return false; var d = snap.data(); var sp = d.space||{}; sp.subSpaces = (sp.subSpaces||[]).filter(function(x){ return x.code!==subCode; }); return ref.update({space: sp}).then(function(){ return true; }); }); };
+  /* ممنوع نشيل عضو من مستند العيلة: أي كتابة لـ memberUids بتضم اللي موجود في السحابة كمان */
+  function mergeMemberUids(code, wanted){
+    wanted = (wanted||[]).filter(Boolean);
+    return famDoc(code).get().then(function(snap){
+      var cur = (snap && snap.exists && snap.data() && snap.data().memberUids) || [];
+      var out = [];
+      cur.concat(wanted).concat([currentUid]).forEach(function(u){ if(u && out.indexOf(u)<0) out.push(u); });
+      return out;
+    }).catch(function(){
+      var out = [];
+      wanted.concat([currentUid]).forEach(function(u){ if(u && out.indexOf(u)<0) out.push(u); });
+      return out;
+    });
+  }
 window.firebaseSyncFamilySpace = function(){
     if(!currentUid || famSyncing) return;
     try{
@@ -204,8 +218,10 @@ window.firebaseSyncFamilySpace = function(){
           var c = (e && e.code) || '';
           if(isOwner && (c === 'permission-denied' || c === 'not-found')){
             // First sync of a new family: create it (rules require the creator as the only member).
-            payload.memberUids = [currentUid];
-            ref.set({ space: payload, joinCode: famCodeOf(s), ownerUid: currentUid, memberUids: [currentUid], updatedAt: ts, updatedMs: ms }).then(done).catch(fail);
+            mergeMemberUids(famCodeOf(s), payload.memberUids || []).then(function(uids){
+              payload.memberUids = uids;
+              return ref.set({ space: payload, joinCode: famCodeOf(s), ownerUid: payload.ownerUid || currentUid, memberUids: uids, updatedAt: ts, updatedMs: ms });
+            }).then(done).catch(fail);
           } else { fail(e); }
         });
       }, 1500);
@@ -224,8 +240,10 @@ window.firebaseSyncFamilySpace = function(){
       }
       var other = space.familyId && space.familyId!==code ? space.familyId : (space.cloudFamilyId && space.cloudFamilyId!==code ? space.cloudFamilyId : null);
       var write = function(payload, ownerUid, memberUids){
-        return famDoc(code).set({ space: payload, joinCode: code, ownerUid: ownerUid, memberUids: memberUids, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true })
+        return mergeMemberUids(code, memberUids||[]).then(function(uids){
+        return famDoc(code).set({ space: payload, joinCode: code, ownerUid: ownerUid, memberUids: uids, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedMs: Date.now() }, { merge: true })
           .then(function(){ space.familyId=code; return 'migrated'; });
+        });
       };
       if(other){
         return famDoc(other).get().then(function(o){
