@@ -7498,10 +7498,15 @@ body.muna-on #floatChatBtn,body.muna-on #fabAdd,body.muna-on #floatAIBtn,body.mu
         if(pg==='munafisun'){
           if(window.__munaPaint) window.__munaPaint();
           var v2=document.getElementById('view');
-          if(v2 && !document.getElementById('munaStanding') && window.__munaStandingHtml){
-            var _d=document.createElement('div'); _d.innerHTML=window.__munaStandingHtml();
-            var _c=_d.firstElementChild;
-            if(_c) v2.insertBefore(_c, v2.firstChild);
+          if(v2 && window.__munaStandingHtml){
+            var _st=document.getElementById('munaStanding');
+            if(!_st){
+              var _d=document.createElement('div'); _d.innerHTML=window.__munaStandingHtml();
+              var _c=_d.firstElementChild;
+              if(_c) v2.insertBefore(_c, v2.firstChild);
+            } else if(v2.firstElementChild!==_st){
+              try{ v2.insertBefore(_st, v2.firstElementChild); }catch(e){}
+            }
           }
         }
       }catch(e){}
@@ -8483,7 +8488,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212100812';
+window.__MFA_BUILD_ID='20261212101055';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
