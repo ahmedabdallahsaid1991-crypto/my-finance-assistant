@@ -887,6 +887,8 @@ window.__mfaCloudRestore=function(){ try{ closeModal(); }catch(e){} try{ toast('
 window.__MFA_resetLocalData=function(reason){
   try{
     try{ localStorage.setItem(KEY+'_backup_other_'+Date.now(), JSON.stringify(db)); }catch(e){}
+    /* لازم نصفّر db قبل seed() وإلا المساحة الجديدة هتاخد اسم وبريد الحساب القديم */
+    db=null;
     var f=seed(); f.ownerUid=(window.__MFA_getFirebaseUid&&window.__MFA_getFirebaseUid())||'';
     db=f;
     try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){}
@@ -8679,7 +8681,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212182500';
+window.__MFA_BUILD_ID='20261212185500';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
