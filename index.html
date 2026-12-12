@@ -1593,7 +1593,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261212185200"></script><script>
+<script src="./firebase-app.js?v=20261212185400"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -2340,15 +2340,39 @@ function sendDM(){
   /* ---------- 13: first-run guidance ---------- */
   window.__mfaOnboard=function(){
     try{
-      var v=document.getElementById('view'); if(!v||v.querySelector('.onb')) return;
-      var s=cur(); if(!s||(s.transactions||[]).length) return;
-      var first=v.firstElementChild;
-      var html='<div class="card onb section"><h3>أهلاً بيك 👋 خلينا نبدأ</h3>'
-        +'<p class="muted tiny" style="margin:0 0 10px">الأرقام كلها صفر لحد ما تسجل أول حركة. الترتيب اللي بيمشي بسرعة:</p>'
-        +'<div class="row wrap" style="gap:8px"><button class="btn primary" onclick="newTx()">＋ سجّل أول حركة</button>'
-        +'<button class="btn" onclick="goPage(\'wallets\')">🏦 راجع محافظك</button>'
-        +'<button class="btn" onclick="goPage(\'family\')">👨‍👩‍👧 كوّن عيلتك</button></div></div>';
+      var v=document.getElementById('view'); if(!v) return;
+      var old=v.querySelector('.onb'); if(old) old.remove();
+      var s=cur(); if(!s) return;
+      var dismissed=false; try{ dismissed=localStorage.getItem('mfa_onb_done')==='1'; }catch(e){}
+      var hasOpening=(s.wallets||[]).some(function(w){ return Number(w&&w.opening||0)>0; }) || (s.transactions||[]).length>0;
+      var hasBudget=Number((s.periodLimits||{}).month||s.houseBudget||0)>0;
+      var hasTx=(s.transactions||[]).length>0;
+      var done=hasOpening&&hasBudget&&hasTx;
+      if(done || dismissed) return;
+      var ios=/iPad|iPhone|iPod/.test(navigator.userAgent||'');
+      var installed=false; try{ installed=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true; }catch(e){}
+      function step(ok,label,hint,btn,fn){
+        return '<div class="row between wrap" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line)">'
+          +'<div style="flex:1;min-width:180px"><b>'+(ok?'✅ ':'⬜ ')+esc(label)+'</b>'
+          +'<div class="muted tiny" style="margin-top:2px">'+esc(hint)+'</div></div>'
+          +(ok?'':'<button class="btn small primary" onclick="'+fn+'">'+esc(btn)+'</button>')+'</div>';
+      }
+      var n=(hasOpening?1:0)+(hasBudget?1:0)+(hasTx?1:0);
+      var html='<div class="card onb section" style="border-color:#f5c76a">'
+        +'<div class="row between wrap"><h3 style="margin:0">أهلاً بيك 👋 خلينا نبدأ</h3><span class="pill gold">'+n+' من 3</span></div>'
+        +'<p class="muted tiny" style="margin:6px 0 4px">ثلاث خطوات وبعدها الأرقام في الرئيسية هتبقى ليها معنى. تقدر تعملها في أي وقت.</p>'
+        +step(hasOpening,'رصيد البداية','كام فلوس معاك دلوقتي في المحفظة','حدده','__mfaAskOpening()')
+        +step(hasBudget,'ميزانية الشهر','الشهر ده مسموح تصرف كام','حددها','__mfaSetPeriodLimit(\'month\')')
+        +step(hasTx,'أول حركة','سجّل أول مصروف أو دخل','سجّلها','newTx()')
+        +(ios&&!installed?step(false,'ثبّت التطبيق على شاشتك','عشان الإشعارات تشتغل على الآيفون لازم تفتحه من الأيقونة: زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية»','إزاي','__mfaIosInstall()'):'')
+        +'<div class="row between wrap" style="margin-top:10px"><button class="btn small" onclick="goPage(\'family\')">كوّن عيلتك (اختياري)</button>'
+        +'<button class="btn small" onclick="localStorage.setItem(\'mfa_onb_done\',\'1\');render();">مش دلوقتي</button></div></div>';
       v.insertAdjacentHTML('afterbegin',html);
+    }catch(e){}
+  };
+  window.__mfaIosInstall=function(){
+    try{
+      simpleModal('ثبّت التطبيق على الآيفون','<p class="muted tiny" style="line-height:1.9">افتح التطبيق في سفاري، دوس زرار المشاركة تحت، وانزل لـ «إضافة إلى الشاشة الرئيسية». بعد كده افتحه من الأيقونة — كده الإشعارات تقدر توصل، والتطبيق يشتغل ملء الشاشة.</p><p class="muted tiny">ملاحظة صريحة: سفاري مش بيسمح بإشعارات لموقع في التاب العادي على الآيفون، فلازم الخطوة دي.</p>',function(){});
     }catch(e){}
   };
 
@@ -8713,7 +8737,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261212185200';
+window.__MFA_BUILD_ID='20261212185400';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
