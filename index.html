@@ -502,6 +502,11 @@ body.topmenu-open .top-dropdown{display:block}
 #bottomBar #mfaVoiceBtn.on{animation:mfaPulse 1.1s infinite}
 /* على الشاشة الكبيرة: زرار في الشريط العلوي جنب باقي الأزرار */
 .mfa-head #mfaVoiceBtn{width:38px;height:34px;border-radius:10px;box-shadow:none;display:grid;place-items:center;flex:0 0 auto}
+/* 7.9.71: زرار الإضافة كمان جوه الشريط تحت - مفيش زرار عايم فوق المحتوى */
+#bottomBar #fabMain{position:static;width:auto;height:auto;border-radius:12px;background:transparent;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 0;flex:0 0 36px;min-width:0;color:var(--muted);border:0}
+#bottomBar #fabMain .ico{width:40px;height:26px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#fff}
+#bottomBar #fabMain svg{width:19px;height:19px;transition:none}
+body.fab-open #bottomBar #fabMain svg{transform:none}
 .mfa-head #mfaVoiceBtn svg{width:18px;height:18px}
 .mfa-head #mfaVoiceBtn.on{background:linear-gradient(135deg,#ef4444,#f97316);animation:mfaPulse 1.1s infinite}
 </style>
@@ -1691,7 +1696,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261213205000"></script><script>
+<script src="./firebase-app.js?v=20261213205500"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -4644,10 +4649,28 @@ function sendDM(){
     b.title = 'سجل مصروف بصوتك';
     b.setAttribute('aria-label','سجل مصروف بصوتك');
   }
+  var fabOrig = null;
+  function fabDock(mobile, bar){
+    try{
+      var fab = document.getElementById('fabMain');
+      if(!fab) return;
+      if(fabOrig===null) fabOrig = fab.innerHTML;
+      if(mobile){
+        if(fab.parentNode!==bar){
+          fab.innerHTML = '<span class="ico">'+fabOrig+'</span>';
+          bar.insertBefore(fab, bar.children[1]||null);
+        }
+      }else if(fab.parentNode!==document.body){
+        fab.innerHTML = fabOrig;
+        document.body.appendChild(fab);
+      }
+    }catch(e){}
+  }
   function micDock(){
     try{
       var mobile = window.matchMedia('(max-width:700px)').matches;
-      var host = mobile ? document.getElementById('bottomBar')
+      var bar = document.getElementById('bottomBar');
+      var host = mobile ? bar
                         : (document.querySelector('.mfa-head .top-actions')||document.querySelector('.top-actions'));
       if(!host) return;
       if(b.parentNode!==host){
@@ -4655,6 +4678,7 @@ function sendDM(){
         else host.appendChild(b);
         micPaint(mobile);
       }
+      if(bar) fabDock(mobile, bar);
     }catch(e){}
   }
   b.onclick=function(){ window.__mfaVoiceStart(); };
@@ -8894,7 +8918,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261213205000';
+window.__MFA_BUILD_ID='20261213205500';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -9655,6 +9679,7 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
   #mfaStatusBtn,#topProfileEmail{display:none !important}
   #bottomBar{padding:6px 2px calc(6px + env(safe-area-inset-bottom));gap:0}
   #bottomBar .bb-item{font-size:9.5px}
+  #topProfileName{white-space:normal!important;line-height:1.2;max-height:2.6em;overflow:hidden;text-overflow:clip!important}
   .mfa-head .account-bar{max-width:38%}
 }
 #mfaSpaceStrip{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#1754c8,#0e9aa7);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;flex-wrap:wrap}
