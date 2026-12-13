@@ -514,6 +514,11 @@ body.fab-open #bottomBar #fabMain svg{transform:none}
 #famInput ~ .btn, #famInput ~ label.btn{padding:6px 7px!important;font-size:13px!important;flex:0 0 auto!important;line-height:1.1;min-height:34px}
 #view .card .row:has(#famInput){flex-wrap:wrap!important}
 #view .row{min-width:0}
+/* 7.9.73: صفوف الفواتير ما توسّعش الصفحة — بتلف بدل ما تخرج برّه الكارت */
+@media(max-width:430px){
+  #view .item{flex-wrap:wrap;min-width:0}
+  #view .item > .row{flex-wrap:wrap;justify-content:flex-start;min-width:0}
+}
 </style>
 </head>
 <body class="light">
@@ -1701,7 +1706,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261213210800"></script><script>
+<script src="./firebase-app.js?v=20261213211100"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -8923,7 +8928,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261213210800';
+window.__MFA_BUILD_ID='20261213211100';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
