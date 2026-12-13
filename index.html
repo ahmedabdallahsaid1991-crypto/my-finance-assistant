@@ -1658,7 +1658,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261213071500"></script><script>
+<script src="./firebase-app.js?v=20261213072000"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -8832,7 +8832,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261213071500';
+window.__MFA_BUILD_ID='20261213072000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -9484,7 +9484,7 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
       if(!b||norm(b.category)!==norm(cat)) return;
       var st=String(b.startMonth||'').slice(0,7);
       if(st && st>m) return;                 /* الحد بيسري من الشهر اللي اتعمل فيه، مش على اللي فات */
-      if(!best || Number(b.limit)>Number(best.limit)) best=b;
+      if(!best || Number(b.limit)<Number(best.limit)) best=b;   /* لو فيه أكتر من ميزانية لنفس التصنيف: التنبيه على الأقل، عشان ميتعارضش مع اللي صفحة الميزانيات بتوريه */
     });
     return best;
   }
