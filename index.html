@@ -1679,7 +1679,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261213172650"></script><script>
+<script src="./firebase-app.js?v=20261213172928"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -4054,17 +4054,7 @@ function sendDM(){
         function(){
           var el=document.getElementById('allowInput');
           var v=Math.max(0,Number(el&&el.value)||0);
-          var _oldAl=Number(m.allowance||0);
           m.allowance=v;
-          /* رب الأسرة: ميزانيته هي نفسها ميزانية الشهر — لما يمسحها تمسح معاها، عشان الشيك ليست والرئيسية ما يتناقضوش */
-          if(String(m.role||'')==='owner'){ try{
-            s.periodLimits=s.periodLimits||{};
-            if(v>0){ s.periodLimits.month=v; }
-            else{
-              if(Number(s.periodLimits.month||0)===_oldAl) s.periodLimits.month=0;
-              if(Number(s.houseBudget||0)===_oldAl) s.houseBudget=0;
-            }
-          }catch(e){} }
           try{ persist(); }catch(e){}
           try{ if(window.firebaseMarkDirty) window.firebaseMarkDirty(); }catch(e){}
           try{ closeModal(); }catch(e){}
@@ -4951,12 +4941,6 @@ function sendDM(){
           var v=Math.max(0,num(el&&el.value));
           s.periodLimits=s.periodLimits||{};
           s.periodLimits[key]=v;
-          if(key==='month'){ try{
-            var _emL=String((db.profile&&db.profile.email)||'').toLowerCase();
-            var _arrL=s.members||[];
-            var _own=_arrL.filter(function(mm){ return mm&&mm.role==='owner'; })[0] || _arrL.filter(function(mm){ return _emL && String((mm&&mm.email)||'').toLowerCase()===_emL; })[0];
-            if(_own) _own.allowance=v;
-          }catch(e){} }
           try{ persist(); }catch(e){}
           try{ closeModal(); }catch(e){}
           try{ render(); }catch(e){}
@@ -8876,7 +8860,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261213172650';
+window.__MFA_BUILD_ID='20261213172928';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
