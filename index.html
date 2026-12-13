@@ -1691,7 +1691,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261213204500"></script><script>
+<script src="./firebase-app.js?v=20261213205000"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -8894,7 +8894,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261213204500';
+window.__MFA_BUILD_ID='20261213205000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -9641,7 +9641,7 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
 /* الشريط العلوي على 360px: مفيش قص ومفيش لف */
 @media (max-width:430px){
   .mfa-head{flex-wrap:nowrap}
-  #pageTitle{font-size:15px;line-height:1.5;white-space:normal;overflow:visible;text-overflow:clip;max-width:none!important;padding:1px 0;overflow-wrap:anywhere}
+  #pageTitle{font-size:14px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip;max-width:none!important;padding:1px 0;overflow-wrap:anywhere}
   #pageSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
   .account-bar-info{min-width:0;max-width:34vw}
   #topProfileName,#topProfileEmail{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -9655,7 +9655,6 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
   #mfaStatusBtn,#topProfileEmail{display:none !important}
   #bottomBar{padding:6px 2px calc(6px + env(safe-area-inset-bottom));gap:0}
   #bottomBar .bb-item{font-size:9.5px}
-  #topProfileName{white-space:normal!important;line-height:1.15;max-height:2.3em;overflow:hidden;text-overflow:clip!important}
   .mfa-head .account-bar{max-width:38%}
 }
 #mfaSpaceStrip{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#1754c8,#0e9aa7);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;flex-wrap:wrap}
