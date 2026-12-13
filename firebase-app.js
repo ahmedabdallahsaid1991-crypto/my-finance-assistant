@@ -77,7 +77,7 @@
   }
   window.__mfaTrackWrite = track;
   var provider = new firebase.auth.GoogleAuthProvider();
-  var currentUid = null, saving = false, dirty = false;
+  var currentUid = null, saving = false, dirty = false, unsavedAt = 0;
 
   function docRef(uid){ return db.collection('users').doc(uid); }
 
@@ -100,6 +100,7 @@
     try{
       var data = window.__MFA_getDB ? window.__MFA_getDB() : null;
       if(!data) return;
+      try{ if(!Number(data.updatedAt)) data.updatedAt = Date.now(); }catch(e){}
       /* آخر فرصة: البروفايل مايتحفظش في السحابة وهو لسه «مستخدم» أو من غير بريد */
       /* ممنوع نرفع بيانات حساب على حساب تاني */
       try{
@@ -137,8 +138,8 @@
       }
       saving = true;
       status('جارٍ الحفظ في السحابة...', 'gold');
-      track(docRef(currentUid).set({ data: data, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }))
-        .then(function(){ saving = false; status('تم الحفظ في السحابة ✅', 'green'); if(savePending){ savePending=false; saveCloud(); } })
+      track(docRef(currentUid).set({ data: data, dataUpdatedAt: Number(data.updatedAt||Date.now()), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }))
+        .then(function(){ saving = false; unsavedAt = 0; status('تم الحفظ في السحابة ✅', 'green'); if(savePending){ savePending=false; saveCloud(); } })
         .catch(function(e){ saving = false; status('تعذر الحفظ - شغال محلي', 'red'); console.warn(e); if(savePending){ savePending=false; saveCloud(); } });
     }catch(e){ saving = false; }
   }
@@ -673,21 +674,67 @@ window.firebaseSyncFamilySpace = function(){
       });
     });
   };
-  function markDirty(){ dirty = true; } window.__MFA_cloudSave = function(){ try{ if(currentUid && !saving) saveCloud(); else dirty = true; }catch(e){} };
+  function markDirty(){ dirty = true; }
+  window.__MFA_cloudSave = function(){
+    try{
+      if(!currentUid) return;
+      unsavedAt = Date.now();
+      if(!saving) saveCloud(); else { dirty = true; savePending = true; }
+    }catch(e){}
+  };
   // Auto-save: after any click/input + every 15s if changed
   document.addEventListener('click', markDirty, true);
   document.addEventListener('input', markDirty, true);
   document.addEventListener('change', markDirty, true);
   setInterval(function(){ if(dirty && currentUid){ dirty = false; saveCloud(); } }, 15000);
-  window.addEventListener('beforeunload', function(){ if(currentUid && dirty){ try{ saveCloud(); }catch(e){} } });
+  window.addEventListener('beforeunload', function(e){
+    if(!currentUid) return;
+    var pending = saving || savePending || (unsavedAt && (Date.now()-unsavedAt) < 30000);
+    if(!pending) return;
+    try{ saveCloud(); }catch(_e){}
+    try{
+      e.preventDefault();
+      e.returnValue = 'لسه فيه حفظ ماخلصش — لو قفلت دلوقتي ممكن الحركة الأخيرة ماتوصلش للسحابة.';
+      return e.returnValue;
+    }catch(_e){}
+  });
 
+  /* لما نختار نسخة الجهاز، منسيبش حاجة من السحابة تضيع: بنضم أي حركة موجودة هناك ومش هنا */
+  function mergeKeepBoth(localData, cloudData){
+    try{
+      (localData.spaces||[]).forEach(function(ls){
+        if(!ls) return;
+        var cs=(cloudData.spaces||[]).filter(function(x){ return x && x.id===ls.id; })[0];
+        if(!cs) return;
+        ['transactions','budgets','bills','goals','assets','liabilities','recurring','gam3eya'].forEach(function(k){
+          var l=ls[k]||[], c=cs[k]||[], have={};
+          l.forEach(function(x){ if(x&&x.id) have[x.id]=1; });
+          c.forEach(function(x){ if(x&&x.id&&!have[x.id]){ l.push(x); have[x.id]=1; } });
+          ls[k]=l;
+        });
+      });
+    }catch(e){}
+    return localData;
+  }
   function loadCloud(uid){
     status('جارٍ تحميل بياناتك...', 'gold');
     return docRef(uid).get().then(function(snap){
       if(snap.exists && snap.data() && snap.data().data){
-        // Cloud exists -> use it (it replaces local in-memory data)
+        // Cloud exists. قبل ما نستبدل اللي على الجهاز: لو اللي على الجهاز أحدث
+        // (حفظ لسه ماوصلش السحابة) منمسحوش — نرفعه بدل ما ننزّل القديم.
+        var _cd = snap.data().data;
+        var _localDB = window.__MFA_getDB ? window.__MFA_getDB() : null;
+        var _cv = Number((_cd && _cd.updatedAt) || snap.data().dataUpdatedAt || 0) || 0;
+        var _lv = Number((_localDB && _localDB.updatedAt) || 0) || 0;
+        var _keepLocal = !!(_localDB && _lv > _cv && _localDB.ownerUid === uid);
+        if(_keepLocal){
+          try{ localStorage.setItem('mfa_cloud_kept_' + uid, JSON.stringify(_cd)); }catch(_e){}
+          try{ mergeKeepBoth(_localDB, _cd); }catch(_e){}
+          status('في تعديل على الجهاز أحدث من السحابة — حفظته في السحابة', 'gold');
+          try{ saveCloud(); }catch(_e){}
+        }
         try{
-          if(window.__MFA_setDB) window.__MFA_setDB(snap.data().data);
+          if(!_keepLocal && window.__MFA_setDB) window.__MFA_setDB(_cd);
           try{
             var _si = window.__MFA_signupIdentity && window.__MFA_signupIdentity.get();
             if(_si){
