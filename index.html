@@ -489,11 +489,21 @@ body.topmenu-open .top-dropdown{display:block}
 </style>
 <style>
 /* ===== 7.9.38: زر الصوت ===== */
-#mfaVoiceBtn{position:fixed;right:14px;bottom:calc(var(--barh,62px) + env(safe-area-inset-bottom) + 78px);z-index:9997;width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#4d8dff);box-shadow:0 10px 24px -12px rgba(23,84,200,.9),0 2px 6px rgba(16,32,56,.12)}
+/* 7.9.70: زر الصوت بقى جزء من الشريط السفلي (على الموبايل) ومن الشريط العلوي (على الشاشة الكبيرة) - مش عايم فوق المحتوى */
+#mfaVoiceBtn{width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#4d8dff);box-shadow:0 10px 24px -12px rgba(23,84,200,.9),0 2px 6px rgba(16,32,56,.12)}
 #mfaVoiceBtn svg{width:24px;height:24px}
-#mfaVoiceBtn.on{background:linear-gradient(135deg,#ef4444,#f97316);animation:mfaPulse 1.1s infinite}
 @keyframes mfaPulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
-@media(min-width:701px){#mfaVoiceBtn{right:26px;bottom:26px}}
+/* جوه شريط التنقل تحت: عنصر عادي من عناصره، مش طاير فوق الكروت */
+#bottomBar #mfaVoiceBtn{width:auto;height:auto;border-radius:12px;background:transparent;box-shadow:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 2px;flex:1 1 0;min-width:0;font-family:inherit;font-size:10.5px;font-weight:600;line-height:1.2;-webkit-tap-highlight-color:transparent}
+#bottomBar #mfaVoiceBtn .ico{width:40px;height:26px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#7c3aed,#4d8dff);color:#fff}
+#bottomBar #mfaVoiceBtn svg{width:19px;height:19px}
+#bottomBar #mfaVoiceBtn .lbl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bottomBar #mfaVoiceBtn.on .ico{background:linear-gradient(135deg,#ef4444,#f97316)}
+#bottomBar #mfaVoiceBtn.on{animation:mfaPulse 1.1s infinite}
+/* على الشاشة الكبيرة: زرار في الشريط العلوي جنب باقي الأزرار */
+.mfa-head #mfaVoiceBtn{width:38px;height:34px;border-radius:10px;box-shadow:none;display:grid;place-items:center;flex:0 0 auto}
+.mfa-head #mfaVoiceBtn svg{width:18px;height:18px}
+.mfa-head #mfaVoiceBtn.on{background:linear-gradient(135deg,#ef4444,#f97316);animation:mfaPulse 1.1s infinite}
 </style>
 </head>
 <body class="light">
@@ -1361,7 +1371,7 @@ function exportReportCSV(){let s=current(),now=new Date(),year=now.getFullYear()
 function exportCSV(filtered=false){let rows=[['date','type','title','category','amount','currency','wallet']];let items=current().transactions;if(filtered)items=items.filter(t=>(txFilters.type==='all'||t.type===txFilters.type)&&(txFilters.wallet==='all'||t.walletId===txFilters.wallet)&&(txFilters.category==='all'||(t.category||'أخرى')===txFilters.category)&&(!txFilters.from||t.date>=txFilters.from)&&(!txFilters.to||t.date<=txFilters.to)&&(!txFilters.query||(t.title||'').toLowerCase().includes(txFilters.query.toLowerCase())||(t.note||'').toLowerCase().includes(txFilters.query.toLowerCase())));items.forEach(t=>rows.push([t.date,t.type,t.title,t.category,t.amount,t.currency,current().wallets.find(w=>w.id===t.walletId)?.name||'']));let csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'my-finance-transactions.csv')}
 function download(blob,name){try{let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);try{a.remove();}catch(e){}},1000);try{toast('اتنزل الملف: '+name+' ✅');}catch(e){}}catch(e){console.warn(e);try{toast('مش قادر أنزّل الملف — جرّب تاني');}catch(_e){}}}
 function importBackup(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d||!Array.isArray(d.spaces)||!d.spaces.length||!d.settings||!d.spaces.every(x=>x&&typeof x.id==='string'&&Array.isArray(x.wallets)&&Array.isArray(x.transactions)))throw Error();d.settings=d.settings&&typeof d.settings==='object'?d.settings:{};d.settings.rates={USD:50,EUR:54,SAR:13.3,AED:13.6,GBP:64,...(d.settings.rates&&typeof d.settings.rates==='object'?d.settings.rates:{})};for(const c of ['USD','EUR','SAR','AED','GBP'])if(!(Number(d.settings.rates[c])>0))d.settings.rates[c]=({USD:50,EUR:54,SAR:13.3,AED:13.6,GBP:64})[c];d.settings.baseCurrency=['EGP','USD','EUR','SAR','AED','GBP'].includes(d.settings.baseCurrency)?d.settings.baseCurrency:'EGP';d.profile=d.profile||{name:'مستخدم',email:''};d.spaces.forEach(x=>{for(let k of ['members','wallets','transactions','budgets','bills','goals','assets','liabilities','chat'])if(!Array.isArray(x[k]))x[k]=[]});if(confirm('استبدال البيانات الحالية بالنسخة المختارة؟')){pushUndo('البيانات الحالية قبل الاستعادة');db=d;db.activeSpace=db.spaces.some(x=>x.id===db.activeSpace)?db.activeSpace:db.spaces[0].id;persist();toast('تمت الاستعادة')}}catch(err){toast('ملف النسخة الاحتياطية غير صالح')}e.target.value=''};r.readAsText(file)}
-$('sideNav').onclick=e=>{let b=e.target.closest('[data-page]');if(b){document.body.classList.remove('menu-open');go(b.dataset.page)}};if($('menuBtn'))$('menuBtn').onclick=()=>toggleTopMenu();$('spaceSelect').onchange=e=>{try{var _sp=(db.spaces||[]).filter(function(x){return x.id===e.target.value;})[0];if(_sp)_sp.keep=1;}catch(_e){}db.activeSpace=e.target.value;persist()};$('quickAdd').onclick=newTx;$('closeModal').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};function theme(){try{var isLight=!document.body.classList.contains('light');document.body.classList.toggle('light',isLight);document.documentElement.classList.toggle('light',isLight);if(typeof db!=='undefined'&&db&&db.settings){db.settings.theme=isLight?'light':'dark';try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}} }catch(e){console.warn(e)} syncThemeColor();}['themeBtn','themeBtn2'].forEach(id=>$(id).onclick=theme);if(!db.settings.themeMigrated){db.settings.theme='light';db.settings.themeMigrated=1;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}if(db.settings.theme!=='dark'){document.body.classList.add('light');document.documentElement.classList.add('light');db.settings.theme='light';}else{document.body.classList.remove('light');document.documentElement.classList.remove('light');}syncThemeColor();
+$('sideNav').onclick=e=>{let b=e.target.closest('[data-page]');if(b){document.body.classList.remove('menu-open');go(b.dataset.page)}};if($('menuBtn'))$('menuBtn').onclick=()=>toggleTopMenu();$('spaceSelect').onchange=e=>{try{var _sp=(db.spaces||[]).filter(function(x){return x.id===e.target.value;})[0];if(_sp)_sp.keep=1;}catch(_e){}db.activeSpace=e.target.value;db.activeSpaceByUser=true;persist()};$('quickAdd').onclick=newTx;$('closeModal').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};function theme(){try{var isLight=!document.body.classList.contains('light');document.body.classList.toggle('light',isLight);document.documentElement.classList.toggle('light',isLight);if(typeof db!=='undefined'&&db&&db.settings){db.settings.theme=isLight?'light':'dark';try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}} }catch(e){console.warn(e)} syncThemeColor();}['themeBtn','themeBtn2'].forEach(id=>$(id).onclick=theme);if(!db.settings.themeMigrated){db.settings.theme='light';db.settings.themeMigrated=1;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}if(db.settings.theme!=='dark'){document.body.classList.add('light');document.documentElement.classList.add('light');db.settings.theme='light';}else{document.body.classList.remove('light');document.documentElement.classList.remove('light');}syncThemeColor();
 
 // --- PWA INSTALL (real) ---
 (function(){
@@ -1394,8 +1404,8 @@ setInterval(function(){ try{ if(typeof refreshRates==='function') refreshRates(f
   handleJoinParam(); window.addEventListener('load', handleJoinParam);
   window.__MFA_getDB=()=>db;
 window.__MFA_seedDB=()=>seed();
-window.__MFA_setDB=(next)=>{if(!next||!Array.isArray(next.spaces)||!next.spaces.length)throw new Error('Invalid finance data');db=next;db.settings=db.settings||seed().settings;db.settings.rates={...seed().settings.rates,...(db.settings.rates||{})};db.profile=db.profile||{name:'مستخدم',email:''};db.spaces.forEach(s=>{for(const k of ['members','wallets','transactions','budgets','bills','goals','assets','liabilities','chat','familyChat'])if(!Array.isArray(s[k]))s[k]=[]});localStorage.setItem(KEY,JSON.stringify(db));render()};
-window.switchToFamilySpace=()=>{let f=db.spaces.find(x=>x.type==='family');if(!f){createFamilySpace();return;}f.keep=1;db.activeSpace=f.id;persist();goPage('family');};
+window.__MFA_setDB=(next)=>{if(!next||!Array.isArray(next.spaces)||!next.spaces.length)throw new Error('Invalid finance data');db=next;db.settings=db.settings||seed().settings;db.settings.rates={...seed().settings.rates,...(db.settings.rates||{})};db.profile=db.profile||{name:'مستخدم',email:''};db.spaces.forEach(s=>{for(const k of ['members','wallets','transactions','budgets','bills','goals','assets','liabilities','chat','familyChat'])if(!Array.isArray(s[k]))s[k]=[]});try{if(!db.activeSpaceByUser){var _cs=(db.spaces||[]).filter(function(x){return x&&x.id===db.activeSpace;})[0];if(_cs&&_cs.type==='family'){var _ps=(db.spaces||[]).filter(function(x){return x&&x.type==='personal';})[0];if(_ps){db.activeSpace=_ps.id;}}}}catch(e){}localStorage.setItem(KEY,JSON.stringify(db));render()};
+window.switchToFamilySpace=()=>{let f=db.spaces.find(x=>x.type==='family');if(!f){createFamilySpace();return;}f.keep=1;db.activeSpace=f.id;db.activeSpaceByUser=true;persist();goPage('family');};
 
 // ---- Notifications ----
 function notifyUser(title, body){
@@ -1662,7 +1672,9 @@ window.__MFA_applyFamilySpace=(space,code)=>{
   }
   target.joinCode = code; target.type='family'; target.cloudUpdatedAt = space.cloudUpdatedAt||Date.now();
   target.updatedAt = _keepLocal ? Date.now() : (Number(space.cloudUpdatedAt||0)||Date.now()); var _nc=target.familyChat||[]; if(_nc.length>_oldChatLen){ var _lm=_nc[_nc.length-1]; if(_lm && (_lm.sender||_lm.name)!==db.profile.name) notifyUser('💬 رسالة جديدة في شات العائلة', ((_lm.sender||_lm.name||'عضو'))+': '+((_lm.text||_lm.message||'').toString().slice(0,60))); }
-  db.activeSpace = target.id;
+  /* 7.9.70: مساحة العيلة ما تخطفش الشاشة من المساحة اللي هو فاتحها بنفسه */
+  var _curSp=(db.spaces||[]).filter(function(x){ return x&&x.id===db.activeSpace; })[0];
+  if(!_curSp || db.activeSpace===target.id){ db.activeSpace = target.id; }
   localStorage.setItem(KEY,JSON.stringify(db)); render();
   if(_keepLocal){ try{ setTimeout(function(){ if(window.firebaseSyncFamilySpace) window.firebaseSyncFamilySpace(); },300); }catch(e){} }
 };
@@ -1679,7 +1691,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261213172928"></script><script>
+<script src="./firebase-app.js?v=20261213203500"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -1980,11 +1992,11 @@ function joinFamilyByCode(){
   }
   var existing = db.spaces.find(function(x){ return x.joinCode===code; });
   if(existing && existing.status==='pending'){ toast('طلبك اتبعت قبل كده، مستني موافقة رب الأسرة ⏳'); return; }
-  if(existing && existing.status!=='pending'){ db.activeSpace = existing.id; render(); toast('رجعت لمساحة العائلة دي ✅'); return; }
+  if(existing && existing.status!=='pending'){ db.activeSpace = existing.id; db.activeSpaceByUser=true; render(); toast('رجعت لمساحة العائلة دي ✅'); return; }
   var ns = freshSpace('بانتظار موافقة العائلة', 'family');
   ns.joinCode = code; ns.status = 'pending';
   ns.members = [];
-  db.spaces.push(ns); db.activeSpace = ns.id; persist(); render();
+  db.spaces.push(ns); db.activeSpace = ns.id; db.activeSpaceByUser=true; persist(); render();
   if(window.firebaseSendJoinRequest) window.firebaseSendJoinRequest(code, {name: db.profile.name||'عضو', email: db.profile.email||'', photo: db.profile.photo||''});
   else toast('تم إرسال طلبك ✅ استنى موافقة رب الأسرة');
 }
@@ -1997,7 +2009,7 @@ async function createFamilySpace(){
     var created = await window.firebaseCreateFamily(ns.name, ns);
     ns.familyId = created.familyId; ns.joinCode = created.joinCode; ns.ownerUid = ns.ownerUid;
     ns.memberUids = ns.ownerUid ? [ns.ownerUid] : [];
-    db.spaces.push(ns); db.activeSpace = ns.id; persist(); render();
+    db.spaces.push(ns); db.activeSpace = ns.id; db.activeSpaceByUser=true; persist(); render();
     toast('تم إنشاء الأسرة بأمان. كود الانضمام: '+ns.joinCode);
   } catch(e) { console.error(e); toast('تعذر إنشاء الأسرة: '+(e.message||'حاول تاني')); }
 }
@@ -2227,7 +2239,7 @@ function sendDM(){
     }
     var existing=(db.spaces||[]).filter(function(x){return x.joinCode===code;})[0];
     if(existing&&existing.status==='pending'){ toast('طلبك اتبعت قبل كده، مستني موافقة رب الأسرة ⏳'); return; }
-    if(existing&&existing.status!=='pending'){ db.activeSpace=existing.id; render(); toast('رجعت لمساحة العائلة دي ✅'); return; }
+    if(existing&&existing.status!=='pending'){ db.activeSpace=existing.id; db.activeSpaceByUser=true; render(); toast('رجعت لمساحة العائلة دي ✅'); return; }
     var prof={name:db.profile.name||'عضو',email:db.profile.email||'',photo:db.profile.photo||''};
     var send=(window.firebaseSendJoinRequest?window.firebaseSendJoinRequest(code,prof):Promise.resolve('no-user'));
     if(inp) inp.disabled=true;
@@ -2252,7 +2264,7 @@ function sendDM(){
       }
       var ns=freshSpace('بانتظار موافقة العائلة','family');
       ns.joinCode=code; ns.status='pending'; ns.members=[];
-      db.spaces.push(ns); db.activeSpace=ns.id; persist(); render();
+      db.spaces.push(ns); db.activeSpace=ns.id; db.activeSpaceByUser=true; persist(); render();
       toast('تم إرسال طلبك ✅ استنى موافقة رب الأسرة');
     }).catch(function(){
       if(inp) inp.disabled=false;
@@ -4625,9 +4637,31 @@ function sendDM(){
   };
   var b=document.createElement('button');
   b.id='mfaVoiceBtn'; b.type='button'; b.setAttribute('aria-label','سجل مصروف بصوتك');
-  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>';
+  var micSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>';
+  function micPaint(mobile){
+    b.innerHTML = mobile ? ('<span class="ico">'+micSvg+'</span><span class="lbl">بالصوت</span>') : micSvg;
+    b.className = mobile ? 'bb-item' : 'btn icon';
+    b.title = 'سجل مصروف بصوتك';
+    b.setAttribute('aria-label','سجل مصروف بصوتك');
+  }
+  function micDock(){
+    try{
+      var mobile = window.matchMedia('(max-width:700px)').matches;
+      var host = mobile ? document.getElementById('bottomBar')
+                        : (document.querySelector('.mfa-head .top-actions')||document.querySelector('.top-actions'));
+      if(!host) return;
+      if(b.parentNode!==host){
+        if(!mobile && host.querySelector('#quickAdd')) host.insertBefore(b, host.querySelector('#quickAdd'));
+        else host.appendChild(b);
+        micPaint(mobile);
+      }
+    }catch(e){}
+  }
   b.onclick=function(){ window.__mfaVoiceStart(); };
   document.body.appendChild(b);
+  micDock();
+  window.addEventListener('resize', micDock);
+  setInterval(micDock, 1200);
 })();
 
 </script>
@@ -5389,7 +5423,7 @@ function sendDM(){
   /* ---------- 8) أزرار عايمة مش بتغطي الأرقام + الشات صفحة كاملة ---------- */
   var css=document.createElement('style');
   css.textContent='#fabMain,#mfaVoiceBtn{transition:opacity .18s ease,transform .18s ease,visibility .18s ease}'
-    +'body.mfa-fab-hide #fabMain,body.mfa-fab-hide #mfaVoiceBtn{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(16px)!important}'
+    +'body.mfa-fab-hide #fabMain{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(16px)!important}'
     +'@media(max-width:700px){#view{padding-bottom:104px}}';
   try{ document.head.appendChild(css); }catch(e){}
   var lastY=0, hidden=false;
@@ -8860,7 +8894,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261213172928';
+window.__MFA_BUILD_ID='20261213203500';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -9607,8 +9641,8 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
 /* الشريط العلوي على 360px: مفيش قص ومفيش لف */
 @media (max-width:430px){
   .mfa-head{flex-wrap:nowrap}
-  #pageTitle{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
-  #pageSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+  #pageTitle{font-size:15px;line-height:1.5;white-space:normal;overflow:visible;text-overflow:clip;max-width:none!important;padding:1px 0;overflow-wrap:anywhere}
+  #pageSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
   .account-bar-info{min-width:0;max-width:34vw}
   #topProfileName,#topProfileEmail{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #mfaStatusBtn{max-width:32vw;overflow:hidden}
@@ -9616,11 +9650,10 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
   /* المايك والزرار العائم فوق شريط التنقل، والصفحة ليها مساحة تحتهم */
   #floatMicBtn,#micBtn,#fabMain,#fabAdd{bottom:calc(76px + env(safe-area-inset-bottom)) !important}
   #floatMicBtn,#micBtn{width:42px !important;height:42px !important;left:12px !important;right:auto !important}
-  #mfaVoiceBtn{left:12px !important;right:auto !important}
   #view{padding-bottom:150px}
   /* شريط علوي واسع للعنوان: الحالة والبريد مكانهم الإعدادات على الموبايل */
   #mfaStatusBtn,#topProfileEmail{display:none !important}
-  #pageTitle{max-width:56vw !important}
+  .mfa-head .account-bar{max-width:32%}
 }
 #mfaSpaceStrip{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#1754c8,#0e9aa7);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;flex-wrap:wrap}
 #mfaSpaceStrip button{background:#ffffff22;border:1px solid #ffffff55;color:#fff;border-radius:10px;padding:6px 10px;font-weight:800}
@@ -9646,7 +9679,7 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
   window.__mfaBackToPersonal=function(){
     try{
       var dbx=window.__MFA_getDB(); var pid=personalId();
-      if(dbx&&pid){ dbx.activeSpace=pid; if(window.persist) persist(); if(window.go) go('dashboard'); }
+      if(dbx&&pid){ dbx.activeSpace=pid; dbx.activeSpaceByUser=true; if(window.persist) persist(); if(window.go) go('dashboard'); }
     }catch(e){}
   };
   function strip(){
