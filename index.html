@@ -509,6 +509,9 @@ body.topmenu-open .top-dropdown{display:block}
 body.fab-open #bottomBar #fabMain svg{transform:none}
 .mfa-head #mfaVoiceBtn svg{width:18px;height:18px}
 .mfa-head #mfaVoiceBtn.on{background:linear-gradient(135deg,#ef4444,#f97316);animation:mfaPulse 1.1s infinite}
+/* 7.9.72: سطر كتابة رسالة العيلة ما يوسّعش الصفحة — الخانة بتصغر والزرار بيفضل مكانه */
+#famInput{min-width:0!important;width:auto!important;flex:1 1 0%!important}
+#view .row{min-width:0}
 </style>
 </head>
 <body class="light">
@@ -1696,7 +1699,7 @@ render();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="./firebase-app.js?v=20261213210200"></script><script>
+<script src="./firebase-app.js?v=20261213210500"></script><script>
 window.__MFA_authMode = 'login';
 window.__MFA_toggleSignup = function(){ window.__MFA_authMode = (window.__MFA_authMode==='login') ? 'signup' : 'login'; var titleEl = document.getElementById('authTitle'); if(titleEl) titleEl.textContent = (window.__MFA_authMode==='signup') ? 'إنشاء العائلة' : 'تسجيل الدخول'; var nameEl = document.getElementById('famNameInput'); var btn = document.getElementById('famAuthBtn'); var link = document.getElementById('famToggleLink'); var msg = document.getElementById('authMsg'); if(window.__MFA_authMode==='signup'){ if(nameEl) nameEl.style.display='block'; if(btn) btn.textContent='إنشاء العائلة'; if(link) link.textContent='عندك حساب؟ دوس دخول'; if(msg) msg.textContent='اكتب اسم العائلة والبريد وكلمة المرور لإنشاء حساب العائلة.'; } else { if(nameEl) nameEl.style.display='none'; if(btn) btn.textContent='دخول'; if(link) link.textContent='لسه معندكش حساب؟ سجّل عائلة جديدة'; if(msg) msg.textContent=''; } };
 /* v1 - التسجيل بياخد الاسم والبريد: بنحطهم في البروفايل وفي عضو المالك، عشان الهيدر ما يقولش «مستخدم» */
@@ -8918,7 +8921,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_BUILD_ID='20261213210200';
+window.__MFA_BUILD_ID='20261213210500';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
