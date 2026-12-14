@@ -10,9 +10,10 @@ BT="${BUILD_TOOLS:-$SDK/android-14}"
 PLATFORM_JAR="${PLATFORM_JAR:-$SDK/android-34/android.jar}"
 OUT="$HERE/build"
 APK_OUT="${APK_OUT:-$ROOT/app/my-finance-assistant.apk}"
-KS="$HERE/myfinance.jks"
-KS_PASS="${KS_PASS:-myfinance2026}"
+# The signing key must live OUTSIDE this repository. Never commit it or its password.
+KS="${KS:-$HOME/.mfa-keys/myfinance.jks}"
 KS_ALIAS="${KS_ALIAS:-myfinance}"
+: "${KS_PASS:?Set KS_PASS (the keystore password) before running this script}"
 
 for f in "$BT/aapt2" "$BT/d8" "$BT/zipalign" "$BT/apksigner" "$PLATFORM_JAR"; do
   [ -e "$f" ] || { echo "missing build tool: $f" >&2; exit 1; }
@@ -29,7 +30,7 @@ echo "== aapt2 link =="
   -I "$PLATFORM_JAR" \
   --manifest "$HERE/AndroidManifest.xml" \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 4 --version-name "1.3" \
+  --version-code 5 --version-name "1.4" \
   --auto-add-overlay \
   -R "$OUT/res.zip"
 
@@ -55,7 +56,8 @@ echo "== zipalign =="
 "$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
 if [ ! -f "$KS" ]; then
-  echo "== creating signing key =="
+  echo "== creating signing key at $KS (keep a private backup!) =="
+  mkdir -p "$(dirname "$KS")"
   keytool -genkeypair -keystore "$KS" -alias "$KS_ALIAS" -keyalg RSA -keysize 2048 -validity 10950 \
     -storepass "$KS_PASS" -keypass "$KS_PASS" \
     -dname "CN=My Finance Assistant, O=Ahmed Abdallah, L=Cairo, C=EG" >/dev/null 2>&1

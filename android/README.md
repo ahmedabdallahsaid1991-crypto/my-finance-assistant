@@ -45,9 +45,14 @@ bash android/build.sh
 
 The output is `app/my-finance-assistant.apk`.
 
-The signing key is `android/myfinance.jks` (store and key password
-`myfinance2026`, alias `myfinance`). Keep it: Android only accepts an update
-signed with the same key as the installed app.
+The signing key is NOT stored in this repository. Create it once, outside the repo, and keep a private backup
+(Android only accepts an update signed with the same key as the installed app):
+
+```bash
+export KS_PASS='choose-a-long-random-password'   # never commit this
+export KS="$HOME/.mfa-keys/myfinance.jks"       # outside the repo
+bash android/build.sh                            # creates the key on first run
+```
 
 ## Install on the phone
 
@@ -66,3 +71,4 @@ signed with the same key as the installed app.
 | 1.1 | 2 | pull-to-refresh, cache-busted load |
 | 1.2 | 3 | daily cache bucket, once-a-day cache clear, build title logged |
 | 1.3 | 4 | SMS reading removed at Ahmed's request: no SMS receiver, no SMS or notification permission, nothing but INTERNET |
+| 1.4 | 5 | security: new signing key kept outside the repo, backups disabled, WebView only trusts this app's own pages, export file names sanitised |
