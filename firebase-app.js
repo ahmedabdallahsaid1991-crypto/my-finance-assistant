@@ -188,6 +188,30 @@ window.firebaseRemoveSubSpaceRef = function(parentCode, subCode){ if(!currentUid
       return out;
     });
   }
+// ===== 7.9.74: لما السيرفر يرفض حفظ مساحة العيلة، نقول للمستخدم بصراحة ونحاول تاني في هدوء =====
+var famSyncRetries = 0, famRetryTimer = null;
+function famSyncBanner(show){
+  try{
+    var id='mfaFamSyncNote', el=document.getElementById(id);
+    if(!show){ if(el){ el.remove(); } return; }
+    if(el) return;
+    el=document.createElement('div'); el.id=id;
+    el.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(var(--barh,62px) + env(safe-area-inset-bottom) + 14px);z-index:10090;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:14px;padding:10px 12px;font-size:12.5px;font-weight:700;line-height:1.6;box-shadow:0 10px 26px -16px rgba(0,0,0,.5)';
+    el.innerHTML='<span>مش قادر أرفع تعديلات مساحة العيلة للسحابة دلوقتي — كل حاجة محفوظة على تليفونك وهحاول تاني لوحدي.</span>';
+    document.body.appendChild(el);
+  }catch(e){}
+}
+function famRetryLater(){
+  try{
+    if(famRetryTimer) return;
+    famSyncRetries++;
+    var wait = Math.min(30000, 8000 * famSyncRetries);
+    famRetryTimer = setTimeout(function(){
+      famRetryTimer = null;
+      try{ if(famSyncRetries<=8 && window.firebaseSyncFamilySpace) window.firebaseSyncFamilySpace(); }catch(e){}
+    }, wait);
+  }catch(e){}
+}
 window.firebaseSyncFamilySpace = function(){
     if(!currentUid || famSyncing) return;
     try{
@@ -212,8 +236,8 @@ window.firebaseSyncFamilySpace = function(){
         var ref = famDoc(famCodeOf(s));
         try{ if(s.familyId&&s.familyId!==famCodeOf(s)){ /* doc id wins once known */ } }catch(e){}
         var ts = firebase.firestore.FieldValue.serverTimestamp(), ms = Date.now();
-        var done = function(){ famSyncing = false; };
-        var fail = function(e){ famSyncing = false; console.warn(e); };
+        var done = function(){ famSyncing = false; try{ famSyncBanner(false); }catch(_e){} famSyncRetries = 0; };
+        var fail = function(e){ famSyncing = false; console.warn(e); try{ famSyncBanner(true); }catch(_e){} famRetryLater(); };
         // Only the shared space is written. memberUids/ownerUid change ONLY via the owner's accept flow.
         track(ref.update({ space: payload, updatedAt: ts, updatedMs: ms })).then(done).catch(function(e){
           var c = (e && e.code) || '';
