@@ -207,7 +207,9 @@ public class MainActivity extends Activity {
         if (uri == null) return false;
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.US);
         String host = uri.getHost() == null ? "" : uri.getHost();
-        if (("http".equals(scheme) || "https".equals(scheme)) && host.contains("github.io")) return false;
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        if ("https".equals(scheme) && "ahmedabdallahsaid1991-crypto.github.io".equals(host.toLowerCase(Locale.US))
+                && path.startsWith("/my-finance-assistant/")) return false;
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (Exception ignored) {
@@ -271,7 +273,8 @@ public class MainActivity extends Activity {
         try {
             File dir = new File(getExternalFilesDir(null), "exports");
             if (!dir.exists()) dir.mkdirs();
-            File f = new File(dir, name == null || name.length() == 0 ? "export.csv" : name);
+            String safe = (name == null) ? "" : new File(name).getName().replaceAll("[^A-Za-z0-9._\\-\\u0600-\\u06FF ]", "_");
+            File f = new File(dir, safe.length() == 0 ? "export.csv" : safe);
             FileOutputStream out = new FileOutputStream(f);
             out.write(bytes);
             out.close();
