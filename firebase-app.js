@@ -408,7 +408,7 @@ window.firebaseSyncFamilySpace = function(){
     if(!code) return Promise.resolve('no-code');
     var payload = {
       id: String(msg.id), chatId: String(msg.chatId||''),
-      participants: msg.participants||[],
+      participants: (msg.participants||[]).map(function(x){ return String(x||'').trim().toLowerCase(); }),
       fromUid: currentUid, fromEmail: msg.fromEmail||'', fromName: msg.fromName||'',
       to: msg.to||'', text: msg.text||'', type: msg.type||'text',
       photoUrl: msg.photoUrl||'', audioUrl: msg.audioUrl||'', time: msg.time||'',
@@ -447,7 +447,9 @@ window.firebaseSyncFamilySpace = function(){
     if(dmUnsub){ try{ dmUnsub(); }catch(e){} dmUnsub=null; }
     var s = dmSpace();
     var code = s && famCodeOf(s); if(!code) return;
-    dmUnsub = quietListen(famDoc(code).collection('direct').where('chatId','==',String(chatId)).limit(200), function(qs){
+    var _myEm = ''; try{ _myEm = String((auth.currentUser && auth.currentUser.email) || '').trim().toLowerCase(); }catch(_e){}
+    if(!_myEm) return;
+    dmUnsub = quietListen(famDoc(code).collection('direct').where('chatId','==',String(chatId)).where('participants','array-contains',_myEm).limit(200), function(qs){
       var msgs=[]; qs.forEach(function(d){ var m=d.data()||{}; if(!m.id) m.id=d.id; msgs.push(m); });
       try{ if(window.__MFA_mergeDirectMsgs) window.__MFA_mergeDirectMsgs(chatId, msgs); }catch(e){}
     }, function(e){ console.warn('dm watch', e); try{ window.__mfaDMWatchError={code:(e&&e.code)||'',message:(e&&e.message)||''}; }catch(_e){} });

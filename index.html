@@ -1881,17 +1881,18 @@ function compressImage(file, cb){
   };
   r.readAsDataURL(file);
 }
+function mfaSafeUrl(u){ u=String(u==null?'':u).trim(); return /^(https:\/\/|data:image\/|data:audio\/|blob:)/i.test(u) ? u : ''; }
 function chatBubble(c){
   var mine = c.whoEmail===db.profile.email || c.who===(db.profile.name||'أنت');
-  var avatar = c.photo || (mine ? (db.profile.photo||'') : '');
-  var avatarHtml = avatar ? '<img src="'+avatar+'" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0" onerror="this.style.display=\'none\'">' : '<span style="width:34px;height:34px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;flex-shrink:0">👤</span>';
+  var avatar = mfaSafeUrl(c.photo || (mine ? (db.profile.photo||'') : ''));
+  var avatarHtml = avatar ? '<img src="'+esc(avatar)+'" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0" onerror="this.style.display=\'none\'">' : '<span style="width:34px;height:34px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;flex-shrink:0">👤</span>';
   var media = '';
-  if(c.type==='photo' && c.photoUrl) media = '<img src="'+c.photoUrl+'" style="max-width:220px;border-radius:12px;margin-top:6px;display:block">';
-  if(c.type==='voice' && c.audioUrl) media = '<audio controls src="'+c.audioUrl+'" style="max-width:220px;margin-top:6px"></audio>';
+  if(c.type==='photo' && mfaSafeUrl(c.photoUrl)) media = '<img src="'+esc(mfaSafeUrl(c.photoUrl))+'" style="max-width:220px;border-radius:12px;margin-top:6px;display:block">';
+  if(c.type==='voice' && mfaSafeUrl(c.audioUrl)) media = '<audio controls src="'+esc(mfaSafeUrl(c.audioUrl))+'" style="max-width:220px;margin-top:6px"></audio>';
   if(c.type==='system'){ return '<div style="justify-self:center;background:var(--panel2);color:var(--muted);padding:6px 14px;border-radius:20px;font-size:12px;max-width:92%;text-align:center">'+esc(c.text||'')+'<small style="display:block;font-size:10px">'+esc(c.time||'')+'</small></div>'; }
   var text = c.text ? '<div style="margin:4px 0">'+esc(c.text)+'</div>' : '';
   var actions = '';
-  if(mine && c.id && c.type!=='system'){ actions = '<div style="display:flex;gap:6px;margin-top:4px;align-items:center"><button class="btn small" id="editmsg_'+c.id+'" onclick="window.__MFA_editChatMsg && window.__MFA_editChatMsg(this.id.slice(8))">✏️ تعديل</button><button class="btn small" id="delmsg_'+c.id+'" onclick="window.__MFA_deleteChatMsg && window.__MFA_deleteChatMsg(this.id.slice(7))">🗑️ حذف</button>'+(c.edited?'<small class="muted">تم التعديل</small>':'')+'</div>'; }
+  if(mine && c.id && c.type!=='system'){ actions = '<div style="display:flex;gap:6px;margin-top:4px;align-items:center"><button class="btn small" id="editmsg_'+esc(c.id)+'" onclick="window.__MFA_editChatMsg && window.__MFA_editChatMsg(this.id.slice(8))">✏️ تعديل</button><button class="btn small" id="delmsg_'+esc(c.id)+'" onclick="window.__MFA_deleteChatMsg && window.__MFA_deleteChatMsg(this.id.slice(7))">🗑️ حذف</button>'+(c.edited?'<small class="muted">تم التعديل</small>':'')+'</div>'; }
   return '<div style="display:flex;gap:8px;max-width:88%;'+(mine?'justify-self:end;flex-direction:row-reverse':'justify-self:start')+'">'+avatarHtml+'<div style="background:'+(mine?'#1c3c69':'var(--panel)')+';padding:10px 12px;border-radius:14px;border:1px solid var(--line)"><b style="font-size:12px">'+esc(c.who||'عضو')+'</b>'+text+media+actions+'<small class="muted" style="font-size:10px;display:block">'+esc(c.time||'')+'</small></div></div>';
 }
 </script>
@@ -3182,7 +3183,7 @@ function sendDM(){
     box.innerHTML = msgs.length ? msgs.map(function(m){
       var mine=String(m.whoEmail||'').toLowerCase()===me();
       var inner='';
-      if(m.type==='photo'&&(m.photoUrl||m.photo)) inner='<img src="'+esc2(m.photoUrl||m.photo)+'" style="max-width:100%;border-radius:10px;display:block" alt="">';
+      if(m.type==='photo'&&(m.photoUrl||m.photo)) inner='<img src="'+esc2(/^(https:\/\/|data:image\/|blob:)/i.test(String(m.photoUrl||m.photo||'').trim())?String(m.photoUrl||m.photo).trim():'')+'" style="max-width:100%;border-radius:10px;display:block" alt="">';
       else if(m.type==='voice'&&m.audioUrl) inner='<audio controls src="'+esc2(m.audioUrl)+'" style="max-width:190px"></audio>';
       else inner='<div>'+esc2(m.text||'')+'</div>';
       return '<div class="dm-b'+(mine?' mine':'')+'">'+inner+'<small>'+esc2(m.time||'')+'</small></div>';
@@ -7654,7 +7655,7 @@ window.munaTasbih=function(){
     box.innerHTML=msgs.length?msgs.map(function(m,idx){
       var mine=String(m.whoEmail||'').toLowerCase()===me();
       var inner='';
-      if(m.type==='photo'&&(m.photoUrl||m.photo)) inner='<img src="'+esc2(m.photoUrl||m.photo)+'" style="max-width:100%;border-radius:10px;display:block" alt="">';
+      if(m.type==='photo'&&(m.photoUrl||m.photo)) inner='<img src="'+esc2(/^(https:\/\/|data:image\/|blob:)/i.test(String(m.photoUrl||m.photo||'').trim())?String(m.photoUrl||m.photo).trim():'')+'" style="max-width:100%;border-radius:10px;display:block" alt="">';
       else if(m.type==='voice'&&m.audioUrl) inner='<audio controls src="'+esc2(m.audioUrl)+'" style="max-width:190px"></audio>';
       else inner='<div>'+esc2(m.text||'')+'</div>';
       var re=m.reactions||{}; var keys=Object.keys(re);
