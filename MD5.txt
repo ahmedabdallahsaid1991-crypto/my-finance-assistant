@@ -1,4 +1,5 @@
-7abe35f3fc54364362058b8308bc6fd5  index.html
-8aadeff0a95bae8a5799386627523c20  firebase-app.js
-237ab7e8461a22116768f0c47885b2d7  sw.js
-ac581ec4e4b87d2f419b645e55b8f338  build.json
+891d7a769f9ee382249a9e2109067c08  index.html
+a3f71d3422daa237f52ee206dad3d3cd  firebase-app.js
+fc9f249626aadc619082d6026a3144f6  sw.js
+9ba18e1d3375de890046798392e0af7d  build.json
+d418bbd0f0ca668230828c50457eade1  firestore.rules

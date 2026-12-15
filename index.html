@@ -1661,7 +1661,7 @@ window.__MFA_applyFamilySpace=(space,code)=>{
   var _localAt=Number(target.updatedAt||0)||0, _cloudAt=Number(space.cloudUpdatedAt||0)||0;
   var _keepLocal=!!(_localAt && _cloudAt && _localAt>_cloudAt);
   var _dataKeys=['transactions','budgets','bills','goals','assets','liabilities','recurring','gam3eya','periodLimits','houseBudget','shopping','auditLog'];
-  for(const k of ['name','members','wallets','transactions','budgets','bills','goals','assets','liabilities','joinRequests','directMessages','ownerUid','memberUids','recurring','gam3eya','periodLimits','houseBudget','shopping','auditLog','lastMonthlyReport']){
+  for(const k of ['name','members','wallets','transactions','budgets','bills','goals','assets','liabilities','joinRequests','directMessages','ownerUid','memberUids','recurring','gam3eya','periodLimits','houseBudget','shopping','auditLog','lastMonthlyReport','archiveEnabled','archiveCutoff']){
     if(space[k]===undefined) continue;
     if(_keepLocal && _dataKeys.indexOf(k)>=0) continue;
     target[k]=space[k];
@@ -8934,7 +8934,7 @@ body.mfa-chat-open #floatChatBtn,body.mfa-chat-open #fabAdd,body.mfa-chat-open #
 </script>
 <script>
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.83'; window.__MFA_BUILD_ID='20261214230000';
+window.__MFA_VERSION='7.9.86'; window.__MFA_BUILD_ID='20261215180000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -9795,7 +9795,7 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
 })();
 </script>
 <script>
-/* ===== 7.9.83 extras: سجل التعديلات + قائمة مشتريات + تقرير شهري + تذكير النسخ الاحتياطي ===== */
+/* ===== extras: سجل التعديلات + قائمة مشتريات + تقرير شهري + تذكير النسخ الاحتياطي + حالة المزامنة ===== */
 (function(){
   'use strict';
   var G = (typeof window !== 'undefined') ? window : globalThis;
@@ -9864,7 +9864,7 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
   }
   function monthReport(s, key){
     var tx = (s.transactions || []).filter(function(t){
-      return t && (t.type === 'income' || t.type === 'expense') && String(t.date || '').slice(0, 7) === key;
+      return t && !t.transfer && (t.type === 'income' || t.type === 'expense') && String(t.date || '').slice(0, 7) === key;
     });
     if(!tx.length) return null;
     var inc = 0, exp = 0, cats = {}, big = null;
@@ -9955,6 +9955,113 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
     };
   }
 
+  /* ---------- 5) حالة المزامنة وحجم مساحة العيلة ---------- */
+  var FS_LIMIT = 1048576, FS_SAFE = 1000000;
+  function famBytes(s){
+    try{
+      var p = JSON.parse(JSON.stringify(s));
+      p.familyChat = (s.familyChat || []).slice(-60); delete p.chat;
+      if(s.archiveEnabled && G.__MFA_arch){ p.transactions = G.__MFA_arch.group(p.transactions, G.__MFA_arch.cutoff(Date.now(), 12)).recent; }
+      return new Blob([JSON.stringify(p)]).size;
+    }catch(e){ return 0; }
+  }
+  function lastSyncAt(){ var a = Number(G.__MFA_lastSync) || 0; try{ a = a || Number(localStorage.getItem('mfa_last_sync')) || 0; }catch(e){} return a; }
+  function ago(t){
+    if(!t) return 'لسه ما حصلتش مزامنة على الجهاز ده';
+    var m = Math.round((Date.now() - t) / 60000);
+    if(m < 1) return 'من أقل من دقيقة';
+    if(m < 60) return 'من ' + m + ' دقيقة';
+    var h = Math.round(m / 60); if(h < 48) return 'من ' + h + ' ساعة';
+    return 'من ' + Math.round(h / 24) + ' يوم';
+  }
+  function sizeWarn(){
+    try{
+      var s = S(); if(!s || s.type !== 'family' || s.status === 'pending') return;
+      var b = famBytes(s), pct = Math.round(b / FS_LIMIT * 100);
+      if(pct < 67) return;
+      var day = new Date().toISOString().slice(0, 10);
+      if(localStorage.getItem('mfa_size_warn') === day) return;
+      localStorage.setItem('mfa_size_warn', day);
+      toast('⚠️ مساحة العيلة وصلت ' + pct + '% من حد المزامنة — افتح "حالة المزامنة" من القايمة');
+    }catch(e){}
+  }
+
+  /* ---------- 6) الأرشفة: الحركات الأقدم من 12 شهر في مستندات شهرية ---------- */
+  G.__MFA_archFetched = G.__MFA_archFetched || {};
+  var arcLast = {}, arcBusy = {};
+  function targetOf(code){
+    try{ return (db.spaces || []).find(function(x){ return x.joinCode === code; }) || S(); }catch(e){ return S(); }
+  }
+  function archBanner(show){
+    if(!HAS_DOM) return;
+    var b = document.getElementById('mfaXar');
+    if(!show){ if(b) b.style.display = 'none'; return; }
+    if(!b){
+      b = document.createElement('div'); b.id = 'mfaXar';
+      b.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99985;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;direction:rtl';
+      b.textContent = '⏳ بنحمّل أرشيف الحركات القديمة... الأرصدة والتقارير مؤقتة لحد ما يخلص.';
+      document.body.appendChild(b);
+    }
+    b.style.display = 'block';
+  }
+  // Old transactions that live only on this device must survive an incoming (trimmed) cloud copy.
+  function keepLocalOld(space, code){
+    if(!space || !space.archiveEnabled || !space.archiveCutoff) return;
+    var t = targetOf(code); if(!t) return;
+    var have = {}; space.transactions = space.transactions || [];
+    space.transactions.forEach(function(x){ if(x && x.id) have[x.id] = 1; });
+    (t.transactions || []).forEach(function(x){
+      if(x && x.id && !have[x.id] && String(x.date || '') < space.archiveCutoff){ space.transactions.push(x); have[x.id] = 1; }
+    });
+  }
+  function archiveSync(code){
+    var A = G.__MFA_arch;
+    if(!A || typeof G.firebaseArchiveFetch !== 'function') return Promise.resolve(false);
+    if(arcBusy[code]) return arcBusy[code];
+    arcBusy[code] = G.firebaseArchiveFetch(code).then(function(docs){
+      var s = targetOf(code); if(!s) return false;
+      var seen = G.__MFA_archSeen(code), changed = false;
+      docs.forEach(function(d){
+        var local = A.monthOf(s.transactions, d.month);
+        var res = A.mergeMonth(local, d.txs, seen[d.month]);
+        if(A.canon(local) !== A.canon(res)){
+          s.transactions = (s.transactions || []).filter(function(t){ return !(t && String(t.date || '').slice(0, 7) === d.month); }).concat(res);
+          changed = true;
+        }
+        if(A.hash(A.canon(res)) === A.hash(A.canon(d.txs))) seen[d.month] = A.hash(A.canon(d.txs));
+      });
+      G.__MFA_archSetSeen(code, seen);
+      G.__MFA_archFetched[code] = true; arcLast[code] = Date.now();
+      archBanner(false);
+      if(changed){ try{ var cur = S(); if(cur && cur.id) snaps[cur.id] = snapOf(cur); }catch(e){} persist(); }
+      return true;
+    }).catch(function(e){
+      try{ console.warn('[archive]', e); }catch(_){}
+      arcLast[code] = Date.now() - 540000;       // try again in about a minute
+      return false;
+    }).then(function(r){ delete arcBusy[code]; return r; });
+    return arcBusy[code];
+  }
+  function archiveSoon(space, code){
+    if(!space || !space.archiveEnabled || !code) return;
+    if(!G.__MFA_archFetched[code]) archBanner(true);
+    if(arcBusy[code]) return;
+    if(!arcLast[code] || Date.now() - arcLast[code] > 600000) archiveSync(code);
+  }
+  function enableArchive(){
+    var s = S();
+    if(!s || s.type !== 'family' || !isOwner(s)) return toast('الأرشفة بيفعّلها مالك العيلة بس');
+    if(!confirm('تفعيل الأرشفة؟\n\n• الحركات الأقدم من 12 شهر هتتنقل لمستندات منفصلة في السحابة وتفضل ظاهرة في التطبيق زي ما هي.\n• القرار ده مش بيرجع.\n• لازم تكون حدّثت التطبيق على كل أجهزة العيلة الأول.\n• هننزّل نسخة احتياطية تلقائيًا قبل ما نبدأ.\n\nتكمل؟')) return;
+    try{ exportBackup(); }catch(e){}
+    var code = s.joinCode;
+    archiveSync(code).then(function(ok){
+      if(!ok) return toast('تعذر تحميل الأرشيف دلوقتي — جرّب تاني بعد شوية');
+      s.archiveEnabled = true; persist();
+      try{ G.firebaseSyncFamilySpace && G.firebaseSyncFamilySpace(); }catch(e){}
+      toast('🗄️ اتفعّلت الأرشفة'); setTimeout(refresh, 4000);
+    });
+  }
+
   /* ---------- الواجهة (لوحة كاملة الشاشة) ---------- */
   var kind = null;
   var VERB = { add: '➕ أضاف', edit: '✏️ عدّل', del: '🗑️ حذف' };
@@ -10003,6 +10110,40 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
       }).join('') : '<p style="opacity:.7">القائمة فاضية. أضف اللي محتاج تشتريه، وكل أفراد العيلة هيشوفوه.</p>';
       if(items.some(function(i){ return i.done; })) h += '<div style="margin-top:12px"><button type="button" data-act="clear" style="' + btnCss + '">🧹 مسح المخلّص</button></div>';
       b.innerHTML = h;
+    } else if(kind === 'sync'){
+      t.textContent = '🔄 حالة المزامنة';
+      var fam = s.type === 'family', bytes = famBytes(s), pct = Math.min(100, Math.round(bytes / FS_LIMIT * 100));
+      var n = (s.transactions || []).length, avg = n ? Math.max(120, Math.round(bytes / Math.max(n, 1))) : 231;
+      var left = Math.max(0, Math.floor((FS_SAFE - bytes) / 231));
+      var col = pct >= 85 ? '#ef4444' : pct >= 60 ? '#f59e0b' : '#22c55e';
+      var h3 = '<div style="padding:12px;border:1px solid var(--line,#2a3550);border-radius:12px;margin-bottom:12px;line-height:1.9">' +
+        '<div>📍 المساحة: <b>' + E(s.name || '') + '</b> (' + (fam ? 'عيلة' : 'شخصية') + ')</div>' +
+        '<div>🕒 آخر مزامنة ناجحة: <b>' + E(fam ? ago(lastSyncAt()) : 'المساحة الشخصية بتتحفظ على حسابك تلقائيًا') + '</b></div>' +
+        '<div>📦 الحجم: <b>' + Math.round(bytes / 1024) + ' كيلوبايت</b> من 1024 (' + pct + '%)</div>' +
+        '<div style="height:12px;border-radius:8px;background:var(--line,#2a3550);overflow:hidden;margin:6px 0"><div style="height:100%;width:' + pct + '%;background:' + col + '"></div></div>' +
+        '<div>🧾 عدد الحركات: <b>' + n + '</b>' + (fam ? ' — تقريبًا تقدر تسجّل <b>' + left + '</b> حركة كمان' : '') + '</div></div>';
+      if(fam && pct >= 85) h3 += '<p style="color:#ef4444"><b>⚠️ قربت من الحد.</b> نزّل نسخة احتياطية دلوقتي، وبلّغ المطوّر يفعّل أرشفة السنين القديمة قبل ما المزامنة توقف.</p>';
+      else if(fam && pct >= 60) h3 += '<p style="color:#f59e0b">الحجم بدأ يكبر. خلّي بالك وخد نسخة احتياطية دورية.</p>';
+      else if(fam) h3 += '<p style="opacity:.75">الحجم تمام.</p>';
+      if(fam){
+        var A = G.__MFA_arch, cut = A ? A.cutoff(Date.now(), 12) : '';
+        var oldN = (s.transactions || []).filter(function(x){ return x && String(x.date || '') < cut; }).length;
+        h3 += '<div style="padding:12px;border:1px solid var(--line,#2a3550);border-radius:12px;margin:12px 0;line-height:1.9"><b>🗄️ أرشفة الحركات القديمة</b><br>';
+        if(s.archiveEnabled){
+          h3 += 'مفعّلة. الحركات الأقدم من <b>' + E(cut) + '</b> (' + oldN + ' حركة عندك) محفوظة في الأرشيف بدل مستند العيلة، وبتفضل ظاهرة في التطبيق. ' +
+                (G.__MFA_archFetched[s.joinCode] ? '✅ الأرشيف متحمّل على الجهاز.' : '⏳ الأرشيف بيتحمّل...');
+        } else if(isOwner(s)){
+          h3 += '<span style="opacity:.8">لما الحجم يكبر، تقدر تنقل الحركات الأقدم من 12 شهر لمستندات منفصلة من غير ما يضيع منها حاجة. مش بترجع، وبتحتاج إن كل أجهزة العيلة تكون محدّثة.</span><br>' +
+                '<button type="button" data-act="arch" style="' + btnCss + ';margin-top:6px">🗄️ فعّل الأرشفة</button>';
+        } else {
+          h3 += '<span style="opacity:.8">مش مفعّلة. مالك العيلة هو اللي يقدر يفعّلها.</span>';
+        }
+        h3 += '</div>';
+      }
+      h3 += '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        (fam ? '<button type="button" data-act="syncnow" style="' + btnCss + '">🔄 زامن دلوقتي</button>' : '') +
+        '<button type="button" data-act="bk" style="' + btnCss + '">📥 نسخة احتياطية</button></div>';
+      b.innerHTML = h3;
     } else if(kind === 'report'){
       t.textContent = '📊 تقرير الشهر';
       var pk = prevKey(), r = monthReport(s, pk), cm = monthReport(s, new Date().toISOString().slice(0, 7));
@@ -10031,7 +10172,8 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
     var w = (s.wallets || []).find(function(x){ return !(x.isSavings || x.kind === 'savings'); }) || (s.wallets || [])[0];
     if(!w) return toast('مفيش محفظة تسجّل عليها المصروف');
     s.transactions.push({ id: rid(), type: 'expense', title: it.text, amount: amt, currency: w.currency || 'EGP',
-      walletId: w.id, category: 'أخرى', date: new Date().toISOString().slice(0, 10), note: 'من قائمة المشتريات' });
+      walletId: w.id, category: 'أخرى', date: new Date().toISOString().slice(0, 10), note: 'من قائمة المشتريات',
+      by: String((db.profile && db.profile.email) || '').toLowerCase(), byName: myName() });
     it.done = true; persist(); draw(); toast('اتسجّل كمصروف ✅');
   }
   function onClick(e){
@@ -10042,11 +10184,14 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
     if(a === 'rm'){ s.shopping = (s.shopping || []).filter(function(x){ return x.id !== id; }); persist(); draw(); return; }
     if(a === 'clear'){ s.shopping = (s.shopping || []).filter(function(x){ return !x.done; }); persist(); draw(); return; }
     if(a === 'pay') return payItem(id);
+    if(a === 'syncnow'){ try{ G.firebaseSyncFamilySpace && G.firebaseSyncFamilySpace(); toast('بحاول أزامن...'); setTimeout(refresh, 3000); }catch(_){} return; }
+    if(a === 'arch') return enableArchive();
+    if(a === 'bk'){ try{ exportBackup(); }catch(_){} return; }
     if(a === 'send'){ var r = monthReport(s, prevKey()); if(r){ postReportToChat(s, r); s.lastMonthlyReport = r.key; persist(); toast('اتبعت لشات العيلة ✅'); } return; }
   }
 
   /* ---------- ربط القوايم ---------- */
-  var ITEMS = [['audit', '📜', 'سجل التعديلات'], ['shop', '🛒', 'قائمة المشتريات'], ['report', '📊', 'تقرير الشهر']];
+  var ITEMS = [['audit', '📜', 'سجل التعديلات'], ['shop', '🛒', 'قائمة المشتريات'], ['report', '📊', 'تقرير الشهر'], ['sync', '🔄', 'حالة المزامنة']];
   function inject(){
     if(!HAS_DOM) return;
     [['.more-grid', 0], ['.top-dropdown-grid', 0], ['#sideNav', 1]].forEach(function(spec){
@@ -10070,8 +10215,10 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
   };
   if(typeof G.__MFA_applyFamilySpace === 'function'){
     var _a = G.__MFA_applyFamilySpace;
-    G.__MFA_applyFamilySpace = function(){
+    G.__MFA_applyFamilySpace = function(space, code){
+      try{ keepLocalOld(space, code); }catch(e){}
       var r = _a.apply(this, arguments);
+      try{ archiveSoon(space, code); }catch(e){}
       try{ var s = S(); if(s && s.id) snaps[s.id] = snapOf(s); }catch(e){}
       try{ if(HAS_DOM) refresh(); }catch(e){}
       return r;
@@ -10090,8 +10237,9 @@ body.mfa-typing #mfaVoiceBtn{ opacity:0 !important; visibility:hidden !important
     inject(); setInterval(inject, 4000);
     setTimeout(auto, 25000); setInterval(auto, 300000);
     setTimeout(backupCheck, 12000); setInterval(backupCheck, 600000);
+    setTimeout(sizeWarn, 30000); setInterval(sizeWarn, 1800000);
   }
-  G.__mfaX = { scan: scan, monthReport: monthReport, prevKey: prevKey, snapOf: snapOf, snaps: snaps, auto: auto };
+  G.__mfaX = { archiveSync: archiveSync, keepLocalOld: keepLocalOld, enableArchive: enableArchive, famBytes: famBytes, ago: ago, scan: scan, monthReport: monthReport, prevKey: prevKey, snapOf: snapOf, snaps: snaps, auto: auto };
 })();
 </script>
 </body></html>

@@ -1,4 +1,4 @@
-// My Finance Assistant 7.9.83 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
+// My Finance Assistant 7.9.86 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
 // Family spaces use direct Firestore writes (families/{joinCode} + requests) like 6.3 - works with current rules
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
 (function(){
@@ -26,7 +26,7 @@
         el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#1a0000;border:2px solid #ff6b6b;color:#fff;border-radius:12px;padding:10px;font-size:13px;line-height:1.8;text-align:right;direction:rtl';
         document.body.appendChild(el);
       }
-      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.83 شغال ✅</b><br>' + msg;
+      el.innerHTML = '<b>تشخيص الدخول - ملف الدخول v7.9.86 شغال ✅</b><br>' + msg;
       el.style.display = 'block';
     }catch(e){}
   }
@@ -190,14 +190,86 @@ window.firebaseRemoveSubSpaceRef = function(parentCode, subCode){ if(!currentUid
   }
 // ===== 7.9.74: لما السيرفر يرفض حفظ مساحة العيلة، نقول للمستخدم بصراحة ونحاول تاني في هدوء =====
 var famSyncRetries = 0, famRetryTimer = null;
-function famSyncBanner(show){
+/*ARCH-BEGIN*/
+// ===== 7.9.86: أرشفة الحركات القديمة (تخزين بارد) — بتنقل الحركات الأقدم من 12 شهر لمستندات شهرية منفصلة =====
+var ARCH = (function(){
+  function pad(n){ return ('0' + n).slice(-2); }
+  function cutoff(now, keep){ var d = new Date(now || Date.now()); d.setDate(1); d.setMonth(d.getMonth() - (keep || 12)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01'; }
+  function sortTx(a){ return (a || []).slice().sort(function(x, y){ return String(x.id).localeCompare(String(y.id)); }); }
+  function canon(txs){ return JSON.stringify(sortTx(txs)); }
+  function hash(str){ var h = 5381; for(var i = 0; i < str.length; i++){ h = ((h << 5) + h + str.charCodeAt(i)) | 0; } return h + ':' + str.length; }
+  function group(txs, cut){
+    var months = {}, recent = [];
+    (txs || []).forEach(function(t){
+      var d = t && String(t.date || '');
+      if(t && t.id && d && d < cut){ var k = d.slice(0, 7); (months[k] = months[k] || []).push(t); } else recent.push(t);
+    });
+    return { months: months, recent: recent };
+  }
+  function monthOf(txs, month){ return (txs || []).filter(function(t){ return t && String(t.date || '').slice(0, 7) === month; }); }
+  function union(remote, local){            // same id: the local copy wins
+    var map = {}, out = [];
+    (remote || []).forEach(function(t){ if(t && t.id) map[t.id] = t; });
+    (local || []).forEach(function(t){ if(t && t.id) map[t.id] = t; });
+    Object.keys(map).forEach(function(k){ out.push(map[k]); });
+    return out;
+  }
+  // What should this device hold for a month after fetching the cloud copy?
+  function mergeMonth(local, remote, seenHash){
+    var dirty = local.length > 0 && (seenHash === undefined || hash(canon(local)) !== seenHash);
+    return dirty ? union(remote, local) : (remote || []);
+  }
+  return { cutoff: cutoff, sortTx: sortTx, canon: canon, hash: hash, group: group, monthOf: monthOf, union: union, mergeMonth: mergeMonth };
+})();
+window.__MFA_arch = ARCH;
+function archCol(code){ return famDoc(code).collection('archive'); }
+function archSeen(code){ try{ return JSON.parse(localStorage.getItem('mfa_arch_seen_' + code) || '{}') || {}; }catch(e){ return {}; } }
+function archSetSeen(code, m){ try{ localStorage.setItem('mfa_arch_seen_' + code, JSON.stringify(m)); }catch(e){} }
+window.__MFA_archSeen = archSeen; window.__MFA_archSetSeen = archSetSeen;
+// Writes every old month whose content changed since this device last synced it (one document per month).
+function archUpload(code, g){
+  var seen = archSeen(code), col = archCol(code), months = Object.keys(g.months), emptyH = ARCH.hash(ARCH.canon([]));
+  Object.keys(seen).forEach(function(m){ if(months.indexOf(m) < 0 && seen[m] !== emptyH) months.push(m); });   // everything in that month was deleted here
+  var chain = Promise.resolve();
+  months.forEach(function(m){
+    var txs = g.months[m] || [];
+    if(seen[m] === ARCH.hash(ARCH.canon(txs))) return;
+    chain = chain.then(function(){
+      var write = function(list){
+        return col.doc(m).set({ month: m, txs: ARCH.sortTx(list), count: list.length, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), by: currentUid || '' })
+          .then(function(){ seen[m] = ARCH.hash(ARCH.canon(list)); archSetSeen(code, seen); });
+      };
+      if(seen[m] === undefined){     // first time this device writes this month: merge with the cloud copy, never overwrite it
+        return col.doc(m).get().then(function(snap){
+          var d = snap.exists ? snap.data() : null;
+          return write(ARCH.union(d && Array.isArray(d.txs) ? d.txs : [], txs));
+        });
+      }
+      return write(txs);
+    });
+  });
+  return chain;
+}
+window.firebaseArchiveFetch = function(code){
+  return archCol(code).get().then(function(qs){
+    var out = []; qs.forEach(function(d){ var x = d.data() || {}; out.push({ month: d.id, txs: Array.isArray(x.txs) ? x.txs : [] }); });
+    return out;
+  });
+};
+/*ARCH-END*/
+var FAM_SIZE_MSG='مساحة العيلة وصلت للحد الأقصى للتخزين السحابي (1 ميجا) فمش هتتزامن لحد ما نقلّل حجمها. كل بياناتك محفوظة على تليفونك. افتح "حالة المزامنة" من القايمة.';
+function famSyncBanner(show,msg){
   try{
     var id='mfaFamSyncNote', el=document.getElementById(id);
     if(!show){ if(el){ el.remove(); } return; }
-    if(el) return;
+    if(el){
+      if(msg && el.getAttribute('data-m')!==msg){ var sp=el.querySelector('span'); if(sp) sp.textContent=msg; el.setAttribute('data-m',msg); }
+      return;
+    }
     el=document.createElement('div'); el.id=id;
     el.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(var(--barh,62px) + env(safe-area-inset-bottom) + 14px);z-index:10090;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:14px;padding:10px 12px;font-size:12.5px;font-weight:700;line-height:1.6;box-shadow:0 10px 26px -16px rgba(0,0,0,.5)';
-    el.innerHTML='<span>مش قادر أرفع تعديلات مساحة العيلة للسحابة دلوقتي — كل حاجة محفوظة على تليفونك وهحاول تاني لوحدي.</span>';
+    el.setAttribute('data-m', msg||'');
+    el.innerHTML='<span>'+(msg||'مش قادر أرفع تعديلات مساحة العيلة للسحابة دلوقتي — كل حاجة محفوظة على تليفونك وهحاول تاني لوحدي.')+'</span>';
     document.body.appendChild(el);
   }catch(e){}
 }
@@ -233,11 +305,32 @@ window.firebaseSyncFamilySpace = function(){
         payload.cloudUpdatedAt = Date.now();
         payload.ownerUid = s.ownerUid || currentUid;
         var isOwner = payload.ownerUid === currentUid;
+        var _code = famCodeOf(s), _prep = Promise.resolve();
+        try{
+          // Archive on: old months go to their own documents FIRST; only after that succeeds is the space trimmed.
+          if(s.archiveEnabled && window.__MFA_archFetched && window.__MFA_archFetched[_code]){
+            var _cut = ARCH.cutoff(Date.now(), 12), _g = ARCH.group(payload.transactions, _cut);
+            _prep = archUpload(_code, _g).then(function(){ payload.transactions = _g.recent; payload.archiveCutoff = _cut; payload.archiveEnabled = true; });
+          }
+        }catch(_e){}
+        _prep.then(function(){
+        var _bytes = 0; try{ _bytes = new Blob([JSON.stringify(payload)]).size; }catch(_e){}
+        window.__MFA_famBytes = _bytes;
+        if(_bytes > 1000000){            // Firestore rejects documents above 1,048,576 bytes: don't retry in vain
+          famSyncing = false; try{ famSyncBanner(true, FAM_SIZE_MSG); }catch(_e){}
+          return;
+        }
         var ref = famDoc(famCodeOf(s));
         try{ if(s.familyId&&s.familyId!==famCodeOf(s)){ /* doc id wins once known */ } }catch(e){}
         var ts = firebase.firestore.FieldValue.serverTimestamp(), ms = Date.now();
-        var done = function(){ famSyncing = false; try{ famSyncBanner(false); }catch(_e){} famSyncRetries = 0; };
-        var fail = function(e){ famSyncing = false; console.warn(e); try{ famSyncBanner(true); }catch(_e){} famRetryLater(); };
+        var done = function(){ famSyncing = false; try{ famSyncBanner(false); }catch(_e){} famSyncRetries = 0; try{ window.__MFA_lastSync = Date.now(); localStorage.setItem('mfa_last_sync', String(window.__MFA_lastSync)); }catch(_e){} };
+        var fail = function(e){
+          famSyncing = false; console.warn(e);
+          var c = (e && e.code) || '', m = String((e && e.message) || '');
+          if(c === 'invalid-argument' || /exceeds the maximum|too large|1048576/i.test(m)){ try{ famSyncBanner(true, FAM_SIZE_MSG); }catch(_e){} return; }
+          if(c === 'permission-denied' && !isOwner){ try{ famSyncBanner(true, 'مش مسموحلك تحفظ في مساحة العيلة دي. اتأكد إن اسمك لسه عضو فيها، أو إن القواعد في Firebase منشورة.'); }catch(_e){} return; }
+          try{ famSyncBanner(true); }catch(_e){} famRetryLater();
+        };
         // Only the shared space is written. memberUids/ownerUid change ONLY via the owner's accept flow.
         track(ref.update({ space: payload, updatedAt: ts, updatedMs: ms })).then(done).catch(function(e){
           var c = (e && e.code) || '';
@@ -248,6 +341,10 @@ window.firebaseSyncFamilySpace = function(){
               return ref.set({ space: payload, joinCode: famCodeOf(s), ownerUid: payload.ownerUid || currentUid, memberUids: uids, updatedAt: ts, updatedMs: ms });
             }).then(done).catch(fail);
           } else { fail(e); }
+        });
+        }).catch(function(e){
+          famSyncing = false; console.warn(e);
+          try{ famSyncBanner(true); }catch(_e){} famRetryLater();
         });
       }, 1500);
     }catch(e){ famSyncing = false; }
