@@ -7172,7 +7172,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.87'; window.__MFA_BUILD_ID='20261225215000';
+window.__MFA_VERSION='7.9.88'; window.__MFA_BUILD_ID='20261225232000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8519,4 +8519,25 @@ window.__MFA_VERSION='7.9.87'; window.__MFA_BUILD_ID='20261225215000';
       });
     }
   }catch(e){}
+})();
+
+
+/* ---- block @google-7.9.88 ---- */
+/* زرار «الدخول بجوجل» بيظهر بس لو المزوّد متفعّل في الكود (GOOGLE_SIGNIN_ENABLED) */
+(function(){
+  'use strict';
+  if(!window.__MFA_GOOGLE_ENABLED) return;
+  function show(){
+    try{ var w=document.getElementById('googleWrap'); if(w && w.style.display==='none') w.style.display='block'; }catch(e){}
+  }
+  show();
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', show);
+  setTimeout(show, 500); setTimeout(show, 2000);
+  window.__MFA_googleSignIn = function(){
+    var msg=document.getElementById('authMsg');
+    try{
+      if(window.firebaseSignIn){ window.firebaseSignIn(); return; }
+    }catch(e){}
+    if(msg){ msg.textContent='مش قادر أفتح جوجل دلوقتي — ادخل بالبريد وكلمة المرور'; msg.className='negative'; }
+  };
 })();

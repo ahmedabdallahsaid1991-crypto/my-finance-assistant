@@ -76,10 +76,11 @@
     return p.then(function(r){ done(null); return r; }, function(e){ done(e); throw e; });
   }
   window.__mfaTrackWrite = track;
-  /* الدخول بجوجل: مش متفعّل لأن دومين GitHub Pages مش مصرّح في Firebase.
-     لما تضيف الدومين في Firebase > Authentication > Settings > Authorized domains
-     وتفعّل مزوّد Google، خلي القيمة دي true وهيرجع يشتغل من غير أي تغيير تاني. */
-  var GOOGLE_SIGNIN_ENABLED = false;
+  /* الدخول بجوجل: أحمد فعّل مزوّد Google في Firebase وضاف الدومين
+     ahmedabdallahsaid1991-crypto.github.io في Authorized domains (25 ديسمبر 2026).
+     لو رجع اتعطّل في الكونسول، خلي القيمة دي false والزرار هيختفي لوحده. */
+  var GOOGLE_SIGNIN_ENABLED = true;
+  try{ window.__MFA_GOOGLE_ENABLED = GOOGLE_SIGNIN_ENABLED; }catch(e){}
   var provider = new firebase.auth.GoogleAuthProvider();
   var currentUid = null, saving = false, dirty = false, unsavedAt = 0;
 
@@ -897,7 +898,26 @@ window.firebaseSyncFamilySpace = function(){
   }
 
   window.firebaseMarkDirty = markDirty;
-window.firebaseSignIn = function(){ if(!GOOGLE_SIGNIN_ENABLED){ status('الدخول بجوجل مش متفعّل — ادخل بالبريد وكلمة المرور', 'gold'); loginDebug('محاولة دخول بجوجل وهو مش متفعّل'); return; } status('جارٍ تحويلك لـ Google...', 'gold'); loginDebug('دخول بـ Redirect - هترجع للتطبيق تلقائياً بعد اختيار حسابك، من غير نافذة منبثقة'); try{ auth.signInWithRedirect(provider); }catch(e){ loginDebug('خطأ في الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||'')); status('تعذر الدخول بـ Google', 'red'); } };
+window.firebaseSignIn = function(){
+    if(!GOOGLE_SIGNIN_ENABLED){ status('الدخول بجوجل مش متفعّل — ادخل بالبريد وكلمة المرور', 'gold'); return Promise.resolve('disabled'); }
+    status('جارٍ تحويلك لـ Google...', 'gold');
+    loginDebug('دخول بـ Redirect - هترجع للتطبيق تلقائياً بعد اختيار حسابك، من غير نافذة منبثقة');
+    var msgEl = document.getElementById('authMsg');
+    function say(t){ try{ if(msgEl){ msgEl.textContent = t; msgEl.className = 'negative'; } }catch(e){} }
+    function explain(e){
+      var c=(e&&e.code)||'';
+      loginDebug('خطأ في الدخول: <b>' + c + '</b><br>' + (e&&e.message||''));
+      say(c==='auth/unauthorized-domain' ? 'الدومين مش مصرّح في Firebase'
+        : c==='auth/operation-not-allowed' ? 'الدخول بجوجل مش مفعّل في Firebase'
+        : c==='auth/popup-blocked' || c==='auth/redirect-cancelled-by-user' ? 'الدخول بجوجل اتلغى — جرّب تاني'
+        : 'تعذر الدخول بجوجل — جرّب تدخل بالبريد وكلمة المرور');
+      status('تعذر الدخول بـ Google', 'red');
+    }
+    try{
+      var p = auth.signInWithRedirect(provider);
+      if(p && p.catch){ return p.catch(explain); }
+    }catch(e){ explain(e); }
+  };
 window.firebaseSignInRedirect = window.firebaseSignIn;
 window.__MFA_guestEntry = function(){ try{ localStorage.setItem('mfa_guest','1'); }catch(e){} try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ status('دخول محلي - بياناتك على الجهاز بس، ودوس Google بعدين للمزامنة', 'gold'); }catch(e){} };
   // Redirect is ONLY used when the user taps it explicitly (popup-blocked box).

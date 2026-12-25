@@ -599,3 +599,9 @@ body:not(.mfa-ready) #fabScrim,body:not(.mfa-ready) #moreSheet,body:not(.mfa-rea
 .auth-foot{margin:16px 0 2px;text-align:center;font-size:12px;color:var(--a-muted);line-height:1.9}
 .auth-foot a{color:var(--a-accent);text-decoration:none;font-weight:800}
 .auth-foot a:hover{text-decoration:underline}
+
+/* ===== 7.9.88: زرار الدخول بجوجل ===== */
+.auth-or{display:flex;align-items:center;gap:10px;color:var(--a-muted);font-size:12px;margin:16px 0 10px}
+.auth-or:before,.auth-or:after{content:'';flex:1;height:1px;background:var(--a-line)}
+.auth-btn.google{background:var(--a-card);color:var(--a-text);border:1px solid var(--a-line);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;box-shadow:0 6px 16px -12px rgba(16,35,70,.5)}
+.auth-btn.google:hover{border-color:var(--a-accent);filter:none}
