@@ -82,6 +82,8 @@
   var GOOGLE_SIGNIN_ENABLED = true;
   try{ window.__MFA_GOOGLE_ENABLED = GOOGLE_SIGNIN_ENABLED; }catch(e){}
   var provider = new firebase.auth.GoogleAuthProvider();
+  /* دايمًا اختيار الحساب — عشان لو فيه أكتر من حساب جوجل على الجهاز */
+  try{ provider.setCustomParameters({ prompt: 'select_account' }); }catch(e){}
   var currentUid = null, saving = false, dirty = false, unsavedAt = 0;
 
   function docRef(uid){ return db.collection('users').doc(uid); }
@@ -898,27 +900,57 @@ window.firebaseSyncFamilySpace = function(){
   }
 
   window.firebaseMarkDirty = markDirty;
-window.firebaseSignIn = function(){
-    if(!GOOGLE_SIGNIN_ENABLED){ status('الدخول بجوجل مش متفعّل — ادخل بالبريد وكلمة المرور', 'gold'); return Promise.resolve('disabled'); }
-    status('جارٍ تحويلك لـ Google...', 'gold');
-    loginDebug('دخول بـ Redirect - هترجع للتطبيق تلقائياً بعد اختيار حسابك، من غير نافذة منبثقة');
-    var msgEl = document.getElementById('authMsg');
-    function say(t){ try{ if(msgEl){ msgEl.textContent = t; msgEl.className = 'negative'; } }catch(e){} }
-    function explain(e){
-      var c=(e&&e.code)||'';
-      loginDebug('خطأ في الدخول: <b>' + c + '</b><br>' + (e&&e.message||''));
-      say(c==='auth/unauthorized-domain' ? 'الدومين مش مصرّح في Firebase'
-        : c==='auth/operation-not-allowed' ? 'الدخول بجوجل مش مفعّل في Firebase'
-        : c==='auth/popup-blocked' || c==='auth/redirect-cancelled-by-user' ? 'الدخول بجوجل اتلغى — جرّب تاني'
-        : 'تعذر الدخول بجوجل — جرّب تدخل بالبريد وكلمة المرور');
-      status('تعذر الدخول بـ Google', 'red');
-    }
+
+  /* رسائل جوجل: كل فشل لازم يبان على شاشة الدخول.
+     قبل كده كان في نداء لدالة اسمها loginError مش موجودة أصلًا، فالرسالة كانت
+     بتضيع في صمت والشاشة ترجع لليوزر كأن مفيش حاجة حصلت. */
+  function googleError(msg){
+    try{ var el=document.getElementById('authMsg'); if(el){ el.textContent=msg; el.className='negative'; } }catch(e){}
+    try{ status(msg,'red'); }catch(e){}
+    try{ loginDebug('Google: '+msg); }catch(e){}
+  }
+  function googleErrorText(c){
+    return c==='auth/unauthorized-domain' ? 'الدومين مش مصرّح في Firebase (Authorized domains)'
+      : c==='auth/operation-not-allowed' ? 'الدخول بجوجل مش مفعّل في Firebase (Authentication ← Sign-in method)'
+      : c==='auth/popup-blocked' ? 'المتصفح منع النافذة المنبثقة'
+      : c==='auth/web-storage-unsupported' ? 'المتصفح مانع التخزين — افتح التطبيق في تاب عادي مش في وضع التطبيق المثبّت'
+      : c==='auth/network-request-failed' ? 'النت وقع — جرّب تاني'
+      : c==='auth/account-exists-with-different-credential' ? 'فيه حساب بنفس البريد بطريقة دخول تانية — ادخل بالبريد وكلمة المرور'
+      : c==='auth/unauthorized-continue-uri' ? 'إعداد جوجل ناقص — كلّم اللي بيدير التطبيق'
+      : 'تعذر الدخول بجوجل' + (c ? (' (' + c + ')') : '');
+  }
+  function redirectFallback(){
     try{
-      var p = auth.signInWithRedirect(provider);
-      if(p && p.catch){ return p.catch(explain); }
-    }catch(e){ explain(e); }
+      sessionStorage.setItem('mfa_redirect_started','1');
+      status('جارٍ تحويلك لصفحة جوجل...','gold');
+      loginDebug('popup مش متاح — بنحوّل لـ redirect');
+      return auth.signInWithRedirect(provider);
+    }catch(err){
+      googleError('المتصفح مش قادر يفتح جوجل — افتح التطبيق في Chrome وجرّب');
+    }
+  }
+  window.firebaseSignIn = function(){
+    if(!GOOGLE_SIGNIN_ENABLED){ googleError('الدخول بجوجل مش متفعّل — ادخل بالبريد وكلمة المرور'); return Promise.resolve('disabled'); }
+    status('جارٍ فتح جوجل...', 'gold');
+    loginDebug('دخول بجوجل: بنجرّب النافذة المنبثقة الأول');
+    var p;
+    try{ p = auth.signInWithPopup(provider); }catch(e){ return redirectFallback(); }
+    return p.then(function(res){
+      loginDebug('دخل بجوجل ✅ ' + ((res && res.user && res.user.email) || ''));
+      status('تم الدخول بـ Google ✅','green');
+      try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){}
+      return res;
+    }).catch(function(e){
+      var c=(e && e.code) || '';
+      loginDebug('فشل popup: <b>' + c + '</b>');
+      if(c==='auth/popup-blocked' || c==='auth/operation-not-supported-in-this-environment' || c==='auth/web-storage-unsupported' || c==='auth/cancelled-popup-request'){
+        return redirectFallback();
+      }
+      if(c==='auth/popup-closed-by-user'){ googleError('اتقفلت نافذة جوجل قبل ما تختار حسابك — جرّب تاني'); return; }
+      googleError(googleErrorText(c));
+    });
   };
-window.firebaseSignInRedirect = window.firebaseSignIn;
+  window.firebaseSignInRedirect = window.firebaseSignIn;
 window.__MFA_guestEntry = function(){ try{ localStorage.setItem('mfa_guest','1'); }catch(e){} try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ status('دخول محلي - بياناتك على الجهاز بس، ودوس Google بعدين للمزامنة', 'gold'); }catch(e){} };
   // Redirect is ONLY used when the user taps it explicitly (popup-blocked box).
   // A flag marks the redirect so the return handler knows a redirect really happened.
@@ -971,12 +1003,12 @@ window.firebaseSignOut = function(){
     var wasRedirect = false;
     try{ wasRedirect = sessionStorage.getItem('mfa_redirect_started') === '1'; sessionStorage.removeItem('mfa_redirect_started'); }catch(e){}
     if(res && res.user){ loginDebug('رجع من Google: داخل ✅ - ' + (res.user.email||'')); status('تم الدخول بـ Google ✅', 'green'); }
-    else if(wasRedirect){ loginError('النتيجة ضاعت لأن صفحة Google فتحت في تاب تاني.<br>الحل: اسمح بالنوافذ المنبثقة للموقع (علامة القفل \uD83D\uDD12 جنب الرابط) ودوس زر Google تاني من نفس التاب، ومتتنقلش لتاب تاني.'); }
+    else if(wasRedirect){ googleError('رجعت من جوجل بس الجلسة مكتملتش — دوس «الدخول بجوجل» تاني، ولو حصل نفس الحاجة افتح التطبيق من Chrome مش من الأيقونة المثبتة.'); }
     // else: normal fresh load - nothing to report
   }).catch(function(e){
     console.warn(e);
     loginDebug('خطأ في إكمال الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||''));
-    status('تعذر إكمال الدخول بـ Google (' + (e&&e.code||'') + ') - تأكد إن دومين GitHub Pages مضاف في Firebase > Authentication > Settings > Authorized domains', 'red');
+    googleError(googleErrorText((e && e.code) || ''));
   });
 
   auth.onAuthStateChanged(function(user){
