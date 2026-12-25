@@ -1,5 +1,8 @@
-891d7a769f9ee382249a9e2109067c08  index.html
-a3f71d3422daa237f52ee206dad3d3cd  firebase-app.js
-fc9f249626aadc619082d6026a3144f6  sw.js
-9ba18e1d3375de890046798392e0af7d  build.json
-d418bbd0f0ca668230828c50457eade1  firestore.rules
+6716ac748ff6e9577c3686af2f9c9988  index.html
+21fd86c4132c15c3b3d94e2daa1e3492  styles.css
+4bd5c0d0d570c337e07ffa941ce2b9fb  js/app-core.js
+dcd83261d6da59f10ae31ef7b03053fc  js/app-main.js
+7e7d0f15b0e758f280b50efad2888eb7  firebase-app.js
+13123435010e1bcf8df9853e79d3966d  sw.js
+921a8036bbe85f8fea4bfe541334e59c  build.json
+0c4f8e00c641cf00c3d8ea3c7eb5286c  firestore.rules

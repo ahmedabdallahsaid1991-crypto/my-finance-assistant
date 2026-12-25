@@ -76,6 +76,10 @@
     return p.then(function(r){ done(null); return r; }, function(e){ done(e); throw e; });
   }
   window.__mfaTrackWrite = track;
+  /* الدخول بجوجل: مش متفعّل لأن دومين GitHub Pages مش مصرّح في Firebase.
+     لما تضيف الدومين في Firebase > Authentication > Settings > Authorized domains
+     وتفعّل مزوّد Google، خلي القيمة دي true وهيرجع يشتغل من غير أي تغيير تاني. */
+  var GOOGLE_SIGNIN_ENABLED = false;
   var provider = new firebase.auth.GoogleAuthProvider();
   var currentUid = null, saving = false, dirty = false, unsavedAt = 0;
 
@@ -891,18 +895,25 @@ window.firebaseSyncFamilySpace = function(){
   }
 
   window.firebaseMarkDirty = markDirty;
-window.firebaseSignIn = function(){ status('جارٍ تحويلك لـ Google...', 'gold'); loginDebug('دخول بـ Redirect - هترجع للتطبيق تلقائياً بعد اختيار حسابك، من غير نافذة منبثقة'); try{ auth.signInWithRedirect(provider); }catch(e){ loginDebug('خطأ في الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||'')); status('تعذر الدخول بـ Google', 'red'); } };
+window.firebaseSignIn = function(){ if(!GOOGLE_SIGNIN_ENABLED){ status('الدخول بجوجل مش متفعّل — ادخل بالبريد وكلمة المرور', 'gold'); loginDebug('محاولة دخول بجوجل وهو مش متفعّل'); return; } status('جارٍ تحويلك لـ Google...', 'gold'); loginDebug('دخول بـ Redirect - هترجع للتطبيق تلقائياً بعد اختيار حسابك، من غير نافذة منبثقة'); try{ auth.signInWithRedirect(provider); }catch(e){ loginDebug('خطأ في الدخول: <b>' + (e&&e.code||'') + '</b><br>' + (e&&e.message||'')); status('تعذر الدخول بـ Google', 'red'); } };
 window.firebaseSignInRedirect = window.firebaseSignIn;
 window.__MFA_guestEntry = function(){ try{ localStorage.setItem('mfa_guest','1'); }catch(e){} try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ status('دخول محلي - بياناتك على الجهاز بس، ودوس Google بعدين للمزامنة', 'gold'); }catch(e){} };
   // Redirect is ONLY used when the user taps it explicitly (popup-blocked box).
   // A flag marks the redirect so the return handler knows a redirect really happened.
   window.firebaseSignInRedirect = function(){
+    if(!GOOGLE_SIGNIN_ENABLED){ status('الدخول بجوجل مش متفعّل — ادخل بالبريد وكلمة المرور', 'gold'); return; }
     try{ sessionStorage.setItem('mfa_redirect_started','1'); }catch(e){}
     status('جارٍ فتح Google...', 'gold');
     auth.signInWithRedirect(provider);
   };
   window.firebaseEmailLogin = function(email, pass){ status('جارٍ تسجيل الدخول...', 'gold'); return auth.signInWithEmailAndPassword(email, pass).then(function(res){ loginDebug('تم الدخول ✅ - ' + (res.user.email||'')); status('تم الدخول ✅', 'green'); try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ hideLoginDebug(); }catch(e){} return res; }).catch(function(e){ var msg = (e.code==='auth/user-not-found') ? 'مفيش حساب بالبريد ده - سجّل عائلة جديدة' : (e.code==='auth/wrong-password' || e.code==='auth/invalid-credential') ? 'كلمة المرور غلط' : (e.code==='auth/invalid-email') ? 'البريد مش صحيح' : (e.code==='auth/too-many-requests') ? 'محاولات كتير - استنى شوية وحاول تاني' : (e.message||''); loginDebug('خطأ في الدخول: <b>' + (e.code||'') + '</b><br>' + msg); status('تعذر الدخول', 'red'); throw e; }); };
 window.firebaseEmailSignup = function(familyName, email, pass){ status('جارٍ إنشاء العائلة...', 'gold'); return auth.createUserWithEmailAndPassword(email, pass).then(function(res){ try{ window.__MFA_pendingFamilyName = familyName; }catch(e){} try{ var _db = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_db){ _db.familyName = familyName; if(!_db.familyMembers || !_db.familyMembers.length){ _db.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } }catch(e){} loginDebug('الحساب اتعمل - بنتأكد من الجلسة'); status('بنتأكد من الدخول...', 'gold'); return res; }).catch(function(e){ var msg = (e.code==='auth/email-already-in-use') ? 'البريد ده مسجّل قبل كده - دوس دخول بدل التسجيل' : (e.code==='auth/weak-password') ? 'كلمة المرور ضعيفة - لازم 6 أحرف على الأقل' : (e.code==='auth/invalid-email') ? 'البريد مش صحيح' : (e.message||''); loginDebug('خطأ: <b>' + (e.code||'') + '</b><br>' + msg); status('تعذر إنشاء العائلة', 'red'); throw e; }); };
+window.__MFA_updatePassword = function(currentPass, newPass){
+    var u = auth.currentUser;
+    if(!u || !u.email) return Promise.reject({code:'auth/no-user'});
+    var cred = firebase.auth.EmailAuthProvider.credential(u.email, currentPass);
+    return u.reauthenticateWithCredential(cred).then(function(){ return u.updatePassword(newPass); });
+  };
 window.firebaseForgotPassword = function(email){ return auth.sendPasswordResetEmail(email).then(function(){ loginDebug('بعتنا رابط استعادة كلمة المرور على بريدك ✅'); status('اتبعَت رابط الاستعادة ✅', 'green'); }).catch(function(e){ loginDebug('خطأ: ' + (e.code||'')); status('تعذر إرسال الرابط', 'red'); throw e; }); };
 window.firebaseSignOut = function(){
     try{ var _k='myfinanceassistant56_html_local_v1'; var _d=localStorage.getItem(_k); if(_d && currentUid) localStorage.setItem(_k+'_backup_'+currentUid, _d); localStorage.removeItem(_k); localStorage.removeItem('mfa_guest'); }catch(e){} try{ sessionStorage.setItem('mfa_just_signed_out','1'); sessionStorage.setItem('mfa_so_ts', String(Date.now())); }catch(e){} try{ auth.signOut().then(function(){
@@ -972,7 +983,9 @@ window.firebaseSignOut = function(){
           /* مش بنلغي الـ service worker هنا: الإلغاء كان بيحصل في نفس اللحظة اللي الصفحة بتحدّثه فيها،
              فكان بيطلع 3 أخطاء في الكونسول مع كل تحميل. الكاش بيتفضّى زي الأول، والـ sw بيجيب
              index.html و firebase-app.js من الشبكة الأول، فمفيش نسخة قديمة بتتخبى. */
-          if(window.caches) caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
+          /* 7.9.87: مبنمسحش الكاش هنا — كان بيمسح الشل كل مرة حد يفتح التطبيق وهو مش داخل،
+             فالفتح كان بيرجع ينزّل ٨٥٠ كيلو من الشبكة كل مرة. الكاش بقى مربوط برقم البيلد
+             والـ service worker بيمسح النسخة القديمة لوحده لما ينزل بيلد جديد. */
         }
       }catch(e){}
       status('سجّل دخول للمزامنة السحابية', 'gold');

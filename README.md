@@ -1,4 +1,4 @@
-# My Finance Assistant — النسخة 7.9.86
+# My Finance Assistant — النسخة 7.9.87
 
 تطبيق إدارة مصاريف العائلة: محافظ، حركات، ميزانيات، فواتير، أهداف، أصول، ديون،
 شات عائلي، مساحات عائلية (رئيسية + فرعية)، دعوات، مصروف شهري،
@@ -12,10 +12,18 @@
 | الملف | يترفع فين | الاسم بعد الرفع |
 |---|---|---|
 | `index.html` | GitHub Pages (الريبو) | `index.html` |
+| `styles.css` | GitHub Pages (جنب index.html) | `styles.css` |
+| `js/app-core.js` | GitHub Pages | `js/app-core.js` |
+| `js/app-main.js` | GitHub Pages | `js/app-main.js` |
 | `firebase-app.js` | GitHub Pages (جنب index.html) | `firebase-app.js` |
-| `firestore.rules` | Firebase Console → Firestore → Rules | يتنسخ محتواه |
+| `firestore.rules` | Firebase Console → Firestore → Rules | يتنسخ محتواه (نسخة مرجعية في الريبو — المنشور في الكونسول هو الصح) |
 | `manifest.json` | GitHub Pages (لو مش موجود) | `manifest.json` |
 | `sw.js` | GitHub Pages (لو مش موجود) | `sw.js` |
+
+> من إصدار 7.9.87 الصفحة مش ملف واحد: الواجهة في `index.html`، والشكل في `styles.css`،
+> والكود في `js/app-core.js` + `js/app-main.js`. ارفعهم كلهم مع بعض في نفس البنية
+> (`js/` فولدر جنب index.html)، لأن `index.html` بينده عليهم بأسماء ثابتة. القِدم
+> `?v=رقم-البيلد` بيتغير مع كل بناء عشان المتصفح ميجيبش نسخة قديمة.
 
 > مهم: ملف `firebase-app.js` يترفع بنفس الاسم بالظبط — متغيّرش اسمه،
 > ومتسمّيش الملف `firebase-app.js.txt`.
@@ -27,7 +35,7 @@
 1. افتح الريبو `my-finance-assistant`.
 2. ارفع `index.html` و `firebase-app.js` **استبدال** مكان القديم.
 3. افتح التطبيق بالرابط + `?fresh=1` (مثال: `...github.io/my-finance-assistant/?fresh=1`).
-4. اتأكد إن صندوق التشخيص بيقول **v7.9.86**. لو قال نسخة أقدم، امسح كاش المتصفح
+4. اتأكد إن صندوق التشخيص بيقول **v7.9.87**. لو قال نسخة أقدم، امسح كاش المتصفح
    وافتح `?fresh=1` تاني.
 
 ---
