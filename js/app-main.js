@@ -7172,7 +7172,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.87'; window.__MFA_BUILD_ID='20261225211000';
+window.__MFA_VERSION='7.9.87'; window.__MFA_BUILD_ID='20261225213000';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
