@@ -98,7 +98,7 @@
     return track(docRef(currentUid).set(o, { merge: true })).then(function(){ return 'saved'; }).catch(function(e){ console.warn('private save', e); return 'error'; });
   };
   var savePending=false;
-  function saveCloud(){
+  function saveCloud(force){
     if(saving){ savePending=true; return; }
     if(!auth.currentUser || !currentUid){ status('محفوظ على الجهاز بس — مفيش حساب سحابي داخل', 'gold'); return; }
     try{
@@ -120,7 +120,7 @@
       var _empty = true;
       try{ _empty = (data.spaces||[]).every(function(sp){
         return !((sp.transactions||[]).length) && !((sp.bills||[]).length); }); }catch(e){ _empty=false; }
-      if(_empty){
+      if(_empty && !force){
         saving = true;
         status('بنتأكد من النسخة السحابية قبل الحفظ...', 'gold');
         track(docRef(currentUid).get()).then(function(snap){
@@ -136,8 +136,10 @@
             return;
           }
           saving = false;
-          saveCloud();
-        }).catch(function(){ saving = false; saveCloud(); });
+          /* 7.9.87: force — من غيرها كان بيرجع يفحص تاني ويلف على نفسه للأبد
+             لأي حساب جديد لسه مفيهوش حركات، والكتابة ماكانتش بتوصل للسحابة خالص */
+          saveCloud(true);
+        }).catch(function(){ saving = false; saveCloud(true); });
         return;
       }
       saving = true;
