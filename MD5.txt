@@ -5,4 +5,4 @@ a27e6a04d0a2bce115e440025389413b  styles.css
 3f0d662728cd0e4332e84e22262b56c7  firebase-app.js
 832fd307dc7b9b8e7cd25be23fb7eeba  sw.js
 9313d50d7869185ab3f096c4bc9e44f4  build.json
-0c4f8e00c641cf00c3d8ea3c7eb5286c  firestore.rules
+a253e6127157959fd999d1519496a2d7  firestore.rules

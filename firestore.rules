@@ -1,25 +1,28 @@
 // =====================================================================
 // Firestore Rules — نسخة مراجَعة محفوظة في الريبو
 //
-// المصدر: آخر نسخة بعتها أحمد من Firebase Console (Firestore → Rules)
-// بتاريخ 12 ديسمبر 2026. النسخة المنشورة فعليًا هي اللي في الكونسول،
-// فقبل أي تعديل: قارن الملف ده باللي في الكونسول (لو مختلف، الكونسول هو
-// الصح) وبعدها الصق التعديل من الكونسول مش من هنا.
+// المصدر: نسخة منقولة من Firebase Console (Firestore → Rules) بتاريخ
+// 25 ديسمبر 2026؛ آخر نشر مسجّل في الكونسول: 15 ديسمبر 2026.
+// النسخة المنشورة فعليًا هي اللي في الكونسول، والملف ده مرجع للمراجعة
+// وتاريخ التغييرات بس. متلصقش منه في الكونسول من غير مقارنة بالأصل.
 //
-// سبب وجود الملف هنا: الريبو مكانش فيه أي نسخة من القواعد، فمكانش فيه
-// مرجع للمراجعة ولا تاريخ تغييرات. تعديل القواعد بيتم من الكونسول دايمًا.
+// ملاحظة من مراجعة 25 ديسمبر: قراءة /direct مقصورة على أصحاب المحادثة
+// (request.auth.token.email in participants) — كانت مفتوحة لأي عضو قبل كده.
 // =====================================================================
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
 
     // ===== Personal cloud backup: each user only their own doc =====
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
+
     // ===== Family space =====
     match /families/{code} {
+
 
       function fam() {
         return get(/databases/$(database)/documents/families/$(code)).data;
@@ -27,21 +30,28 @@ service cloud.firestore {
       function isOwner() {
         return request.auth != null && fam().ownerUid == request.auth.uid;
       }
+      // Media fields may only hold https links or data: images/audio (blocks javascript: and junk)
+      function okUrl(u) {
+        return u is string && (u == '' || u.matches('(https://|data:image/|data:audio/).*'));
+      }
       function isMember() {
         return request.auth != null
           && (fam().ownerUid == request.auth.uid
               || request.auth.uid in fam().memberUids);
       }
 
+
       allow get: if request.auth != null
         && (resource.data.ownerUid == request.auth.uid
             || request.auth.uid in resource.data.memberUids);
       allow list: if false;
 
+
       // A new family starts with its creator as the only member.
       allow create: if request.auth != null
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.memberUids == [request.auth.uid];
+
 
       // Owner: may update anything except transferring ownership.
       // Member: may only sync the shared space, never ownerUid/memberUids.
@@ -63,8 +73,10 @@ service cloud.firestore {
           && request.resource.data.ownerUid == resource.data.ownerUid)
       );
 
+
       allow delete: if request.auth != null
         && resource.data.ownerUid == request.auth.uid;
+
 
       // ===== Join requests =====
       match /requests/{uid} {
@@ -76,19 +88,23 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(
                ['uid', 'name', 'email', 'photo', 'familyRole', 'time', 'status', 'createdAt']);
 
+
         // The requester sees their own request; only the owner sees the rest.
         allow get: if request.auth != null
           && (request.auth.uid == uid || isOwner());
         allow list: if isOwner();
+
 
         // Only the owner answers, and only accepted/rejected.
         allow update: if isOwner()
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.status in ['accepted', 'rejected'];
 
+
         // The requester may withdraw/clear their own request (lets them re-apply after a rejection).
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
+
 
       // ===== Family chat: one document per message =====
       match /chat/{msgId} {
@@ -96,21 +112,45 @@ service cloud.firestore {
         allow create: if isMember()
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.keys().hasOnly(
-               ['id','uid','who','whoEmail','text','type','time','photoUrl','clientMs','serverTime']);
-        allow update: if isMember() && resource.data.uid == request.auth.uid;
+               ['id','uid','who','whoEmail','text','type','time','photoUrl','clientMs','serverTime'])
+          && okUrl(request.resource.data.get('photoUrl', ''));
+        allow update: if isMember() && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == resource.data.uid
+          && okUrl(request.resource.data.get('photoUrl', ''));
         allow delete: if isMember() && resource.data.uid == request.auth.uid;
       }
-
-      // ===== Private chat: one document per message =====
+      // ===== Private chat: readable ONLY by the people listed in participants (emails, lower-case) =====
       match /direct/{msgId} {
-        allow read: if isMember();
+        allow read: if isMember()
+          && request.auth.token.email != null
+          && request.auth.token.email.lower() in resource.data.participants;
         allow create: if isMember()
           && request.resource.data.fromUid == request.auth.uid
+          && request.auth.token.email != null
+          && request.auth.token.email.lower() in request.resource.data.participants
           && request.resource.data.keys().hasOnly(
-               ['id','chatId','participants','fromUid','fromEmail','fromName','to','text','type','photoUrl','audioUrl','time','clientMs','serverTime']);
-        allow update: if isMember() && resource.data.fromUid == request.auth.uid;
+               ['id','chatId','participants','fromUid','fromEmail','fromName','to','text','type','photoUrl','audioUrl','time','clientMs','serverTime'])
+          && okUrl(request.resource.data.get('photoUrl', ''))
+          && okUrl(request.resource.data.get('audioUrl', ''));
+        allow update: if isMember() && resource.data.fromUid == request.auth.uid
+          && request.resource.data.fromUid == resource.data.fromUid
+          && request.resource.data.participants == resource.data.participants
+          && okUrl(request.resource.data.get('photoUrl', ''))
+          && okUrl(request.resource.data.get('audioUrl', ''));
         allow delete: if isMember() && resource.data.fromUid == request.auth.uid;
       }
+
+
+      // ===== Archive: old transactions, one document per month (YYYY-MM) =====
+      match /archive/{month} {
+        allow read: if isMember();
+        allow create, update: if isMember()
+          && month.matches('[0-9]{4}-[0-9]{2}')
+          && request.resource.data.keys().hasOnly(['month', 'txs', 'count', 'updatedAt', 'by'])
+          && request.resource.data.txs is list;
+        allow delete: if isOwner();
+      }
+
 
       // ===== Voice calls (WebRTC signaling) - family members only =====
       match /calls/{callId} {
