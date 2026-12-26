@@ -1,0 +1,60 @@
+/* ============================================================
+   نسخة «التجاوب فقط» — نفس التصميم الحالي بالحرف.
+   مفيش أي لون أو خط أو ظل أو شكل مكوّن اتغيّر: تخطيط ومنع كسر بس.
+   ============================================================ */
+
+/* 1) منع أي تمرير أفقي أو عنصر بيخرج برّه الشاشة */
+html, body{ max-width:100%; overflow-x:clip; }
+.shell, main, #view, .card, .item, .row, .list{ min-width:0; }
+img, svg, canvas, video, iframe{ max-width:100%; }
+#view *{ overflow-wrap:anywhere; }
+.table-wrap{ max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+table{ max-width:100%; }
+.modal .dialog{ max-width:100%; }
+pre, code{ white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* 2) تابلت ٧٠١–١٠٢٣: القائمة الجانبية تفضل زي ما هي بس أضيق شوية،
+      والمحتوى ياخد المساحة كلها من غير ما يتزحلق */
+@media (min-width:701px) and (max-width:1023px){
+  .shell{ grid-template-columns:196px minmax(0,1fr); }
+  .sidebar{ padding:16px 10px; }
+  .sidebar .brand b{ font-size:15px; }
+  .nav button{ padding:12px 10px; font-size:14px; }
+  main{ padding:16px 16px 56px; }
+  .grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .form-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .mfa-head{ flex-wrap:wrap; row-gap:10px; }
+  .mfa-head-title{ flex:1 1 100%; order:2; }
+  .top-actions{ order:3; }
+  .account-bar{ order:1; }
+}
+
+/* 3) فون ≤٧٠٠: الشريط السفلي والهيدر يظبطوا من غير ما أي حاجة تتقص */
+@media (max-width:700px){
+  #bottomBar{ overflow-x:auto; scrollbar-width:none; }
+  #bottomBar::-webkit-scrollbar{ display:none; }
+  #bottomBar .bb-item{ flex:1 1 0; min-width:0; }
+  #bottomBar .bb-item .lbl{ font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  #bottomBar #mfaVoiceBtn{ flex:0 0 34px; }
+  .mfa-head{ flex-wrap:wrap; row-gap:8px; }
+  .mfa-head-title{ flex:1 1 100%; order:2; }
+  .top-actions{ order:3; flex:1 1 100%; flex-wrap:wrap; }
+  .account-bar{ order:1; max-width:100%; }
+  .grid, .grid.two, .grid.three{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .card{ padding:14px; }
+  .stat-value{ font-size:19px; }
+  .form-grid{ grid-template-columns:1fr; }
+  .form-grid .full{ grid-column:auto; }
+  .dialog{ max-height:92vh; overflow:auto; }
+}
+
+/* 4) شاشات ضيقة جدًا */
+@media (max-width:400px){
+  .grid, .grid.two, .grid.three{ grid-template-columns:1fr; }
+  #bottomBar .bb-item .lbl{ font-size:9px; }
+}
+
+/* 5) شاشات كبيرة: المحتوى ما يتمدّدش بلا نهاية على الشاشات العريضة */
+@media (min-width:1600px){
+  .shell{ max-width:1520px; margin-inline:auto; }
+}
