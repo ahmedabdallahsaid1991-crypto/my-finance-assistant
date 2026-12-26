@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"></noscript>
+<title>My Finance Assistant — معاينة التصميم</title>
+
+
+
+
+
+<link rel="stylesheet" href="./styles.css?v=20261226010000">
+<link rel="stylesheet" href="./ui-v2.css">
+<script src="./demo-data.js"></script>
+<script defer src="./js/app-core.js?v=20261226010000"></script>
+<script defer src="./js/app-main.js?v=20261226010000"></script>
+<script defer src="./ui-v2.js"></script>
+</head>
+<body class="light">
+<div id="demoBar" dir="rtl"><b>نسخة معاينة</b><span>— بيانات تجريبية · تصميم جديد للمراجعة</span><button type="button" id="demoBarX" aria-label="إخفاء">✕</button></div>
+
+
+<!-- SIGN-IN SCREEN - reskin 7.9.31 (email + password) -->
+<div id="authScreen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-head">
+        <span class="auth-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false">
+            <defs>
+              <linearGradient id="mfaMarkGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#2f5cf0"></stop>
+                <stop offset="1" stop-color="#0f9f92"></stop>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="18" fill="url(#mfaMarkGrad)"></rect>
+            <rect x="14" y="33" width="8" height="17" rx="4" fill="#ffffff" fill-opacity=".72"></rect>
+            <rect x="28" y="25" width="8" height="25" rx="4" fill="#ffffff" fill-opacity=".88"></rect>
+            <rect x="42" y="16" width="8" height="34" rx="4" fill="#ffffff"></rect>
+          </svg>
+        </span>
+        <div class="auth-brand">
+          <b>My Finance Assistant</b>
+        </div>
+      </div>
+
+      <div class="auth-paths" role="tablist" aria-label="اختر طريقك">
+        <button type="button" class="auth-path active" data-mode="login" onclick="__mfaSetMode('login')">دخول</button>
+        <button type="button" class="auth-path" data-mode="join" onclick="__mfaSetMode('join')">كود دعوة</button>
+        <button type="button" class="auth-path" data-mode="owner" onclick="__mfaSetMode('owner')">عيلة جديدة</button>
+      </div>
+      <h1 class="auth-title" id="authTitle">تسجيل الدخول</h1>
+      <p class="auth-sub">ادخل ببريدك وكلمة المرور</p>
+
+      <div class="auth-fields">
+        <div class="auth-fld">
+          <input id="famNameInput" class="auth-input" placeholder="اسم العائلة" aria-label="اسم العائلة" autocomplete="organization" style="display:none">
+          <div class="auth-lblrow"><label for="famNameInput">اسم العائلة</label></div>
+        </div>
+        <div class="auth-fld">
+          <input id="famEmailInput" class="auth-input" type="email" placeholder="name@example.com" dir="ltr" inputmode="email" autocomplete="email" aria-label="البريد الإلكتروني">
+          <div class="auth-lblrow"><label for="famEmailInput">البريد الإلكتروني</label></div>
+        </div>
+        <div class="auth-fld">
+          <input id="famPassInput" class="auth-input" type="password" placeholder="6 أحرف على الأقل" dir="ltr" autocomplete="current-password" aria-label="كلمة المرور">
+          <div class="auth-lblrow"><label for="famPassInput">كلمة المرور</label><a href="javascript:void(0)" id="authForgotLink" class="auth-link-sm" onclick="window.__MFA_forgotPass&&window.__MFA_forgotPass()">نسيت كلمة المرور؟</a></div>
+        </div>
+      </div>
+
+      <div class="auth-fld" id="authCodeFld" style="display:none">
+        <input id="authCodeInput" class="auth-input" placeholder="كود الدعوة (6 أحرف)" dir="ltr" autocomplete="one-time-code" aria-label="كود الدعوة">
+        <div class="auth-lblrow"><label for="authCodeInput">كود الدعوة من رب الأسرة</label></div>
+      </div>
+
+      <p id="authMsg" role="status" aria-live="polite"></p>
+
+      <button id="famAuthBtn" type="button" class="auth-btn primary" onclick="window.__MFA_doFamilyAuth&&window.__MFA_doFamilyAuth()">دخول</button>
+
+      <div id="googleWrap" style="display:none">
+        <div class="auth-or"><span>أو</span></div>
+        <button id="googleSignInBtn" type="button" class="auth-btn google" onclick="window.__MFA_googleSignIn&&window.__MFA_googleSignIn()">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6.1C12.2 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"/><path fill="#FBBC05" d="M10.3 28.6A14.6 14.6 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.5 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 15.9-5.9l-7.6-5.9c-2.1 1.4-4.9 2.4-8.3 2.4-6.4 0-11.8-3.9-13.7-9.4l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
+          <span>الدخول بجوجل</span>
+        </button>
+      </div>
+      <p class="auth-note">دخول مباشر بالبريد وكلمة المرور</p>
+      <p class="auth-foot"><span id="authBuildNote"></span> · <a href="javascript:void(0)" onclick="window.__MFA_showPrivacy&&window.__MFA_showPrivacy()">الخصوصية والبيانات</a></p>
+    </div>
+  </div>
+</div>
+<div class="shell">
+<aside class="sidebar">
+ <div class="brand"><div class="logo">₣</div><div><b>My Finance Assistant</b><small id="mfaBuildId" class="muted tiny" style="display:block;opacity:.75"></small></div></div><div class="card" style="display:flex;gap:10px;align-items:center;padding:10px;margin:6px 2px 0"><img id="sideProfilePhoto" src="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div style="min-width:0"><b id="sideProfileName" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">مستخدم</b><small class="muted" id="sideProfileEmail" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small><small id="sideProfileStatus" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2,#888);font-size:12px"></small><button class="btn small" style="margin-top:6px" onclick="goPage('settings')">✏️ عدّل بروفايلي</button></div></div>
+ <div class="card" id="familyMembersCard" style="padding:12px;margin:6px 2px 0">
+  <div class="row between"><b>👨‍👩‍👧 أفراد العائلة</b><small class="muted" id="famNameLabel"></small></div>
+  <div id="familyMembersList" style="display:grid;gap:6px;margin-top:10px"></div>
+  <div style="display:grid;gap:6px;margin-top:10px">
+    <input id="newMemberName" placeholder="اسم الفرد (مثال: أحمد)" style="width:100%">
+    <select id="newMemberRole" style="width:100%"><option value="رب الأسرة">رب الأسرة</option><option value="أب">أب</option><option value="أم">أم</option><option value="زوج">زوج</option><option value="زوجة">زوجة</option><option value="ابن">ابن</option><option value="ابنة">ابنة</option><option value="أخ">أخ</option><option value="أخت">أخت</option><option value="جد">جد</option><option value="جدة">جدة</option><option value="عم">عم</option><option value="عمة">عمة</option><option value="خال">خال</option><option value="خالة">خالة</option><option value="حفيد">حفيد</option><option value="حفيدة">حفيدة</option><option value="قريب">قريب</option><option value="صديق العائلة">صديق العائلة</option></select>
+    <button class="btn" onclick="window.__MFA_addMember&&window.__MFA_addMember()">➕ إضافة فرد للعائلة</button>
+  </div>
+  <hr style="opacity:.2;margin:14px 0">
+  <b>✉️ دعوة فرد جديد بحسابه هو</b>
+  <small class="muted" style="display:block;margin:6px 0">الفرد هيعمل حساب ببريده وكلمة مروره هو، وهيتقبل أوتوماتيك ويدخل شات العائلة والأصدقاء بدوره.</small><small class="muted" style="display:block">اختار المساحة اللي هتبعت الدعوة ليها: الكبيرة أو الفرعية.</small>
+  <div style="display:grid;gap:6px;margin-top:8px">
+    <input id="inviteName" placeholder="اسم الفرد (مثال: أحمد)" style="width:100%">
+    <select id="inviteSpace" style="width:100%" onchange="window.__MFA_renderInvites&&window.__MFA_renderInvites()"><option value="">جارٍ تحميل مساحاتك...</option></select><select id="inviteRole" style="width:100%"><option value="رب الأسرة">رب الأسرة</option><option value="أب">أب</option><option value="أم">أم</option><option value="زوج">زوج</option><option value="زوجة">زوجة</option><option value="ابن">ابن</option><option value="ابنة">ابنة</option><option value="أخ">أخ</option><option value="أخت">أخت</option><option value="جد">جد</option><option value="جدة">جدة</option><option value="عم">عم</option><option value="عمة">عمة</option><option value="خال">خال</option><option value="خالة">خالة</option><option value="حفيد">حفيد</option><option value="حفيدة">حفيدة</option><option value="قريب">قريب</option><option value="صديق العائلة">صديق العائلة</option></select>
+    <input id="inviteEmail" type="email" placeholder="بريد الفرد الإلكتروني" dir="ltr" style="width:100%">
+    <button class="btn primary" onclick="window.__MFA_createInvite&&window.__MFA_createInvite()">✉️ إنشاء دعوة</button>
+  </div>
+  <div id="familyInvitesList" style="margin-top:10px"></div>
+<small class="muted" style="display:block;margin-top:8px">الفرد المضاف بيظهر في العائلة على كل الأجهزة بعد المزامنة.</small>
+</div>
+<div class="card side-gold"><div class="row between"><b>💰 أسعار اليوم</b><button class="btn small" onclick="refreshRates(true)">🔄 تحديث</button></div><div class="g-row"><span class="muted">دهب 21 / جرام</span><span class="g-val" id="sideGold21">—</span></div><div class="g-row"><span class="muted">الدولار</span><span id="sideUsdRate">—</span></div><small class="muted" id="sideRatesTime">أسعار يدوية</small><small class="muted" style="display:block">المصدر: <a href="https://getdaleelak.com" target="_blank">Daleelak</a></small></div>
+<div class="nav-label">إدارة الأموال</div>
+ <nav class="nav" id="sideNav">
+  <button data-page="dashboard" class="active"><span class="ico">⌂</span>لوحة التحكم</button>
+  <button data-page="transactions"><span class="ico">⇄</span>الحركات المالية</button>
+  <button data-page="wallets"><span class="ico">▣</span>الحسابات والمحافظ</button>
+  <button data-page="budgets"><span class="ico">▤</span>الميزانيات</button><button data-page="prices"><span class="ico">💰</span>الأسعار الحية</button>
+  <button data-page="bills"><span class="ico">◷</span>الالتزامات والفواتير</button>
+  <button data-page="goals"><span class="ico">◎</span>أهداف الادخار</button>
+  <button data-page="assets"><span class="ico">◇</span>الأصول والديون</button>
+  <div class="nav-label">التخطيط والتحليل</div>
+  <button data-page="reports"><span class="ico">▥</span>التقارير والتحليلات</button>
+  <button data-page="planner"><span class="ico">✧</span>التخطيط المالي</button>
+  <button data-page="assistant"><span class="ico">✦</span>المساعد المالي</button>
+  <div class="nav-label">المساحات والإعدادات</div>
+  <button data-page="family"><span class="ico">♧</span>كوّن عائلة</button>
+  <button data-page="settings"><span class="ico">⚙</span>الإعدادات والنسخ الاحتياطي</button>
+ </nav>
+ <div class="side-foot">نسخة سحابية<br>تسجيل بالبريد ومزامنة Firestore<br>احتفظ بنسخة احتياطية دورية.</div>
+</aside>
+<main>
+<header class="mfa-head" id="mfaHead">
+ <div class="account-bar" id="accountBar" onclick="goPage('settings')" title="عدّل بروفايلي"><img id="topProfilePhoto" src="" alt="" onerror="this.style.display='none'"><span id="topProfileFallback">👤</span><div class="account-bar-info"><b id="topProfileName">مستخدم</b><small id="topProfileEmail"></small><button type="button" class="mfa-status" id="mfaStatusBtn" onclick="event.stopPropagation();__mfaStatusOpen()" title="غيّر حالتك"><span class="dot"></span><span id="mfaStatusText">اكتب حالتك</span><svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16z"/></svg></button></div><span class="account-bar-status" id="topProfileStatus">👋 أهلاً بيك</span><span class="account-bar-edit">✏️</span></div>
+ <div class="mfa-head-title"><h1 id="pageTitle">لوحة التحكم</h1><p id="pageSub">ملخص وضعك المالي في مكان واحد</p></div>
+ <div class="top-actions"><select id="spaceSelect" class="select" style="width:auto;max-width:190px"></select><span id="cloudStatus" class="pill gold">بانتظار تسجيل الدخول</span><button class="btn notif-btn" id="notifBtn">🔔<span class="notif-badge" id="notifBadge"></span></button><button class="btn hide-mobile" id="themeBtn2">☼ الوضع</button><button class="btn" id="installBtn" style="display:none">⬇ تثبيت التطبيق</button><button class="btn primary" id="quickAdd">＋ حركة جديدة</button><button class="btn icon mfa-only-mobile" id="menuBtn" aria-label="القايمة">☰</button><button class="btn icon mfa-only-mobile" id="themeBtn" aria-label="الوضع">☼</button></div>
+</header>
+ <section id="view"></section>
+</main>
+</div>
+
+
+
+<div class="top-dropdown" id="topDropdown">
+<div class="row between"><div class="row"><div class="logo">₣</div><b>القايمة</b></div><button class="btn icon" onclick="toggleTopMenu(false)">✕</button></div>
+<div class="dd-head-sub">My Finance Assistant <span id="ddVer">1</span></div>
+<div class="dd-ctl" id="ddCtl"></div>
+<div class="top-dropdown-grid"><button data-bnav="dashboard" onclick="goPage('dashboard');toggleTopMenu(false)"><span class="ico">⌂</span>لوحة التحكم</button><button data-bnav="transactions" onclick="goPage('transactions');toggleTopMenu(false)"><span class="ico">⇄</span>الحركات المالية</button><button data-bnav="wallets" onclick="goPage('wallets');toggleTopMenu(false)"><span class="ico">▣</span>الحسابات والمحافظ</button><button data-bnav="budgets" onclick="goPage('budgets');toggleTopMenu(false)"><span class="ico">▤</span>الميزانيات</button><button data-bnav="prices" onclick="goPage('prices');toggleTopMenu(false)"><span class="ico">💰</span>الأسعار الحية</button><button data-bnav="bills" onclick="goPage('bills');toggleTopMenu(false)"><span class="ico">◷</span>الالتزامات والفواتير</button><button data-bnav="goals" onclick="goPage('goals');toggleTopMenu(false)"><span class="ico">◎</span>أهداف الادخار</button><button data-bnav="assets" onclick="goPage('assets');toggleTopMenu(false)"><span class="ico">◇</span>الأصول والديون</button><button data-bnav="reports" onclick="goPage('reports');toggleTopMenu(false)"><span class="ico">▥</span>التقارير والتحليلات</button><button data-bnav="planner" onclick="goPage('planner');toggleTopMenu(false)"><span class="ico">✧</span>التخطيط المالي</button><button data-bnav="assistant" onclick="goPage('assistant');toggleTopMenu(false)"><span class="ico">✦</span>المساعد المالي</button><button data-bnav="family" onclick="goPage('family');toggleTopMenu(false)"><span class="ico">♧</span>كوّن عائلة</button><button data-bnav="settings" onclick="goPage('settings');toggleTopMenu(false)"><span class="ico">⚙</span>الإعدادات والنسخ الاحتياطي</button></div><div class="dropdown-grip"></div>
+</div>
+<div id="topMenuBackdrop" onclick="toggleTopMenu(false)"></div>
+<button id="fabAdd" class="fab-add" onclick="document.getElementById('quickAdd')&&document.getElementById('quickAdd').click();__mfaFabClose()" title="إضافة حركة"><span class="fab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="fab-lbl">إضافة حركة</span></button>
+<button id="fabMain" type="button" aria-label="إضافة أو فتح الاختصارات" aria-expanded="false" onclick="__mfaFabToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="fabScrim" onclick="__mfaFabClose()"></div>
+<div id="menuBackdrop" onclick="document.body.classList.remove('menu-open')"></div><div class="modal" id="modal"><div class="dialog"><div class="dialog-head"><h2 id="modalTitle"></h2><button class="btn icon" id="closeModal">×</button></div><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+<!-- ===== Bottom navigation (phone) + floating action cluster - 7.9.31 ===== -->
+<nav id="bottomBar" aria-label="التنقل الرئيسي">
+  <button class="bb-item" data-page="dashboard" onclick="goPage('dashboard');toggleMoreSheet(false)">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.6 12 4l8 6.6V19a1 1 0 0 1-1 1h-4.4v-5.2H9.4V20H5a1 1 0 0 1-1-1z"/></svg></span>
+    <span class="lbl">الرئيسية</span>
+  </button>
+  <button class="bb-item" data-page="transactions" onclick="goPage('transactions');toggleMoreSheet(false)">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h13"/><path d="M14 5.5l3 3-3 3"/><path d="M20 15.5H7"/><path d="M10 12.5l-3 3 3 3"/></svg></span>
+    <span class="lbl">الحركات</span>
+  </button>
+  <button class="bb-item" data-page="family" onclick="goPage('family');toggleMoreSheet(false)">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.6 19c0-3 2.4-5 5.4-5s5.4 2 5.4 5"/><path d="M16 6.4a3 3 0 0 1 0 5.2"/><path d="M17.6 14.6c1.8.7 2.8 2.2 2.8 4.4"/></svg></span>
+    <span class="lbl">العائلة</span>
+  </button>
+  <button class="bb-item" data-page="budgets" onclick="goPage('budgets');toggleMoreSheet(false)">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18"/><circle cx="16.6" cy="15" r="1.1"/></svg></span>
+    <span class="lbl">الميزانية</span>
+  </button>
+  <button class="bb-item" id="moreBtn" onclick="toggleMoreSheet()">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
+    <span class="lbl">المزيد</span>
+  </button>
+</nav>
+
+<div id="moreBackdrop" onclick="toggleMoreSheet(false)"></div>
+<div id="moreSheet" role="dialog" aria-label="المزيد">
+  <div class="dropdown-grip"></div>
+  <div class="more-grid">
+    <button onclick="goPage('wallets');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>الحسابات والمحافظ</button>
+    <button onclick="goPage('bills');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8.5h5M9.5 12.5h5"/></svg>الالتزامات والفواتير</button>
+    <button onclick="goPage('goals');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>أهداف الادخار</button>
+    <button onclick="goPage('assets');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 20 9.5 12 20.5 4 9.5z"/></svg>الأصول والديون</button>
+    <button onclick="goPage('reports');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-8M11 20V6M17 20v-5"/><path d="M3 20h18"/></svg>التقارير والتحليلات</button>
+    <button onclick="goPage('assistant');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18 16.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>المساعد المالي</button>
+    <button onclick="goPage('planner');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/></svg>التخطيط المالي</button>
+    <button onclick="goPage('prices');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.6 12.6 20a2 2 0 0 1-2.8 0L4 14.2V4h10.2l5.8 5.8a2 2 0 0 1 0 2.8z"/><circle cx="8.6" cy="8.6" r="1.3"/></svg>الأسعار الحية</button>
+  </div>
+  <button class="more-full" onclick="goPage('settings');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h9M18.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.2"/><circle cx="8" cy="16.5" r="2.2"/></svg>الإعدادات والنسخ الاحتياطي</button>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<!-- Floating Chat 4.7 -->
+<button id="floatChatBtn" class="fab fab-chat" onclick="toggleFloatChat();__mfaFabClose()"><span class="fab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.8a8.2 8.2 0 0 1-11.9 7.3L4 20.5l1.4-4.5A8.2 8.2 0 1 1 20.5 11.8z"/></svg></span><span class="fab-lbl">الشات</span></button>
+<div id="floatChatPanel" style="display:none;position:fixed;right:12px;bottom:86px;z-index:9999;width:min(360px,calc(100vw - 24px));max-height:460px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 16px 40px #0006;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line)"><button class="btn icon" id="fcBack" onclick="__mfaFcList()" style="display:none;min-height:32px;padding:2px 9px;font-size:16px" aria-label="رجوع للقايمة">→</button><span id="fcIco" style="font-size:19px">💬</span><b id="fcTitle" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">الشات</b><button class="btn" id="fcPageBtn" onclick="go('family');toggleFloatChat(true)" style="display:none;min-height:32px;padding:4px 9px">صفحة الشات ←</button><button class="btn" onclick="toggleFloatChat(true)" style="min-height:32px;padding:4px 9px" aria-label="اقفل">✕</button></div>
+  <div id="fcList" style="display:block;overflow:auto;padding:6px 6px 10px;max-height:400px"></div>
+  <div id="fcThread" style="display:none;flex-direction:column">
+  <div id="floatChatBox" style="height:300px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px"></div>
+  <div style="display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)"><input id="floatChatInput" class="field" placeholder="اكتب رسالة..." style="flex:1" onkeydown="if(event.key==='Enter')floatSendChat()"><label class="btn" style="cursor:pointer;min-height:40px" title="صور">🖼️<input id="floatPhotoInput" type="file" accept="image/*" hidden></label><label class="btn" style="cursor:pointer;min-height:40px" title="الكاميرا">📷<input data-cam="floatPhotoInput" type="file" accept="image/*" capture="environment" hidden></label><button class="btn" onclick="toggleVoiceNote()" style="min-height:40px">🎤</button><button class="btn" onclick="startVoiceCall()" style="min-height:40px" title="مكالمة صوتية">📞</button><button class="btn" onclick="startVideoCall()" style="min-height:40px" title="مكالمة فيديو">📹</button><button class="btn primary" onclick="floatSendChat()">إرسال</button></div>
+  </div>
+</div>
+<!-- Floating AI Assistant (local) - bottom-left -->
+<button id="floatAIBtn" class="fab fab-ai" onclick="toggleFloatAI();__mfaFabClose()"><span class="fab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.2 16.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span class="fab-lbl">المساعد</span></button>
+<div id="floatAIPanel" style="display:none;position:fixed;left:12px;bottom:86px;z-index:9999;width:min(360px,calc(100vw - 24px));max-height:480px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 16px 40px #0006;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)"><span style="font-size:20px">🤖</span><b style="flex:1">المساعد الذكي</b><button class="btn" id="aiMuteBtn" onclick="toggleAIMute()" style="min-height:34px;padding:4px 10px">🔊</button><button class="btn" onclick="toggleFloatAI(true)" style="min-height:34px;padding:4px 10px">✕</button></div>
+  <div style="padding:10px 12px;border-bottom:1px solid var(--line)"><small class="muted">🧠 مساعد محلي — بيجاوب من بياناتك المسجلة، من غير نت ولا مفاتيح. جرّب: "ملخص الشهر" / "ميزانيتي" / "أهدافي" / "قارن بالشهر اللي فات" / "نصيحة"</small></div>
+  <div id="aiLog" style="height:240px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px"></div>
+  <div style="display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)"><input id="aiInput" class="field" placeholder="اسأل عن فلوسك..." style="flex:1" onkeydown="if(event.key==='Enter')askAI()"><button class="btn primary" onclick="askAI()">إرسال</button></div>
+</div>
+
+
+
+
+
+
+<audio id="remoteAudio" autoplay style="display:none"></audio><div id="incomingCallOverlay" style="display:none;position:fixed;inset:0;z-index:10003;background:#0b1526f2;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center"><div style="font-size:56px">📞</div><h2 style="margin:0">مكالمة واردة</h2><p id="incomingFrom" style="opacity:.85;font-size:18px">عضو من العائلة بيتصل بيك</p><div style="display:flex;gap:14px"><button onclick="answerIncomingCall(true)" style="padding:16px 30px;border:0;border-radius:50px;background:#22c55e;color:#fff;font-size:18px;font-weight:800;cursor:pointer">✅ قبول</button><button onclick="answerIncomingCall(false)" style="padding:16px 30px;border:0;border-radius:50px;background:#ef4444;color:#fff;font-size:18px;font-weight:800;cursor:pointer">❌ رفض</button></div></div>
+<div id="voiceCallOverlay" style="display:none;position:fixed;inset:0;z-index:10002;background:#0b1526f2;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
+  <img id="callAvatar" src="" style="width:110px;height:110px;border-radius:50%;object-fit:cover;background:#ffffff22" onerror="this.style.display='none'">
+  <div style="font-size:26px">📞</div>
+  <h2 style="margin:0">مكالمة صوتية - العائلة</h2>
+  <p id="callStatus" style="opacity:.85">...</p>
+  <div id="callTimer" style="font-size:34px;font-weight:700">0:00</div>
+  <div id="mfaVidWrap" style="display:none;position:relative;width:100%;max-width:360px;border-radius:16px;overflow:hidden;background:#000"><video id="remoteVideo" autoplay playsinline style="width:100%;height:auto;display:block;background:#000"></video><video id="localVideo" autoplay playsinline muted style="position:absolute;bottom:8px;left:8px;width:92px;border-radius:10px;border:2px solid #ffffff55;background:#111"></video></div><p id="callNet" style="opacity:.85;font-size:13px;max-width:340px;margin:0">جاري الاتصال...</p><p style="opacity:.6;font-size:12px;max-width:330px;margin:0">المكالمة بتربط الجهازين على طول، والاتنين لازم يكون التطبيق مفتوح عندهم. لو الشبكتين منعو الاتصال المباشر، الشاشة هتقولك بصراحة إن المكالمة مش واصلة.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button onclick="toggleCallCam()" style="padding:12px 20px;border:0;border-radius:50px;background:#1f2a3d;color:#fff;font-size:15px;font-weight:700;cursor:pointer">🎥 الكاميرا</button><button onclick="endVoiceCall()" style="padding:12px 24px;border:0;border-radius:50px;background:#ef4444;color:#fff;font-size:16px;font-weight:700;cursor:pointer">📞 إنهاء المكالمة</button></div>
+</div>
+
+
+
+
+
+<div id="dmOverlay" style="display:none;position:fixed;inset:0;z-index:10003;background:#00000088;align-items:flex-end;justify-content:center">
+  <div style="width:min(440px,100%);max-height:80vh;background:var(--panel);border-radius:22px 22px 0 0;overflow:hidden;display:flex;flex-direction:column">
+    <div style="display:flex;align-items:center;gap:8px;padding:14px;border-bottom:1px solid var(--line)"><b id="dmTitle" style="flex:1">💬 رسالة خاصة</b><small class="muted">بينكم انتوا الاتنين بس</small><button class="btn" onclick="closeDM()">✕</button></div>
+    <div id="dmBox" style="height:320px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px"></div>
+    <div style="display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)"><input id="dmInput" class="field" placeholder="اكتب رسالة خاصة..." style="flex:1" onkeydown="if(event.key==='Enter')sendDM()"><button class="btn primary" onclick="sendDM()">إرسال</button></div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body></html>
