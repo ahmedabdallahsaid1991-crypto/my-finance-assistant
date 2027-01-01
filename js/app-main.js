@@ -2987,7 +2987,7 @@ function sendDM(){
     var today=(function(){ try{ return today(); }catch(e){ return new Date().toISOString().slice(0,10); } })();
     var bills=(s.bills||[]).map(function(b){ return {id:b.id,name:b.name,amount:Number(b.amount)||0,day:Number(b.day)||0,paid:String(b.paidMonth||'').slice(0,7)===mm}; });
     var budgets=(s.budgets||[]).map(function(b){
-      var spent=(s.transactions||[]).filter(function(t){ return t.type==='expense'&&String(t.date||'').slice(0,7)===mm&&t.category===b.category; }).reduce(function(a,t){ var v=Number(t.amount)||0; try{ v=toBase(t.amount,t.currency); }catch(e){} return a+v; },0);
+      var spent=0; try{ spent=window.MfaFinance.budgetSpent(s,b.category,mm,(db&&db.settings&&db.settings.rates)||{},(db&&db.settings&&db.settings.baseCurrency)||'EGP'); }catch(e){ spent=Number(b.spent)||0; }
       return {category:b.category,limit:Number(b.limit)||0,spent:spent};
     });
     var me=null;
@@ -7172,7 +7172,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.89'; window.__MFA_BUILD_ID='20261226010000';
+window.__MFA_VERSION='7.9.90'; window.__MFA_BUILD_ID='202701012300';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){

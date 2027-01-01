@@ -202,8 +202,10 @@ const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).sli
 const today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const monthKey=()=>today().slice(0,7);
 const money=(v,c=(db?.settings?.baseCurrency||'EGP'))=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Number(v)||0)+' '+(c==='EGP'?'ج.م':c);
-const rateToEGP=c=>c==='EGP'?1:(Number(db?.settings?.rates?.[c])||1);
-const convertCurrency=(amount,from,to=(db?.settings?.baseCurrency||'EGP'))=>(Number(amount)||0)*rateToEGP(from)/rateToEGP(to);
+/* الحسابات النقية في js/mfa-finance.js — الدوال دي بتنده عليها بالأسعار الحالية */
+const _rates=()=>db?.settings?.rates||{};
+const rateToEGP=c=>window.MfaFinance.rate(_rates(),c);
+const convertCurrency=(amount,from,to=(db?.settings?.baseCurrency||'EGP'))=>window.MfaFinance.convert(amount,from,to,_rates());
 const toBase=(amount,currency)=>convertCurrency(amount,currency);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function makeJoinCode(){let chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',out='';for(let i=0;i<6;i++)out+=chars[Math.floor(Math.random()*chars.length)];return out;}
@@ -294,9 +296,9 @@ function persist(){
 }
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function sum(arr,fn){return arr.reduce((a,x)=>a+(Number(fn(x))||0),0)}
-function txTotals(s=current(),period='all'){let list=s.transactions.filter(t=>!t.transfer);if(period==='month')list=list.filter(t=>t.date?.startsWith(monthKey()));if(period==='today')list=list.filter(t=>t.date===today());return {income:sum(list.filter(t=>t.type==='income'),t=>toBase(t.amount,t.currency)),expense:sum(list.filter(t=>t.type==='expense'),t=>toBase(t.amount,t.currency))}}
-function walletBalance(s,w){let opening=Number(w.opening)||0;let changes=sum(s.transactions.filter(t=>t.walletId===w.id&&t.type!=='transfer'),t=>t.type==='income'?t.amount:-t.amount);let incoming=sum(s.transactions.filter(t=>t.type==='transfer'&&t.toWalletId===w.id),t=>t.amount);let outgoing=sum(s.transactions.filter(t=>t.type==='transfer'&&t.walletId===w.id),t=>t.amount);return opening+changes+incoming-outgoing}
-function totalBase(s){return sum(s.wallets,w=>convertCurrency(walletBalance(s,w),w.currency,db.settings.baseCurrency||'EGP'))}
+function txTotals(s=current(),period='all'){return window.MfaFinance.totals(s.transactions,{period:period,rates:_rates(),base:db?.settings?.baseCurrency||'EGP',today:today(),month:monthKey()})}
+function walletBalance(s,w){return window.MfaFinance.walletBalance(s,w)}
+function totalBase(s){return window.MfaFinance.totalBase(s,db.settings.rates||{},db.settings.baseCurrency||'EGP')}
 function fmtDate(d){if(!d)return '—';try{return new Date(d+'T00:00:00').toLocaleDateString('en-GB')}catch{return d}}
 let page='dashboard';
 let budgetMonth=monthKey();
@@ -368,7 +370,7 @@ function quickExpense(){let s=current();let amt=numv('qAmt'),cat=($('qCat').valu
 
 function getAlerts(s){let alerts=[];let m=txTotals(s,'month');let month=monthKey();
  // Budget alerts
- s.budgets.forEach(b=>{let used=sum(s.transactions.filter(x=>x.type==='expense'&&!x.transfer&&x.category===b.category&&x.date?.startsWith(month)),x=>toBase(x.amount,x.currency));let pct=b.limit?used/b.limit*100:0;if(pct>=100)alerts.push({type:'danger',text:`🚨 ميزانية ${b.category} خلصت! صرفت ${money(used)} من ${money(b.limit)} (${pct.toFixed(0)}%)`});else if(pct>=80)alerts.push({type:'warn',text:`⚠️ قربت تخلص ميزانية ${b.category} - صرفت ${pct.toFixed(0)}% (${money(used)} / ${money(b.limit)}) - فاضل ${money(Math.max(0,b.limit-used))}`})});
+ s.budgets.forEach(b=>{let used=window.MfaFinance.budgetSpent(s,b.category,month,_rates(),db?.settings?.baseCurrency||'EGP');let pct=b.limit?used/b.limit*100:0;if(pct>=100)alerts.push({type:'danger',text:`🚨 ميزانية ${b.category} خلصت! صرفت ${money(used)} من ${money(b.limit)} (${pct.toFixed(0)}%)`});else if(pct>=80)alerts.push({type:'warn',text:`⚠️ قربت تخلص ميزانية ${b.category} - صرفت ${pct.toFixed(0)}% (${money(used)} / ${money(b.limit)}) - فاضل ${money(Math.max(0,b.limit-used))}`})});
  // Overspend
  if(m.expense>m.income&&m.income>0)alerts.push({type:'danger',text:`🚨 مصروفك (${money(m.expense)}) أكبر من دخلك (${money(m.income)}) الشهر ده - الفرق ${money(m.expense-m.income)} - خلي بالك!`});
  else if(m.income>0&&m.expense/m.income>0.9)alerts.push({type:'warn',text:`⚠️ مصروفك وصل ${(m.expense/m.income*100).toFixed(0)}% من دخلك - قربت تتخطاه.`});
@@ -486,7 +488,7 @@ window.__mfaLoanDel=function(id){
 };
 function budgets(s){
  const month=budgetMonth||monthKey();
- const expenseFor=(category,key)=>sum(s.transactions.filter(t=>t.type==='expense'&&!t.transfer&&t.category===category&&t.date?.startsWith(key)),t=>toBase(t.amount,t.currency));
+ const expenseFor=(category,key)=>window.MfaFinance.budgetSpent(s,category,key,_rates(),db?.settings?.baseCurrency||'EGP');
  const shiftMonth=(key,delta)=>{let [y,m]=key.split('-').map(Number),d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
  let totalLimit=0,totalUsed=0,alerts=0;
  const cards=s.budgets.filter(b=>{const _st=String(b.startMonth||'').slice(0,7);return !_st||_st<=month;}).map(b=>{
