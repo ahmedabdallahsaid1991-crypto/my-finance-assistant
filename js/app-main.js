@@ -7172,7 +7172,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.96'; window.__MFA_BUILD_ID='202701020600';
+window.__MFA_VERSION='7.9.97'; window.__MFA_BUILD_ID='202701020700';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8537,26 +8537,18 @@ function iouCard(s){
   }catch(e){ return ''; }
 }
 window.__MFA_addIOU = function(){
-  try{
-    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
-    if(!s) return;
-    s.ioUs = s.ioUs || [];
-    var from = ($('iouFrom')||{}).value||''; var to = ($('iouTo')||{}).value||''; var amt = Number(($('iouAmt')||{}).value)||0; var note = ($('iouNote')||{}).value||'';
-    if(!from||!to||!(amt>0)){ toast('أكمل الحقول (من/إلى/مبلغ)'); return; }
-    s.ioUs.push({id:'iou_'+Date.now(), from:from, to:to, amount:amt, note:note, settled:false, date:new Date().toISOString().slice(0,10)});
-    if(window.__MFA_cloudSave) window.__MFA_cloudSave(window.__MFA_getDB && window.__MFA_getDB());
-    if(window.__MFA_markDirty) window.__MFA_markDirty();
-    persist(); render(); toast('تمت إضافة الدين ✅');
-  }catch(e){ console.warn(e); }
+  var s = current();
+  if(!s) return;
+  var from = ($('iouFrom')||{}).value||''; var to = ($('iouTo')||{}).value||''; var amt = Number(($('iouAmt')||{}).value)||0; var note = ($('iouNote')||{}).value||'';
+  if(!from||!to||!(amt>0)){ toast('أكمل الحقول (من/إلى/مبلغ)'); return; }
+  s.ioUs = s.ioUs || [];
+  s.ioUs.push({id:'iou_'+Date.now(), from:from, to:to, amount:amt, note:note, settled:false, date:new Date().toISOString().slice(0,10)});
+  persist(); toast('تمت إضافة الدين ✅');
 };
 window.__MFA_settleIOU = function(id){
-  try{
-    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
-    if(!s||!s.ioUs) return;
-    var it = s.ioUs.filter(function(x){ return x.id===id; })[0];
-    if(it){ it.settled=true; it.settledAt=new Date().toISOString().slice(0,10); }
-    if(window.__MFA_cloudSave) window.__MFA_cloudSave(window.__MFA_getDB && window.__MFA_getDB());
-    if(window.__MFA_markDirty) window.__MFA_markDirty();
-    persist(); render(); toast('تمت التسوية ✅');
-  }catch(e){ console.warn(e); }
+  var s = current();
+  if(!s||!s.ioUs) return;
+  var it = s.ioUs.filter(function(x){ return x.id===id; })[0];
+  if(it){ it.settled=true; it.settledAt=new Date().toISOString().slice(0,10); }
+  persist(); toast('تمت التسوية ✅');
 };
