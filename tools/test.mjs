@@ -267,5 +267,25 @@ eq('نصائح: ميزانية عند 80% بالظبط', I.tips({ transactions: 
 eq('نصائح: مفيش بيانات = مستقر', I.tips({}, '2026-12', R, 'EGP'), [{ type: 'stable' }]);
 eq('نصائح: شهر تاني ما بيتحسبش', I.tips({ transactions: [{ type: 'expense', amount: 500, currency: 'EGP', date: '2026-11-01' }] }, '2026-12', R, 'EGP'), [{ type: 'stable' }]);
 
+// ---- mfa-errors.js (تسجيل أخطاء محلي) ----
+const __errStore = {};
+global.localStorage = {
+  getItem: function (k) { return (k in __errStore) ? __errStore[k] : null; },
+  setItem: function (k, v) { __errStore[k] = String(v); },
+  removeItem: function (k) { delete __errStore[k]; }
+};
+const E = require('../js/mfa-errors.js');
+eq('أخطاء: list افتراضياً فاضية', E.list(), []);
+E.report('error', 'boom', { source: 'a.js', line: 10, col: 2, stack: 's' });
+eq('أخطاء: بعد report واحد', E.list().length, 1);
+eq('أخطاء: رسالة محفوظة', E.list()[0].m, 'boom');
+eq('أخطاء: kind محفوظ', E.list()[0].k, 'error');
+E.clear();
+eq('أخطاء: بعد clear فاضية', E.list().length, 0);
+// MAX = 50
+for (var i = 0; i < 60; i++) E.report('manual', 'msg' + i);
+eq('أخطاء: حد 50', E.list().length, 50);
+eq('أخطاء: آخر رسالة هي الأحدث', E.list()[49].m, 'msg59');
+
 console.log(pass + ' ناجح · ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);

@@ -1,0 +1,6 @@
+/* أداء: الكروت الطويلة برّه الشاشة مش بتترسم (بتحافظ على نفس الحجم) */
+.card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+#view { contain: layout style; }
