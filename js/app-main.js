@@ -7172,7 +7172,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.94'; window.__MFA_BUILD_ID='202701020400';
+window.__MFA_VERSION='7.9.95'; window.__MFA_BUILD_ID='202701020500';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -7975,7 +7975,7 @@ window.__MFA_VERSION='7.9.94'; window.__MFA_BUILD_ID='202701020400';
   try{ setTimeout(function(){ window.__mfaPurgeForeignBackups(); }, 2500); }catch(e){}
   var _show=window.__MFA_showApp;
   if(typeof _show==='function'){
-    window.__MFA_showApp=function(){ try{ window.__mfaPurgeForeignBackups(); }catch(e){} return _show.apply(this,arguments); };
+    window.__MFA_showApp=function(){ try{ window.__mfaPurgeForeignBackups(); }catch(e){} var r=_show.apply(this,arguments); try{ if(!localStorage.getItem('mfa_onboarded')){ setTimeout(function(){ modal('👋 أهلاً بيك','<p>My Finance Assistant يساعدك على إدارة فلوس عائلتك.</p><p class="muted tiny">1) أضف رصيدك الابتدائي في المحافظ. 2) سجّل حركاتك. 3) ضع ميزانيات. 4) ادعُ عيلتك.</p><button class="btn primary" onclick="localStorage.setItem(\'mfa_onboarded\',\'1\');closeModal()">ابدأ</button>'); },600); } }catch(e){} return r; };
   }
 })();
 ;
