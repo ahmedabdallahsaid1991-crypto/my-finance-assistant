@@ -20,17 +20,17 @@
 
 
 
-<link rel="stylesheet" href="./styles.css?v=202701021800">
-<link rel="stylesheet" href="./rwd.css?v=202701021800">
-<link rel="stylesheet" href="./perf.css?v=202701021800">
-<link rel="stylesheet" href="./ui.css?v=202701021800">
-<script defer src="./js/mfa-errors.js?v=202701021800"></script>
-<script defer src="./js/mfa-finance.js?v=202701021800"></script>
-<script defer src="./js/mfa-insights.js?v=202701021800"></script>
-<script defer src="./js/app-core.js?v=202701021800"></script>
+<link rel="stylesheet" href="./styles.css?v=202701021900">
+<link rel="stylesheet" href="./rwd.css?v=202701021900">
+<link rel="stylesheet" href="./perf.css?v=202701021900">
+<link rel="stylesheet" href="./ui.css?v=202701021900">
+<script defer src="./js/mfa-errors.js?v=202701021900"></script>
+<script defer src="./js/mfa-finance.js?v=202701021900"></script>
+<script defer src="./js/mfa-insights.js?v=202701021900"></script>
+<script defer src="./js/app-core.js?v=202701021900"></script>
 <!-- 7.9.101: مكتبات Firebase ما تتنزّلش هنا — firebase-app.js بيحمّلها لما التطبيق يحتاجها -->
-<script defer src="./firebase-app.js?v=202701021800"></script>
-<script defer src="./js/app-main.js?v=202701021800"></script>
+<script defer src="./firebase-app.js?v=202701021900"></script>
+<script defer src="./js/app-main.js?v=202701021900"></script>
 </head>
 <body class="light">
 
@@ -207,6 +207,7 @@
     <button onclick="goPage('planner');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/></svg>التخطيط المالي</button>
     <button onclick="goPage('prices');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.6 12.6 20a2 2 0 0 1-2.8 0L4 14.2V4h10.2l5.8 5.8a2 2 0 0 1 0 2.8z"/><circle cx="8.6" cy="8.6" r="1.3"/></svg>الأسعار الحية</button>
   </div>
+  <button class="more-full" id="munaMoreBtn" onclick="goPage('munafisun');toggleMoreSheet(false)"><span aria-hidden="true">🕌</span>المتنافسون</button>
   <button class="more-full" onclick="goPage('settings');toggleMoreSheet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h9M18.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.2"/><circle cx="8" cy="16.5" r="2.2"/></svg>الإعدادات والنسخ الاحتياطي</button>
 </div>
 

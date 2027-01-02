@@ -2935,17 +2935,13 @@ function sendDM(){
     b.setAttribute('aria-label','سجل مصروف بصوتك');
   }
   var fabOrig = null;
-  function fabDock(mobile, bar){
+  function fabDock(){
     try{
+      /* 7.9.104: زر + بقى عايم فوق الشريط السفلي بدل ما يزحمه */
       var fab = document.getElementById('fabMain');
       if(!fab) return;
       if(fabOrig===null) fabOrig = fab.innerHTML;
-      if(mobile){
-        if(fab.parentNode!==bar){
-          fab.innerHTML = '<span class="ico">'+fabOrig+'</span>';
-          bar.insertBefore(fab, bar.children[1]||null);
-        }
-      }else if(fab.parentNode!==document.body){
+      if(fab.parentNode!==document.body){
         fab.innerHTML = fabOrig;
         document.body.appendChild(fab);
       }
@@ -2954,19 +2950,29 @@ function sendDM(){
   function micDock(){
     try{
       var mobile = window.matchMedia('(max-width:700px)').matches;
-      var bar = document.getElementById('bottomBar');
-      var host = mobile ? bar
-                        : (document.querySelector('.mfa-head .top-actions')||document.querySelector('.top-actions'));
-      if(!host) return;
-      if(b.parentNode!==host){
-        if(!mobile && host.querySelector('#quickAdd')) host.insertBefore(b, host.querySelector('#quickAdd'));
-        else host.appendChild(b);
-        micPaint(mobile);
+      if(mobile){
+        /* 7.9.104: المايك اتنقل لشيت «المزيد» عشان الشريط السفلي يفضل ٥ أزرار بس */
+        var grid = document.querySelector('#moreSheet .more-grid');
+        if(grid && b.parentNode!==grid){
+          b.className = '';
+          b.innerHTML = micSvg + 'سجّل بالصوت';
+          b.title = 'سجّل مصروف بصوتك';
+          b.setAttribute('aria-label','سجّل مصروف بصوتك');
+          grid.insertBefore(b, grid.children[2] || null);
+        }
+        fabDock();
+        return;
       }
-      if(bar) fabDock(mobile, bar);
+      var host = document.querySelector('.mfa-head .top-actions')||document.querySelector('.top-actions');
+      if(host && b.parentNode!==host){
+        if(host.querySelector('#quickAdd')) host.insertBefore(b, host.querySelector('#quickAdd'));
+        else host.appendChild(b);
+        micPaint(false);
+      }
+      fabDock();
     }catch(e){}
   }
-  b.onclick=function(){ window.__mfaVoiceStart(); };
+  b.onclick=function(){ try{ if(window.toggleMoreSheet) toggleMoreSheet(false); }catch(e){} window.__mfaVoiceStart(); };
   document.body.appendChild(b);
   micDock();
   window.addEventListener('resize', micDock);
@@ -5530,12 +5536,12 @@ window.munaTasbih=function(){
   function ensureMeta(){ try{ if(window.meta && !window.meta.munafisun) window.meta.munafisun=META; }catch(e){} }
   function ensureNav(){
     try{
-      var bar=document.getElementById('bottomBar'); if(!bar || document.getElementById('munaNavBtn')) return;
-      var b=document.createElement('button');
-      b.id='munaNavBtn'; b.className='bb-item'; b.setAttribute('data-bnav','munafisun');
-      b.innerHTML='<span class="ico">🕌</span><span class="lbl">المتنافسون</span>';
-      b.onclick=function(){ goPage('munafisun'); };
-      bar.appendChild(b);
+      /* 7.9.104: «المتنافسون» اتنقل من الشريط السفلي لشيت «المزيد» */
+      var sheet=document.getElementById('moreSheet'); if(!sheet || document.getElementById('munaMoreBtn')) return;
+      var b=document.createElement('button'); b.id='munaMoreBtn'; b.type='button'; b.className='more-full';
+      b.innerHTML='<span aria-hidden="true">🕌</span>المتنافسون';
+      b.onclick=function(){ try{ if(typeof window.goPage==='function') window.goPage('munafisun'); }catch(e){} try{ if(typeof toggleMoreSheet==='function') toggleMoreSheet(false); }catch(e){} };
+      sheet.insertBefore(b, sheet.querySelector('.more-full')||null);
     }catch(e){}
   }
   ensureMeta(); ensureNav();
@@ -7178,7 +7184,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.103'; window.__MFA_BUILD_ID='202701021800';
+window.__MFA_VERSION='7.9.104'; window.__MFA_BUILD_ID='202701021900';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
