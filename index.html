@@ -20,17 +20,17 @@
 
 
 
-<link rel="stylesheet" href="./styles.css?v=202701021700">
-<link rel="stylesheet" href="./rwd.css?v=202701021700">
-<link rel="stylesheet" href="./perf.css?v=202701021700">
-<link rel="stylesheet" href="./ui.css?v=202701021700">
-<script defer src="./js/mfa-errors.js?v=202701021700"></script>
-<script defer src="./js/mfa-finance.js?v=202701021700"></script>
-<script defer src="./js/mfa-insights.js?v=202701021700"></script>
-<script defer src="./js/app-core.js?v=202701021700"></script>
+<link rel="stylesheet" href="./styles.css?v=202701021800">
+<link rel="stylesheet" href="./rwd.css?v=202701021800">
+<link rel="stylesheet" href="./perf.css?v=202701021800">
+<link rel="stylesheet" href="./ui.css?v=202701021800">
+<script defer src="./js/mfa-errors.js?v=202701021800"></script>
+<script defer src="./js/mfa-finance.js?v=202701021800"></script>
+<script defer src="./js/mfa-insights.js?v=202701021800"></script>
+<script defer src="./js/app-core.js?v=202701021800"></script>
 <!-- 7.9.101: مكتبات Firebase ما تتنزّلش هنا — firebase-app.js بيحمّلها لما التطبيق يحتاجها -->
-<script defer src="./firebase-app.js?v=202701021700"></script>
-<script defer src="./js/app-main.js?v=202701021700"></script>
+<script defer src="./firebase-app.js?v=202701021800"></script>
+<script defer src="./js/app-main.js?v=202701021800"></script>
 </head>
 <body class="light">
 
@@ -105,13 +105,13 @@
 </div>
 <div class="shell">
 <aside class="sidebar">
- <div class="brand"><div class="logo">₣</div><div><b>My Finance Assistant</b><small id="mfaBuildId" class="muted tiny" style="display:block;opacity:.75"></small></div></div><div class="card" style="display:flex;gap:10px;align-items:center;padding:10px;margin:6px 2px 0"><img id="sideProfilePhoto" src="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div style="min-width:0"><b id="sideProfileName" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">مستخدم</b><small class="muted" id="sideProfileEmail" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small><small id="sideProfileStatus" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2,#888);font-size:12px"></small><button class="btn small" style="margin-top:6px" onclick="goPage('settings')">✏️ عدّل بروفايلي</button></div></div>
+ <div class="brand"><div class="logo">₣</div><div><b>My Finance Assistant</b><small id="mfaBuildId" class="muted tiny" style="display:block;opacity:.75"></small></div></div><div class="card" style="display:flex;gap:10px;align-items:center;padding:10px;margin:6px 2px 0"><img id="sideProfilePhoto" src="" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--line)" onerror="this.style.display='none'"><div style="min-width:0"><b id="sideProfileName" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">مستخدم</b><small class="muted" id="sideProfileEmail" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small><small id="sideProfileStatus" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted2,#888);font-size:12px"></small><button class="btn small" style="margin-top:6px" onclick="goPage('settings')">✏️ عدّل بروفايلي</button></div></div>
  <div class="card" id="familyMembersCard" style="padding:12px;margin:6px 2px 0">
   <div class="row between"><b>👨‍👩‍👧 أفراد العائلة</b><small class="muted" id="famNameLabel"></small></div>
   <div id="familyMembersList" style="display:grid;gap:6px;margin-top:10px"></div>
   <div style="display:grid;gap:6px;margin-top:10px">
     <input id="newMemberName" placeholder="اسم الفرد (مثال: أحمد)" style="width:100%">
-    <select id="newMemberRole" style="width:100%"><option value="رب الأسرة">رب الأسرة</option><option value="أب">أب</option><option value="أم">أم</option><option value="زوج">زوج</option><option value="زوجة">زوجة</option><option value="ابن">ابن</option><option value="ابنة">ابنة</option><option value="أخ">أخ</option><option value="أخت">أخت</option><option value="جد">جد</option><option value="جدة">جدة</option><option value="عم">عم</option><option value="عمة">عمة</option><option value="خال">خال</option><option value="خالة">خالة</option><option value="حفيد">حفيد</option><option value="حفيدة">حفيدة</option><option value="قريب">قريب</option><option value="صديق العائلة">صديق العائلة</option></select>
+    <select id="newMemberRole" aria-label="دور الفرد" style="width:100%"><option value="رب الأسرة">رب الأسرة</option><option value="أب">أب</option><option value="أم">أم</option><option value="زوج">زوج</option><option value="زوجة">زوجة</option><option value="ابن">ابن</option><option value="ابنة">ابنة</option><option value="أخ">أخ</option><option value="أخت">أخت</option><option value="جد">جد</option><option value="جدة">جدة</option><option value="عم">عم</option><option value="عمة">عمة</option><option value="خال">خال</option><option value="خالة">خالة</option><option value="حفيد">حفيد</option><option value="حفيدة">حفيدة</option><option value="قريب">قريب</option><option value="صديق العائلة">صديق العائلة</option></select>
     <button class="btn" onclick="window.__MFA_addMember&&window.__MFA_addMember()">➕ إضافة فرد للعائلة</button>
   </div>
   <hr style="opacity:.2;margin:14px 0">
@@ -119,7 +119,7 @@
   <small class="muted" style="display:block;margin:6px 0">الفرد هيعمل حساب ببريده وكلمة مروره هو، وهيتقبل أوتوماتيك ويدخل شات العائلة والأصدقاء بدوره.</small><small class="muted" style="display:block">اختار المساحة اللي هتبعت الدعوة ليها: الكبيرة أو الفرعية.</small>
   <div style="display:grid;gap:6px;margin-top:8px">
     <input id="inviteName" placeholder="اسم الفرد (مثال: أحمد)" style="width:100%">
-    <select id="inviteSpace" style="width:100%" onchange="window.__MFA_renderInvites&&window.__MFA_renderInvites()"><option value="">جارٍ تحميل مساحاتك...</option></select><select id="inviteRole" style="width:100%"><option value="رب الأسرة">رب الأسرة</option><option value="أب">أب</option><option value="أم">أم</option><option value="زوج">زوج</option><option value="زوجة">زوجة</option><option value="ابن">ابن</option><option value="ابنة">ابنة</option><option value="أخ">أخ</option><option value="أخت">أخت</option><option value="جد">جد</option><option value="جدة">جدة</option><option value="عم">عم</option><option value="عمة">عمة</option><option value="خال">خال</option><option value="خالة">خالة</option><option value="حفيد">حفيد</option><option value="حفيدة">حفيدة</option><option value="قريب">قريب</option><option value="صديق العائلة">صديق العائلة</option></select>
+    <select id="inviteSpace" aria-label="مساحة الدعوة" style="width:100%" onchange="window.__MFA_renderInvites&&window.__MFA_renderInvites()"><option value="">جارٍ تحميل مساحاتك...</option></select><select id="inviteRole" aria-label="دور المدعو" style="width:100%"><option value="رب الأسرة">رب الأسرة</option><option value="أب">أب</option><option value="أم">أم</option><option value="زوج">زوج</option><option value="زوجة">زوجة</option><option value="ابن">ابن</option><option value="ابنة">ابنة</option><option value="أخ">أخ</option><option value="أخت">أخت</option><option value="جد">جد</option><option value="جدة">جدة</option><option value="عم">عم</option><option value="عمة">عمة</option><option value="خال">خال</option><option value="خالة">خالة</option><option value="حفيد">حفيد</option><option value="حفيدة">حفيدة</option><option value="قريب">قريب</option><option value="صديق العائلة">صديق العائلة</option></select>
     <input id="inviteEmail" type="email" placeholder="بريد الفرد الإلكتروني" dir="ltr" style="width:100%">
     <button class="btn primary" onclick="window.__MFA_createInvite&&window.__MFA_createInvite()">✉️ إنشاء دعوة</button>
   </div>
@@ -150,7 +150,7 @@
 <header class="mfa-head" id="mfaHead">
  <div class="account-bar" id="accountBar" onclick="goPage('settings')" title="عدّل بروفايلي"><img id="topProfilePhoto" src="" alt="" onerror="this.style.display='none'"><span id="topProfileFallback">👤</span><div class="account-bar-info"><b id="topProfileName">مستخدم</b><small id="topProfileEmail"></small><button type="button" class="mfa-status" id="mfaStatusBtn" onclick="event.stopPropagation();__mfaStatusOpen()" title="غيّر حالتك"><span class="dot"></span><span id="mfaStatusText">اكتب حالتك</span><svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16z"/></svg></button></div><span class="account-bar-status" id="topProfileStatus">👋 أهلاً بيك</span><span class="account-bar-edit">✏️</span></div>
  <div class="mfa-head-title"><h1 id="pageTitle">لوحة التحكم</h1><p id="pageSub">ملخص وضعك المالي في مكان واحد</p></div>
- <div class="top-actions"><select id="spaceSelect" class="select" style="width:auto;max-width:190px"></select><span id="cloudStatus" class="pill gold">بانتظار تسجيل الدخول</span><button class="btn notif-btn" id="notifBtn">🔔<span class="notif-badge" id="notifBadge"></span></button><button class="btn hide-mobile" id="themeBtn2">☼ الوضع</button><button class="btn" id="installBtn" style="display:none">⬇ تثبيت التطبيق</button><button class="btn primary" id="quickAdd">＋ حركة جديدة</button><button class="btn icon mfa-only-mobile" id="menuBtn" aria-label="القايمة">☰</button><button class="btn icon mfa-only-mobile" id="themeBtn" aria-label="الوضع">☼</button></div>
+ <div class="top-actions"><select id="spaceSelect" class="select" aria-label="المساحة الحالية" style="width:auto;max-width:190px"></select><span id="cloudStatus" class="pill gold">بانتظار تسجيل الدخول</span><button class="btn notif-btn" id="notifBtn" aria-label="الإشعارات">🔔<span class="notif-badge" id="notifBadge"></span></button><button class="btn hide-mobile" id="themeBtn2">☼ الوضع</button><button class="btn" id="installBtn" style="display:none">⬇ تثبيت التطبيق</button><button class="btn primary" id="quickAdd">＋ حركة جديدة</button><button class="btn icon mfa-only-mobile" id="menuBtn" aria-label="القايمة">☰</button><button class="btn icon mfa-only-mobile" id="themeBtn" aria-label="الوضع">☼</button></div>
 </header>
  <section id="view"></section>
 </main>
@@ -168,8 +168,8 @@
 <button id="fabAdd" class="fab-add" onclick="document.getElementById('quickAdd')&&document.getElementById('quickAdd').click();__mfaFabClose()" title="إضافة حركة"><span class="fab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="fab-lbl">إضافة حركة</span></button>
 <button id="fabMain" type="button" aria-label="إضافة أو فتح الاختصارات" aria-expanded="false" onclick="__mfaFabToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="fabScrim" onclick="__mfaFabClose()"></div>
-<div id="menuBackdrop" onclick="document.body.classList.remove('menu-open')"></div><div class="modal" id="modal"><div class="dialog"><div class="dialog-head"><h2 id="modalTitle"></h2><button class="btn icon" id="closeModal">×</button></div><div id="modalBody"></div></div></div>
-<div class="toast" id="toast"></div>
+<div id="menuBackdrop" onclick="document.body.classList.remove('menu-open')"></div><div class="modal" id="modal"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="dialog-head"><h2 id="modalTitle"></h2><button class="btn icon" id="closeModal">×</button></div><div id="modalBody"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!-- ===== Bottom navigation (phone) + floating action cluster - 7.9.31 ===== -->
 <nav id="bottomBar" aria-label="التنقل الرئيسي">
   <button class="bb-item" data-page="dashboard" onclick="goPage('dashboard');toggleMoreSheet(false)">
@@ -246,7 +246,7 @@
 
 <audio id="remoteAudio" autoplay style="display:none"></audio><div id="incomingCallOverlay" style="display:none;position:fixed;inset:0;z-index:10003;background:#0b1526f2;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center"><div style="font-size:56px">📞</div><h2 style="margin:0">مكالمة واردة</h2><p id="incomingFrom" style="opacity:.85;font-size:18px">عضو من العائلة بيتصل بيك</p><div style="display:flex;gap:14px"><button onclick="answerIncomingCall(true)" style="padding:16px 30px;border:0;border-radius:50px;background:#22c55e;color:#fff;font-size:18px;font-weight:800;cursor:pointer">✅ قبول</button><button onclick="answerIncomingCall(false)" style="padding:16px 30px;border:0;border-radius:50px;background:#ef4444;color:#fff;font-size:18px;font-weight:800;cursor:pointer">❌ رفض</button></div></div>
 <div id="voiceCallOverlay" style="display:none;position:fixed;inset:0;z-index:10002;background:#0b1526f2;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
-  <img id="callAvatar" src="" style="width:110px;height:110px;border-radius:50%;object-fit:cover;background:#ffffff22" onerror="this.style.display='none'">
+  <img id="callAvatar" src="" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover;background:#ffffff22" onerror="this.style.display='none'">
   <div style="font-size:26px">📞</div>
   <h2 style="margin:0">مكالمة صوتية - العائلة</h2>
   <p id="callStatus" style="opacity:.85">...</p>
