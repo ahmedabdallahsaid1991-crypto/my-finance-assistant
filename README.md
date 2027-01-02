@@ -1,4 +1,4 @@
-# My Finance Assistant — النسخة 7.9.104
+# My Finance Assistant — النسخة 7.9.105
 
 تطبيق إدارة مصاريف العائلة: محافظ، حركات، ميزانيات، فواتير، أهداف، أصول، ديون،
 شات عائلي، مساحات عائلية (رئيسية + فرعية)، دعوات، مصروف شهري،
@@ -14,14 +14,22 @@
 | `index.html` | GitHub Pages (الريبو) | `index.html` |
 | `styles.css` | GitHub Pages (جنب index.html) | `styles.css` |
 | `js/app-core.js` | GitHub Pages | `js/app-core.js` |
+| `js/mfa-dialog.js` | GitHub Pages | `js/mfa-dialog.js` |
 | `js/app-main.js` | GitHub Pages | `js/app-main.js` |
+| `js/app-chat.js` | GitHub Pages | `js/app-chat.js` |
+| `js/app-daily.js` | GitHub Pages | `js/app-daily.js` |
+| `js/app-tools.js` | GitHub Pages | `js/app-tools.js` |
+| `js/app-muna.js` | GitHub Pages | `js/app-muna.js` |
+| `js/app-quran.js` | GitHub Pages | `js/app-quran.js` |
+| `js/app-ui.js` | GitHub Pages | `js/app-ui.js` |
+| `js/app-extras.js` | GitHub Pages | `js/app-extras.js` |
 | `firebase-app.js` | GitHub Pages (جنب index.html) | `firebase-app.js` |
 | `firestore.rules` | Firebase Console → Firestore → Rules | يتنسخ محتواه (نسخة مرجعية في الريبو — المنشور في الكونسول هو الصح) |
 | `manifest.json` | GitHub Pages (لو مش موجود) | `manifest.json` |
 | `sw.js` | GitHub Pages (لو مش موجود) | `sw.js` |
 
 > من إصدار 7.9.87 الصفحة مش ملف واحد: الواجهة في `index.html`، والشكل في `styles.css`،
-> والكود في `js/app-core.js` + `js/app-main.js`. ارفعهم كلهم مع بعض في نفس البنية
+> والكود في `js/app-core.js` + `js/app-main.js` + ملفات `js/app-*.js` (من 7.9.105 الكود الكبير مقسوم عليهم) + `js/mfa-dialog.js`. ارفعهم كلهم مع بعض في نفس البنية
 > (`js/` فولدر جنب index.html)، لأن `index.html` بينده عليهم بأسماء ثابتة. القِدم
 > `?v=رقم-البيلد` بيتغير مع كل بناء عشان المتصفح ميجيبش نسخة قديمة.
 
@@ -82,6 +90,18 @@ Firebase Console → Firestore Database → تبويب **Rules** →
   - الأرشيف: الكتابة الجديدة باسم صاحبها (by = uid).
 - **تصليح مغادرة العيلة:** لما عضو يغادر، كان بيقرا memberUids من نسخة الـ space بدل المستند نفسه؛ ده كان ممكن يمسح عضويات ناس تانية. دلوقتي بيقرا من المستند نفسه.
 - **مهم:** القواعد المنشورة في Firebase Console → Firestore → Rules لازم تتحدّث يدويًا بمحتوى `firestore.rules` (مفيش رفع تلقائي للقواعد).
+
+### جديد في 7.9.105
+- **تقسيم `js/app-main.js` (كان ٥٥٠ كيلو) لملفات أصغر:** الكود اتقسّم على ٨ ملفات بنفس ترتيب التحميل:
+  - `app-main.js` (الدخول والعيلة والدعوات — ~90 كيلو)
+  - `app-chat.js` (الشات والمحادثات والمساعد — ~72 كيلو)
+  - `app-daily.js` (المصروف اليومي والتحويش والميزانيات — ~90 كيلو)
+  - `app-tools.js` (التكرار والمزامنة والجمعية والمشتريات — ~70 كيلو)
+  - `app-muna.js` (المتنافسون — ~94 كيلو)
+  - `app-quran.js` (المصحف والاسترجاع — ~46 كيلو)
+  - `app-ui.js` (التحديث التلقائي والشريط والحدود — ~51 كيلو)
+  - `app-extras.js` (سجل التعديلات والتقرير والإعدادات — ~38 كيلو)
+- **نوافذ التطبيق بدل نوافذ المتصفح:** كل `alert` و`confirm` و`prompt` اتشالت من الكود (٣٦ مكان) وبقت تستخدم `js/mfa-dialog.js` (`mfaConfirm` / `mfaPrompt` / `mfaAlert`): نافذة بنفس شكل التطبيق، فيها عنوان وأزرار واضحة، والإلغاء بـ Esc أو الضغط بره، وزر الحذف لونه أحمر.
 
 ### جديد في 7.9.104
 - **شريط سفلي أبسط على الفون:** بقى ٥ أزرار بس: الرئيسية، الحركات، العائلة، الميزانية، المزيد.
