@@ -100,7 +100,22 @@
     var o={}; o['private.'+String(key)] = value;
     return track(docRef(currentUid).set(o, { merge: true })).then(function(){ return 'saved'; }).catch(function(e){ console.warn('private save', e); return 'error'; });
   };
-  var savePending=false;
+  /* 7.9.100: مزامنة أذكى — بصمة محتوى (من غير التواريخ) عشان ما نكتب نفس المستند تاني،
+     ودفعة تأجيل قصيرة بدل ما نرفع مع كل تعديل. */
+  function contentSig(obj){
+    try{
+      var c = JSON.parse(JSON.stringify(obj||{}));
+      delete c.updatedAt; delete c.cloudUpdatedAt;
+      var sps = c.spaces||[];
+      for(var i=0;i<sps.length;i++){ if(sps[i]) delete sps[i].updatedAt; }
+      var str = JSON.stringify(c), h = 5381;
+      for(var j=0;j<str.length;j++){ h = ((h<<5) + h + str.charCodeAt(j)) | 0; }
+      return h + ':' + str.length;
+    }catch(e){ return ''; }
+  }
+  window.__MFA_contentSig = contentSig;
+  var savePending=false, saveTimer=null, lastCloudHash='', lastCloudUid='';
+  var CLOUD_SAVE_DEBOUNCE = 1800;
   function saveCloud(force){
     if(saving){ savePending=true; return; }
     if(!auth.currentUser || !currentUid){ status('محفوظ على الجهاز بس — مفيش حساب سحابي داخل', 'gold'); return; }
@@ -119,6 +134,9 @@
         if(_u){ if(!_p.email && _u.email) _p.email=_u.email;
           if(!_p.name || _p.name==='مستخدم'){ var _dn=String(_u.displayName||'').trim(); if(_dn) _p.name=_dn; } }
       }catch(e){}
+      /* لو نفس المحتوى اللي اترفع آخر مرة: مش محتاج كتابة جديدة */
+      var _sig = contentSig(data);
+      if(!force && _sig && _sig === lastCloudHash && lastCloudUid === currentUid) return;
       /* حماية من المسح: لو اللي هنرفعه فاضي والسحابة فيها حركات أو محافظ، منكتبش فوقها */
       var _empty = true;
       try{ _empty = (data.spaces||[]).every(function(sp){
@@ -148,14 +166,14 @@
       saving = true;
       status('جارٍ الحفظ في السحابة...', 'gold');
       track(docRef(currentUid).set({ data: data, dataUpdatedAt: Number(data.updatedAt||Date.now()), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }))
-        .then(function(){ saving = false; unsavedAt = 0; status('تم الحفظ في السحابة ✅', 'green'); if(savePending){ savePending=false; saveCloud(); } })
-        .catch(function(e){ saving = false; status('تعذر الحفظ - شغال محلي', 'red'); console.warn(e); if(savePending){ savePending=false; saveCloud(); } });
+        .then(function(){ saving = false; unsavedAt = 0; lastCloudHash = _sig; lastCloudUid = currentUid; status('تم الحفظ في السحابة ✅', 'green'); if(savePending){ savePending=false; saveCloud(); } })
+        .catch(function(e){ saving = false; lastCloudHash = ''; status('تعذر الحفظ - شغال محلي', 'red'); console.warn(e); if(savePending){ savePending=false; saveCloud(); } });
     }catch(e){ saving = false; }
   }
     // ---- Family spaces 7.9 MIX: direct Firestore writes (6.3 style). NO Cloud Functions. ----
   // families/{joinCode} doc: { space, joinCode, ownerUid, memberUids, ... }
   // families/{joinCode}/requests/{uid} : join requests, one per requester
-  var famUnsub = null, famSyncTimer = null, famSyncing = false;
+  var famUnsub = null, famSyncTimer = null, famSyncing = false, famLastSig = {};
   var watchedReqCode = null, reqUnsub = null, watchedMyCode = null, myReqUnsub = null;
   var watchedChatCode = null, chatUnsub = null;
   var dmWatchChatId = null, dmUnsub = null;
@@ -331,10 +349,13 @@ window.firebaseSyncFamilySpace = function(){
         }
         var ref = famDoc(famCodeOf(s));
         try{ if(s.familyId&&s.familyId!==famCodeOf(s)){ /* doc id wins once known */ } }catch(e){}
+        /* 7.9.100: نفس محتوى آخر رفع ناجح؟ مفيش داعي لكتابة جديدة */
+        var _famKey = famCodeOf(s), _fsig = contentSig(payload);
+        if(_fsig && famLastSig[_famKey] === _fsig){ famSyncing = false; try{ window.__MFA_lastSync = Date.now(); localStorage.setItem('mfa_last_sync', String(window.__MFA_lastSync)); }catch(_e){} return; }
         var ts = firebase.firestore.FieldValue.serverTimestamp(), ms = Date.now();
-        var done = function(){ famSyncing = false; try{ famSyncBanner(false); }catch(_e){} famSyncRetries = 0; try{ window.__MFA_lastSync = Date.now(); localStorage.setItem('mfa_last_sync', String(window.__MFA_lastSync)); }catch(_e){} };
+        var done = function(){ famSyncing = false; try{ famSyncBanner(false); }catch(_e){} famSyncRetries = 0; if(_fsig) famLastSig[_famKey] = _fsig; try{ window.__MFA_lastSync = Date.now(); localStorage.setItem('mfa_last_sync', String(window.__MFA_lastSync)); }catch(_e){} };
         var fail = function(e){
-          famSyncing = false; console.warn(e);
+          famSyncing = false; famLastSig[_famKey] = ''; console.warn(e);
           var c = (e && e.code) || '', m = String((e && e.message) || '');
           if(c === 'invalid-argument' || /exceeds the maximum|too large|1048576/i.test(m)){ try{ famSyncBanner(true, FAM_SIZE_MSG); }catch(_e){} return; }
           if(c === 'permission-denied' && !isOwner){ try{ famSyncBanner(true, 'مش مسموحلك تحفظ في مساحة العيلة دي. اتأكد إن اسمك لسه عضو فيها، أو إن القواعد في Firebase منشورة.'); }catch(_e){} return; }
@@ -811,6 +832,18 @@ window.firebaseSyncFamilySpace = function(){
     try{
       if(!currentUid) return;
       unsavedAt = Date.now();
+      /* 7.9.100: نجمع التعديلات المتتالية في حفظ واحد بدل حفظ مع كل خطوة */
+      if(saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(function(){
+        saveTimer = null;
+        try{ if(!saving) saveCloud(); else { dirty = true; savePending = true; } }catch(e){}
+      }, CLOUD_SAVE_DEBOUNCE);
+    }catch(e){}
+  };
+  window.__MFA_flushCloudSave = function(){
+    try{
+      if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+      if(!currentUid) return;
       if(!saving) saveCloud(); else { dirty = true; savePending = true; }
     }catch(e){}
   };
@@ -818,9 +851,13 @@ window.firebaseSyncFamilySpace = function(){
   document.addEventListener('click', markDirty, true);
   document.addEventListener('input', markDirty, true);
   document.addEventListener('change', markDirty, true);
-  setInterval(function(){ if(dirty && currentUid){ dirty = false; saveCloud(); } }, 15000);
+  setInterval(function(){ if(dirty && currentUid){ dirty = false; if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; } saveCloud(); } }, 15000);
+  /* الموبايل بيقفل التاب من غير beforeunload — نلحق نحفظ لما الشاشة تختفي */
+  document.addEventListener('visibilitychange', function(){ if(document.hidden){ try{ if(saveTimer) window.__MFA_flushCloudSave(); }catch(e){} } });
+  window.addEventListener('online', function(){ try{ if(saveTimer) window.__MFA_flushCloudSave(); }catch(e){} });
   window.addEventListener('beforeunload', function(e){
     if(!currentUid) return;
+    if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; try{ saveCloud(); }catch(_e){} }
     var pending = saving || savePending || (unsavedAt && (Date.now()-unsavedAt) < 30000);
     if(!pending) return;
     try{ saveCloud(); }catch(_e){}
@@ -866,6 +903,8 @@ window.firebaseSyncFamilySpace = function(){
           try{ saveCloud(); }catch(_e){}
         }
         try{
+          /* 7.9.100: اللي نزل من السحابة هو الأساس — مش هنرفعه تاني من غير تعديل */
+          if(!_keepLocal){ lastCloudHash = contentSig(_cd); lastCloudUid = uid; }
           if(!_keepLocal && window.__MFA_setDB) window.__MFA_setDB(_cd);
           try{
             var _si = window.__MFA_signupIdentity && window.__MFA_signupIdentity.get();
@@ -1017,6 +1056,7 @@ window.firebaseSignOut = function(){
       if(dmUnsub){ try{ dmUnsub(); }catch(e){} dmUnsub=null; }
       dmWatchChatId = null;
       currentUid = user.uid;
+      lastCloudHash = ''; lastCloudUid = ''; famLastSig = {};
       /* بيانات حساب تاني على نفس الجهاز: تتحفظ على جنب وتتشال قبل أي تحميل أو رفع */
       try{
         var _ld2 = window.__MFA_getDB ? window.__MFA_getDB() : null;
@@ -1029,7 +1069,7 @@ window.firebaseSignOut = function(){
       try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='none';_a.style.visibility='hidden';} }catch(e){} try{ hideLoginDebug(); }catch(e){}
       loadCloud(user.uid);
     } else {
-      currentUid = null;
+      currentUid = null; lastCloudHash = ''; lastCloudUid = ''; famLastSig = {};
       try{ var _soTs2=+(sessionStorage.getItem('mfa_so_ts')||0); if(!_soTs2 || (Date.now()-_soTs2)>12000){ sessionStorage.removeItem('mfa_just_signed_out'); sessionStorage.removeItem('mfa_so_ts'); } }catch(e){}
       loginDebug('مفيش مستخدم داخل - الدخول بالبريد وكلمة المرور. الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120));
       try{
