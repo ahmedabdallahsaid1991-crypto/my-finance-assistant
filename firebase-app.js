@@ -81,9 +81,23 @@
   window.__MFA_guestEntry = function(){
     try{ localStorage.setItem('mfa_guest','1'); }catch(e){}
     try{ localStorage.removeItem('mfa_fb_session'); }catch(e){}
+    try{ sessionStorage.removeItem('mfa_just_signed_out'); sessionStorage.removeItem('mfa_so_ts'); }catch(e){}
     try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){}
     setStatus('دخول محلي - بياناتك على الجهاز بس، ودوس Google بعدين للمزامنة', 'gold');
   };
+  /* 7.9.108: وضع الضيف يفضل داخل بعد إعادة تحميل الصفحة في نفس المتصفح.
+     مفتاح mfa_guest بيتشال عند تسجيل الخروج (__MFA_signOut)، فمش هيرجع لوحده بعد الخروج. */
+  function restoreGuest(){
+    try{
+      if(localStorage.getItem('mfa_guest') !== '1') return;
+      if(window.__MFA_appShown) return;
+      var soTs = +(sessionStorage.getItem('mfa_so_ts') || 0);
+      if(sessionStorage.getItem('mfa_just_signed_out') === '1' && soTs > 0 && (Date.now() - soTs) < 12000) return;
+      if(window.__MFA_guestEntry) window.__MFA_guestEntry();
+    }catch(e){}
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restoreGuest);
+  else restoreGuest();
   /* استرجاع الجلسة: لو الجهاز عليه حساب دخل قبل كده، حمّل Firebase بعد ما الشاشة تظهر */
   function warmup(){
     try{
