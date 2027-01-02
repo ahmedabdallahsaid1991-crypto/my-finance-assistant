@@ -77,6 +77,21 @@
     if(r.overBudgets.length) lines.push('⚠️ ميزانيات اتخطّت حدّها: ' + r.overBudgets.map(function(b){ return b.category + ' (' + M(b.spent) + ' من ' + M(b.limit) + ')'; }).join('، '));
     return { key: key, lines: lines, text: lines.join('\n') };
   }
+  function fallbackCopy(t){
+    try{
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('اتنسخ التقرير ✅');
+    }catch(e){ toast('مش قادر أنسخ — جرّب تاني'); }
+  }
+  function copyText(t){
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t).then(function(){ toast('اتنسخ التقرير ✅'); }, function(){ fallbackCopy(t); });
+        return;
+      }
+    }catch(e){}
+    fallbackCopy(t);
+  }
   function postReportToChat(s, r){
     s.familyChat = s.familyChat || [];
     s.familyChat.push({ id: rid(), who: 'النظام', whoEmail: '', text: r.lines.join(' • '),
@@ -334,7 +349,12 @@
       var h2 = '';
       [r, cm].forEach(function(x, i){
         h2 += '<div style="padding:12px;border:1px solid var(--line,#2a3550);border-radius:12px;margin-bottom:12px"><b>' + (i ? 'الشهر الحالي (لحد دلوقتي)' : 'الشهر اللي فات') + '</b>' +
-          (x ? '<div style="white-space:pre-wrap;margin-top:8px;line-height:1.9">' + E(x.text) + '</div>' : '<p style="opacity:.7">مفيش حركات في الشهر ده.</p>') + '</div>';
+          (x ? '<div style="white-space:pre-wrap;margin-top:8px;line-height:1.9">' + E(x.text) + '</div>'
+            + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+            + '<button type="button" data-act="copyrep" data-rkey="' + E(x.key) + '" style="' + btnCss + '">📋 انسخ التقرير</button>'
+            + '<button type="button" data-act="sharerep" data-rkey="' + E(x.key) + '" style="' + btnCss + '">📤 شارك</button>'
+            + '<button type="button" data-act="csvrep" data-rkey="' + E(x.key) + '" style="' + btnCss + '">💾 نزّل CSV</button></div>'
+            : '<p style="opacity:.7">مفيش حركات في الشهر ده.</p>') + '</div>';
       });
       if(s.type === 'family' && r) h2 += '<button type="button" data-act="send" style="' + btnCss + '">📨 ابعت تقرير الشهر اللي فات لشات العيلة</button>';
       b.innerHTML = h2;
@@ -374,6 +394,23 @@
     if(a === 'arch') return enableArchive();
     if(a === 'bk'){ try{ exportBackup(); }catch(_){} return; }
     if(a === 'send'){ var r = monthReport(s, prevKey()); if(r){ postReportToChat(s, r); s.lastMonthlyReport = r.key; persist(); toast('اتبعت لشات العيلة ✅'); } return; }
+    if(a === 'copyrep' || a === 'sharerep' || a === 'csvrep'){
+      var key = el.getAttribute('data-rkey'), rep = monthReport(s, key); if(!rep) return;
+      if(a === 'csvrep'){
+        try{
+          var base = (db.settings && db.settings.baseCurrency) || 'EGP';
+          var csv = '\ufeff' + window.MfaInsights.reportCsv(rep, key, base);
+          download(new Blob([csv], {type:'text/csv;charset=utf-8'}), 'my-finance-report-' + key + '.csv');
+          toast('تم تنزيل التقرير ✅');
+        }catch(_){ toast('مش قادر أنزل الملف على المتصفح ده'); }
+        return;
+      }
+      if(a === 'sharerep' && navigator.share){
+        try{ navigator.share({title:'تقرير شهر ' + key, text: rep.text}).catch(function(){}); return; }catch(_){}
+      }
+      copyText(rep.text);
+      return;
+    }
   }
 
   /* ---------- ربط القوايم ---------- */

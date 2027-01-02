@@ -50,6 +50,29 @@
     };
   }
 
+  /* تقرير الشهر كملف CSV يفتح على إكسل. بيرجّع نص فاضي لو مفيش تقرير. */
+  function reportCsv(r, key, base) {
+    if (!r) return '';
+    function q(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+    function r2(v) { return Math.round(num(v) * 100) / 100; }
+    var rows = [];
+    rows.push(['تقرير شهر', key || r.key || '', 'العملة', base || 'EGP']);
+    rows.push(['البند', 'القيمة']);
+    rows.push(['الدخل', r2(r.income)]);
+    rows.push(['المصروف', r2(r.expense)]);
+    rows.push(['الصافي', r2(r.net)]);
+    if (r.biggest) rows.push(['أكبر مصروف', r.biggest.title || '', r2(r.biggest.amount)]);
+    rows.push([]);
+    rows.push(['أعلى التصنيفات', 'المبلغ']);
+    (r.top || []).forEach(function (c) { rows.push([c.category, r2(c.amount)]); });
+    if ((r.overBudgets || []).length) {
+      rows.push([]);
+      rows.push(['ميزانيات اتخطّت حدّها', 'المصروف', 'الحد']);
+      r.overBudgets.forEach(function (b) { rows.push([b.category, r2(b.spent), r2(b.limit)]); });
+    }
+    return rows.map(function (row) { return row.map(q).join(','); }).join('\n');
+  }
+
   /* أسطر الميزانيات للشهر: المصروف والحد والنسبة والحالة.
      الحالة: over (100% أو أكتر) · near (80%+) · mid (50%+) · ok. */
   function budgetLines(space, month, rates, base) {
@@ -202,6 +225,7 @@
 
   return {
     monthReport: monthReport,
+    reportCsv: reportCsv,
     budgetLines: budgetLines,
     goalLines: goalLines,
     prevMonthKey: prevMonthKey,
