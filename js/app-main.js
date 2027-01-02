@@ -7172,7 +7172,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.95'; window.__MFA_BUILD_ID='202701020500';
+window.__MFA_VERSION='7.9.96'; window.__MFA_BUILD_ID='202701020600';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8521,3 +8521,42 @@ window.__MFA_VERSION='7.9.95'; window.__MFA_BUILD_ID='202701020500';
     if(msg){ msg.textContent='مش قادر أفتح جوجل دلوقتي — ادخل بالبريد وكلمة المرور'; msg.className='negative'; }
   };
 })();
+
+/* ---- IOU ledger (دفتر ديون بين أفراد العائلة) ---- */
+function iouCard(s){
+  try{
+    var list = s.ioUs || [];
+    var open = list.filter(function(x){ return !x.settled; });
+    var html = open.map(function(x){
+      return '<div class="item"><div class="item-main"><b>'+esc(x.from||'')+' → '+esc(x.to||'')+'</b><small>'+money(x.amount||0)+' · '+esc(x.note||'')+'</small></div><button class="btn small" onclick="window.__MFA_settleIOU && window.__MFA_settleIOU(\''+x.id+'\')">✅ تسوية</button></div>';
+    }).join('') || '<small class="muted">مفيش ديون مفتوحة.</small>';
+    var settled = list.filter(function(x){ return x.settled; }).length;
+    return '<div class="card section"><h3>📒 دفتر الديون (IOU) — '+open.length+' مفتوح · '+settled+' مسوّى</h3>'+html+
+      '<div class="form-grid" style="margin-top:10px"><label>من<input class="field" id="iouFrom" placeholder="اسم الدائن"></label><label>إلى<input class="field" id="iouTo" placeholder="اسم المدين"></label><label>المبلغ<input class="field" type="number" id="iouAmt"></label><label>ملاحظة<input class="field" id="iouNote"></label></div>'+
+      '<button class="btn primary section" onclick="window.__MFA_addIOU && window.__MFA_addIOU()">＋ إضافة دين</button></div>';
+  }catch(e){ return ''; }
+}
+window.__MFA_addIOU = function(){
+  try{
+    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    if(!s) return;
+    s.ioUs = s.ioUs || [];
+    var from = ($('iouFrom')||{}).value||''; var to = ($('iouTo')||{}).value||''; var amt = Number(($('iouAmt')||{}).value)||0; var note = ($('iouNote')||{}).value||'';
+    if(!from||!to||!(amt>0)){ toast('أكمل الحقول (من/إلى/مبلغ)'); return; }
+    s.ioUs.push({id:'iou_'+Date.now(), from:from, to:to, amount:amt, note:note, settled:false, date:new Date().toISOString().slice(0,10)});
+    if(window.__MFA_cloudSave) window.__MFA_cloudSave(window.__MFA_getDB && window.__MFA_getDB());
+    if(window.__MFA_markDirty) window.__MFA_markDirty();
+    persist(); render(); toast('تمت إضافة الدين ✅');
+  }catch(e){ console.warn(e); }
+};
+window.__MFA_settleIOU = function(id){
+  try{
+    var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
+    if(!s||!s.ioUs) return;
+    var it = s.ioUs.filter(function(x){ return x.id===id; })[0];
+    if(it){ it.settled=true; it.settledAt=new Date().toISOString().slice(0,10); }
+    if(window.__MFA_cloudSave) window.__MFA_cloudSave(window.__MFA_getDB && window.__MFA_getDB());
+    if(window.__MFA_markDirty) window.__MFA_markDirty();
+    persist(); render(); toast('تمت التسوية ✅');
+  }catch(e){ console.warn(e); }
+};
