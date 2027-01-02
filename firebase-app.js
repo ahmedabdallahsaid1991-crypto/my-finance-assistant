@@ -1,7 +1,102 @@
 // My Finance Assistant 7.9.86 MIX - login 6.3 + direct-write family (NO Cloud Functions, NO Blaze)
 // Family spaces use direct Firestore writes (families/{joinCode} + requests) like 6.3 - works with current rules
 // Upload this file NEXT TO index.html on GitHub Pages. Do NOT rename it.
+/* 7.9.101: تحميل Firebase مؤجّل — مكتبات جوجل ما تتنزّلش مع فتح التطبيق.
+   بتتحمّل أول ما التطبيق يحتاجها فعلًا: دخول/تسجيل/استعادة كلمة مرور، أو لو الجهاز
+   عليه جلسة داخلة قبل كده. الدخول المحلي والتصفح من غير حساب مش محتاجينها. */
 (function(){
+  var LIBS = [
+    'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+    'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
+    'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js',
+    'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js',
+    'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'
+  ];
+  window.__MFA_GOOGLE_ENABLED = true;
+  window.__MFA_fbReal = window.__MFA_fbReal || {};
+  var loading = null;
+  function setStatus(m, k){ try{ if(window.__MFA_setCloudStatus) window.__MFA_setCloudStatus(m, k||'gold'); }catch(e){} }
+  function ensure(){
+    if(window.__MFA_fbReady) return Promise.resolve(true);
+    if(loading) return loading;
+    setStatus('جارٍ تجهيز خدمات الدخول...', 'gold');
+    loading = new Promise(function(resolve){
+      var left = LIBS.length;
+      function finish(){
+        loading = null;
+        if(!window.firebase){ setStatus('تعذر تحميل Firebase - شغال محلي', 'red'); resolve(false); return; }
+        try{ window.__MFA_initFirebase(); }catch(e){
+          try{ console.warn('[MFA] init error', e); }catch(_e){}
+          setStatus('خطأ في إعداد Firebase - شغال محلي', 'red'); resolve(false); return;
+        }
+        window.__MFA_fbReady = true;
+        resolve(true);
+      }
+      LIBS.forEach(function(src){
+        var s = document.createElement('script');
+        s.src = src; s.async = false;   /* async=false: التنفيذ بنفس ترتيب الإضافة */
+        s.onload = function(){ if(--left === 0) finish(); };
+        s.onerror = function(){ if(--left === 0) finish(); };
+        (document.head || document.documentElement).appendChild(s);
+      });
+    });
+    return loading;
+  }
+  window.__MFA_loadFirebase = ensure;
+  window.__MFA_firebaseLoaded = function(){ return !!window.__MFA_fbReady; };
+  /* دوال بتنتظر تحميل Firebase بعدين تشتغل — نفس الأسماء القديمة */
+  function needReal(name, busyMsg){
+    return function(){
+      var self = this, args = arguments;
+      var m = document.getElementById('authMsg');
+      if(m && busyMsg){ m.textContent = busyMsg; m.className = ''; }
+      return ensure().then(function(ok){
+        if(!ok){
+          if(m){ m.textContent = 'تعذر تحميل خدمات الدخول — اتأكد من النت وجرّب تاني'; m.className = 'negative'; }
+          throw {code:'auth/network-request-failed'};
+        }
+        var fn = window.__MFA_fbReal[name] || window[name];
+        if(typeof fn !== 'function') throw {code:'auth/network-request-failed'};
+        return fn.apply(self, args);
+      });
+    };
+  }
+  window.firebaseEmailLogin = needReal('firebaseEmailLogin', 'جارٍ تجهيز الدخول...');
+  window.firebaseEmailSignup = needReal('firebaseEmailSignup', 'جارٍ تجهيز الحساب...');
+  window.firebaseSignIn = needReal('firebaseSignIn', 'جارٍ تجهيز الدخول بجوجل...');
+  window.firebaseSignInRedirect = window.firebaseSignIn;
+  window.firebaseForgotPassword = needReal('firebaseForgotPassword');
+  window.__MFA_updatePassword = needReal('__MFA_updatePassword');
+  window.__MFA_deleteAccount = needReal('__MFA_deleteAccount');
+  window.__MFA_resetCloudData = needReal('__MFA_resetCloudData');
+  window.firebaseSignOut = function(){
+    if(window.__MFA_fbReady) return;
+    try{ localStorage.removeItem('mfa_fb_session'); }catch(e){}
+    try{ location.reload(); }catch(e){}
+  };
+  window.firebaseSyncFamilySpace = function(){
+    var real = window.__MFA_fbReal.firebaseSyncFamilySpace;
+    if(window.__MFA_fbReady && typeof real === 'function') return real.apply(this, arguments);
+  };
+  window.__MFA_guestEntry = function(){
+    try{ localStorage.setItem('mfa_guest','1'); }catch(e){}
+    try{ localStorage.removeItem('mfa_fb_session'); }catch(e){}
+    try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){}
+    setStatus('دخول محلي - بياناتك على الجهاز بس، ودوس Google بعدين للمزامنة', 'gold');
+  };
+  /* استرجاع الجلسة: لو الجهاز عليه حساب دخل قبل كده، حمّل Firebase بعد ما الشاشة تظهر */
+  function warmup(){
+    try{
+      var hint = localStorage.getItem('mfa_fb_session') === '1';
+      var back = sessionStorage.getItem('mfa_redirect_started') === '1';
+      if(hint || back) ensure();
+    }catch(e){}
+  }
+  if(document.readyState === 'complete') setTimeout(warmup, 250);
+  else window.addEventListener('load', function(){ setTimeout(warmup, 250); });
+})();
+
+window.__MFA_initFirebase = function(){
   var CONFIG = {
     apiKey: "AIzaSyDcg94xo5l-u27lgRT_FYHp9k8ae4HplSk",
     authDomain: "my-finance-assistant-ee45d.firebaseapp.com",
@@ -311,7 +406,7 @@ function famRetryLater(){
     }, wait);
   }catch(e){}
 }
-window.firebaseSyncFamilySpace = function(){
+window.__MFA_fbReal.firebaseSyncFamilySpace = function(){
     if(!currentUid || famSyncing) return;
     try{
       var s = window.__MFA_getCurrentSpace ? window.__MFA_getCurrentSpace() : null;
@@ -990,7 +1085,7 @@ window.firebaseSyncFamilySpace = function(){
     });
   };
   window.firebaseSignInRedirect = window.firebaseSignIn;
-window.__MFA_guestEntry = function(){ try{ localStorage.setItem('mfa_guest','1'); }catch(e){} try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ status('دخول محلي - بياناتك على الجهاز بس، ودوس Google بعدين للمزامنة', 'gold'); }catch(e){} };
+  /* 7.9.101: __MFA_guestEntry بقت فوق برا init عشان الدخول المحلي يشتغل من غير Firebase */
   // Redirect is ONLY used when the user taps it explicitly (popup-blocked box).
   // A flag marks the redirect so the return handler knows a redirect really happened.
   window.firebaseSignInRedirect = function(){
@@ -1000,7 +1095,7 @@ window.__MFA_guestEntry = function(){ try{ localStorage.setItem('mfa_guest','1')
     auth.signInWithRedirect(provider);
   };
   window.firebaseEmailLogin = function(email, pass){ status('جارٍ تسجيل الدخول...', 'gold'); return auth.signInWithEmailAndPassword(email, pass).then(function(res){ loginDebug('تم الدخول ✅ - ' + (res.user.email||'')); status('تم الدخول ✅', 'green'); try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ hideLoginDebug(); }catch(e){} return res; }).catch(function(e){ var msg = (e.code==='auth/user-not-found') ? 'مفيش حساب بالبريد ده - سجّل عائلة جديدة' : (e.code==='auth/wrong-password' || e.code==='auth/invalid-credential') ? 'كلمة المرور غلط' : (e.code==='auth/invalid-email') ? 'البريد مش صحيح' : (e.code==='auth/too-many-requests') ? 'محاولات كتير - استنى شوية وحاول تاني' : (e.message||''); loginDebug('خطأ في الدخول: <b>' + (e.code||'') + '</b><br>' + msg); status('تعذر الدخول', 'red'); throw e; }); };
-window.firebaseEmailSignup = function(familyName, email, pass){ status('جارٍ إنشاء العائلة...', 'gold'); return auth.createUserWithEmailAndPassword(email, pass).then(function(res){ try{ window.__MFA_pendingFamilyName = familyName; }catch(e){} try{ var _db = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_db){ _db.familyName = familyName; if(!_db.familyMembers || !_db.familyMembers.length){ _db.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } }catch(e){} loginDebug('الحساب اتعمل - بنتأكد من الجلسة'); status('بنتأكد من الدخول...', 'gold'); return res; }).catch(function(e){ var msg = (e.code==='auth/email-already-in-use') ? 'البريد ده مسجّل قبل كده - دوس دخول بدل التسجيل' : (e.code==='auth/weak-password') ? 'كلمة المرور ضعيفة - لازم 6 أحرف على الأقل' : (e.code==='auth/invalid-email') ? 'البريد مش صحيح' : (e.message||''); loginDebug('خطأ: <b>' + (e.code||'') + '</b><br>' + msg); status('تعذر إنشاء العائلة', 'red'); throw e; }); };
+window.__MFA_fbReal.firebaseEmailSignup = function(familyName, email, pass){ status('جارٍ إنشاء العائلة...', 'gold'); return auth.createUserWithEmailAndPassword(email, pass).then(function(res){ try{ window.__MFA_pendingFamilyName = familyName; }catch(e){} try{ var _db = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_db){ _db.familyName = familyName; if(!_db.familyMembers || !_db.familyMembers.length){ _db.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } }catch(e){} loginDebug('الحساب اتعمل - بنتأكد من الجلسة'); status('بنتأكد من الدخول...', 'gold'); return res; }).catch(function(e){ var msg = (e.code==='auth/email-already-in-use') ? 'البريد ده مسجّل قبل كده - دوس دخول بدل التسجيل' : (e.code==='auth/weak-password') ? 'كلمة المرور ضعيفة - لازم 6 أحرف على الأقل' : (e.code==='auth/invalid-email') ? 'البريد مش صحيح' : (e.message||''); loginDebug('خطأ: <b>' + (e.code||'') + '</b><br>' + msg); status('تعذر إنشاء العائلة', 'red'); throw e; }); };
 window.__MFA_updatePassword = function(currentPass, newPass){
     var u = auth.currentUser;
     if(!u || !u.email) return Promise.reject({code:'auth/no-user'});
@@ -1009,7 +1104,7 @@ window.__MFA_updatePassword = function(currentPass, newPass){
   };
 window.firebaseForgotPassword = function(email){ return auth.sendPasswordResetEmail(email).then(function(){ loginDebug('بعتنا رابط استعادة كلمة المرور على بريدك ✅'); status('اتبعَت رابط الاستعادة ✅', 'green'); }).catch(function(e){ loginDebug('خطأ: ' + (e.code||'')); status('تعذر إرسال الرابط', 'red'); throw e; }); };
 window.firebaseSignOut = function(){
-    try{ var _k='myfinanceassistant56_html_local_v1'; var _d=localStorage.getItem(_k); if(_d && currentUid) localStorage.setItem(_k+'_backup_'+currentUid, _d); localStorage.removeItem(_k); localStorage.removeItem('mfa_guest'); }catch(e){} try{ sessionStorage.setItem('mfa_just_signed_out','1'); sessionStorage.setItem('mfa_so_ts', String(Date.now())); }catch(e){} try{ auth.signOut().then(function(){
+    try{ var _k='myfinanceassistant56_html_local_v1'; var _d=localStorage.getItem(_k); if(_d && currentUid) localStorage.setItem(_k+'_backup_'+currentUid, _d); localStorage.removeItem(_k); localStorage.removeItem('mfa_guest'); localStorage.removeItem('mfa_fb_session'); }catch(e){} try{ sessionStorage.setItem('mfa_just_signed_out','1'); sessionStorage.setItem('mfa_so_ts', String(Date.now())); }catch(e){} try{ auth.signOut().then(function(){
       currentUid = null;
       status('تم تسجيل الخروج - شغال محلي', 'gold');
       location.reload();
@@ -1051,11 +1146,12 @@ window.firebaseSignOut = function(){
   });
 
   auth.onAuthStateChanged(function(user){
-    if(user){ try{ var _soTs=+(sessionStorage.getItem('mfa_so_ts')||0); var _soFresh=_soTs>0 && (Date.now()-_soTs)<12000; if(sessionStorage.getItem('mfa_just_signed_out')==='1' && _soFresh){ sessionStorage.removeItem('mfa_just_signed_out'); sessionStorage.removeItem('mfa_so_ts'); try{ auth.signOut(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='flex';_a.style.visibility='visible';} }catch(e){} status('تم تسجيل الخروج ✅', 'green'); return; } }catch(e){} try{ if(window.__MFA_pendingInvite && window.__MFA_pendingInvite.code){ var _inv = window.__MFA_pendingInvite; window.__MFA_pendingInvite = null; try{ window.firebaseSendJoinRequest(_inv.code, {name: _inv.name||'عضو', email: user.email||'', photo: user.photoURL||'', familyRole: ''}).then(function(r){ try{ if(r === 'sent' && window.firebaseWatchMyRequest) window.firebaseWatchMyRequest(_inv.code); }catch(e){} if(window.__MFA_inviteResult) window.__MFA_inviteResult(r === 'sent' ? 'sent' : 'error', r); }).catch(function(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', (e&&e.code)||''); }); }catch(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', ''); } } }catch(e){} try{ if(window.__MFA_pendingFamilyName){ var _pdb = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_pdb){ _pdb.familyName = window.__MFA_pendingFamilyName; if(!_pdb.familyMembers || !_pdb.familyMembers.length){ _pdb.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } window.__MFA_pendingFamilyName = null; } }catch(e){} try{ localStorage.removeItem('mfa_guest'); }catch(e){}
+    if(user){ try{ var _soTs=+(sessionStorage.getItem('mfa_so_ts')||0); var _soFresh=_soTs>0 && (Date.now()-_soTs)<12000; if(sessionStorage.getItem('mfa_just_signed_out')==='1' && _soFresh){ sessionStorage.removeItem('mfa_just_signed_out'); sessionStorage.removeItem('mfa_so_ts'); try{ localStorage.removeItem('mfa_fb_session'); }catch(e){} try{ auth.signOut(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='flex';_a.style.visibility='visible';} }catch(e){} status('تم تسجيل الخروج ✅', 'green'); return; } }catch(e){} try{ if(window.__MFA_pendingInvite && window.__MFA_pendingInvite.code){ var _inv = window.__MFA_pendingInvite; window.__MFA_pendingInvite = null; try{ window.firebaseSendJoinRequest(_inv.code, {name: _inv.name||'عضو', email: user.email||'', photo: user.photoURL||'', familyRole: ''}).then(function(r){ try{ if(r === 'sent' && window.firebaseWatchMyRequest) window.firebaseWatchMyRequest(_inv.code); }catch(e){} if(window.__MFA_inviteResult) window.__MFA_inviteResult(r === 'sent' ? 'sent' : 'error', r); }).catch(function(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', (e&&e.code)||''); }); }catch(e){ if(window.__MFA_inviteResult) window.__MFA_inviteResult('error', ''); } } }catch(e){} try{ if(window.__MFA_pendingFamilyName){ var _pdb = window.__MFA_getDB ? window.__MFA_getDB() : null; if(_pdb){ _pdb.familyName = window.__MFA_pendingFamilyName; if(!_pdb.familyMembers || !_pdb.familyMembers.length){ _pdb.familyMembers = [{id:'head', name:'رب الأسرة', role:'رب الأسرة'}]; } } window.__MFA_pendingFamilyName = null; } }catch(e){} try{ localStorage.removeItem('mfa_guest'); }catch(e){}
       hideLoginDebug();
       if(dmUnsub){ try{ dmUnsub(); }catch(e){} dmUnsub=null; }
       dmWatchChatId = null;
       currentUid = user.uid;
+      try{ localStorage.setItem('mfa_fb_session','1'); }catch(e){}
       lastCloudHash = ''; lastCloudUid = ''; famLastSig = {};
       /* بيانات حساب تاني على نفس الجهاز: تتحفظ على جنب وتتشال قبل أي تحميل أو رفع */
       try{
@@ -1069,7 +1165,7 @@ window.firebaseSignOut = function(){
       try{ if(window.__MFA_showApp) window.__MFA_showApp(); }catch(e){} try{ var _a=document.getElementById('authScreen'); if(_a){_a.style.display='none';_a.style.visibility='hidden';} }catch(e){} try{ hideLoginDebug(); }catch(e){}
       loadCloud(user.uid);
     } else {
-      currentUid = null; lastCloudHash = ''; lastCloudUid = ''; famLastSig = {};
+      currentUid = null; try{ localStorage.removeItem('mfa_fb_session'); }catch(e){} lastCloudHash = ''; lastCloudUid = ''; famLastSig = {};
       try{ var _soTs2=+(sessionStorage.getItem('mfa_so_ts')||0); if(!_soTs2 || (Date.now()-_soTs2)>12000){ sessionStorage.removeItem('mfa_just_signed_out'); sessionStorage.removeItem('mfa_so_ts'); } }catch(e){}
       loginDebug('مفيش مستخدم داخل - الدخول بالبريد وكلمة المرور. الرابط: ' + location.pathname + '<br>search: ' + (location.search||'(فاضي)').slice(0,120) + '<br>hash: ' + (location.hash||'(فاضي)').slice(0,120));
       try{
@@ -1108,7 +1204,7 @@ window.firebaseSignOut = function(){
       messaging.onMessage(function(payload){ try{ var t=(payload.notification&&payload.notification.title)||'My Finance Assistant'; var b=(payload.notification&&payload.notification.body)||''; new Notification(t, {body:b}); }catch(e){} });
     }catch(e){ console.warn(e); }
   };
-})();
+};
 
 (function(){
   var _orig = window.firebaseEmailSignup;
@@ -1127,6 +1223,7 @@ window.firebaseSignOut = function(){
 
 window.__MFA_restoreFromCloud = function(){
   /* مستقل عن الـ closure: بيقرأ مستند الحساب الحالي ويحطه في التطبيق */
+  if(!window.__MFA_fbReady) return Promise.resolve('no-user');
   try{
     var u = (firebase.auth && firebase.auth().currentUser) || null;
     if(!u) return Promise.resolve('no-user');

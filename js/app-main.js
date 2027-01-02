@@ -1069,7 +1069,13 @@ function sendDM(){
     if(!email||email.indexOf('@')<0) return Promise.resolve({ok:false,err:'اكتب بريد صحيح'});
     if(!pass||pass.length<6) return Promise.resolve({ok:false,err:'كلمة المرور 6 أحرف على الأقل'});
     if(!code) return Promise.resolve({ok:false,err:'اكتب كود الدعوة'});
-    if(!(window.firebase&&firebase.auth)) return Promise.resolve({ok:false,err:'محتاج نت عشان نعمل الحساب - جرّب لما النت يرجع'});
+    if(!(window.firebase&&firebase.auth)){
+      if(window.__MFA_loadFirebase) return window.__MFA_loadFirebase().then(function(ok){
+        if(!(window.firebase&&firebase.auth)) return {ok:false,err:'محتاج نت عشان نعمل الحساب - جرّب لما النت يرجع'};
+        return window.__mfaJoinSignup(name,email,pass,code);
+      });
+      return Promise.resolve({ok:false,err:'محتاج نت عشان نعمل الحساب - جرّب لما النت يرجع'});
+    }
     var auth=firebase.auth();
     return auth.createUserWithEmailAndPassword(email,pass).then(function(res){
       try{ if(res.user&&res.user.updateProfile) res.user.updateProfile({displayName:display}); }catch(e){}
@@ -7172,7 +7178,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.100'; window.__MFA_BUILD_ID='202701021500';
+window.__MFA_VERSION='7.9.101'; window.__MFA_BUILD_ID='202701021600';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
