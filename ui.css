@@ -1,0 +1,71 @@
+/* ============================================================
+   My Finance Assistant 7.9.102 — طبقة تحسين الواجهة
+   بتتحمّل آخر ملف: بتظبط الألوان والمسافات والكروت والأزرار
+   من غير ما تغيّر أي عنصر أو ID أو كود شغال.
+   ============================================================ */
+
+/* 1) لوحة ألوان أوضح: خلفية فاتحة أهدى، نص أغمق شوية، حدود أنعم */
+html.light, body.light{
+  --panel:#ffffff;--panel2:#f1f5fb;--line:#e2e8f2;--text:#101c30;--muted:#5b6b82;
+}
+body.light{background:linear-gradient(180deg,#f8faff 0%,#eef2f9 100%);background-attachment:fixed}
+:root{
+  --bg:#0a111f;--panel:#111b2d;--panel2:#17243a;--line:#233451;--text:#eaf2fc;--muted:#93a7c1;
+}
+html.light{--bg:#f5f7fc}
+
+/* 2) الكروت: زوايا موحّدة وظل خفيف يفرّقها عن الخلفية */
+.card{border-radius:18px;box-shadow:0 1px 2px rgba(16,32,56,.04),0 10px 26px -26px rgba(16,32,56,.4)}
+html:not(.light) .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 14px 30px -26px #000}
+
+/* 3) أزرار: لمسة إضاءة فوق الزر الأساسي وحركة ضغط بسيطة */
+.btn{transition:background .15s,border-color .15s,filter .15s,transform .08s}
+.btn.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 20px -14px rgba(23,84,200,.9)}
+.btn:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){.btn:active{transform:none}}
+
+/* 3-ب) الزر الصغير يبقى صغير فعلًا (جوه الجداول والكروت) — على اللمس يفضل 38px */
+.btn.small{min-height:32px!important;padding:5px 12px!important;font-size:12.5px!important;border-radius:10px!important}
+@media(pointer:coarse){.btn.small{min-height:38px!important}}
+
+/* 4) الشارات (pills): إطار خفيف بلون النص عشان تبان مكوّن مش لون على خلفية */
+.pill{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 16%,transparent);font-weight:700}
+
+/* 5) القايمة الجانبية: فاصل تحت اللوجو، والعنصر النشط أوضح */
+.sidebar .brand{border-bottom:1px solid var(--line);margin-bottom:8px}
+.nav button.active{box-shadow:0 10px 20px -14px rgba(23,84,200,.9)}
+.nav-label{color:var(--muted);opacity:.9}
+
+/* 6) جدول الحركات على الشاشة الكبيرة */
+.table-wrap tbody tr{transition:background .12s}
+.table-wrap tbody tr:hover{background:color-mix(in srgb,var(--blue) 5%,transparent)}
+.table-wrap th{border-bottom:1px solid var(--line)}
+.table-wrap td:last-child .row{flex-wrap:nowrap;gap:6px}
+
+/* 7) كارت «خلينا نبدأ»: شكل مرتب بدل الإطار المتقطّع */
+.onb{border:1px solid rgba(245,199,106,.55)!important;border-radius:20px!important;
+  background:linear-gradient(165deg,rgba(245,199,106,.14),rgba(245,199,106,.03) 55%,var(--panel) 100%)}
+.onb h3{font-size:16px}
+.onb .pill.gold{background:#f4c15a;color:#3a2700;font-weight:800;box-shadow:none}
+.onb .row.between{padding-inline:2px}
+
+/* 8) قايمة الحركات على الموبايل: كروت أقصر وأزرار أصغر */
+@media(max-width:600px){
+  .tx-card{border-radius:16px!important;padding:11px 12px!important;margin-bottom:9px!important;box-shadow:0 1px 2px rgba(16,32,56,.05)}
+  .tx-card .tx-title{font-size:14px}
+  .tx-card .btn.small{min-height:34px!important;padding:4px 14px!important;font-size:12px!important;border-radius:10px!important}
+}
+
+/* 9) الفون: الهيدر أنظف، والشريط السفلي أوضح */
+@media(max-width:700px){
+  .mfa-head{border-radius:16px!important;box-shadow:0 4px 14px -12px rgba(16,32,56,.45)}
+  .mfa-head-title h1{font-weight:800}
+  #bottomBar{box-shadow:0 -10px 24px -24px rgba(16,32,56,.7)}
+  .bb-item .lbl{font-weight:700}
+  #moreSheet{border-radius:24px 24px 0 0}
+  .more-grid button,.more-full{min-height:48px}
+}
+
+/* 10) الرسايل والتنبيهات والحالات الفاضية */
+.toast{border-radius:14px;font-weight:700;box-shadow:var(--shadow-md)}
+.empty{border-style:dashed;background:color-mix(in srgb,var(--panel2) 55%,transparent)}

@@ -2,9 +2,9 @@
    7.9.87: الشل بيتقدّم من الكاش فورًا (cache-first) وبيتحدث في الخلفية،
    ورقم البيلد هو اللي بيفرّق النسخ: كل بيلد جديد بيكاش جديد والقديم بيتمسح.
    الملفات اللي بتتغير على السيرفر (build.json) بتتقري من الشبكة الأول. */
-var SW_BUILD = '2027-01-02-16';
+var SW_BUILD = '2027-01-02-17';
 var CACHE = 'mfa-' + SW_BUILD;
-var V = '?v=202701021600';
+var V = '?v=202701021700';
 
 /* الملفات اللي لازم تتخزن على الجهاز عشان التطبيق يفتح بسرعة ومن غير نت */
 var SHELL = [
@@ -12,6 +12,7 @@ var SHELL = [
   './index.html',
   './styles.css' + V,
   './perf.css' + V,
+  './ui.css' + V,
   './rwd.css' + V,
   './js/mfa-errors.js' + V,
   './js/mfa-finance.js' + V,
@@ -32,7 +33,7 @@ var DATA_CACHE = 'mfa-alerts-data';
 
 function isShellAsset(path) {
   return path.endsWith('/') || path.endsWith('/index.html') ||
-         path.endsWith('styles.css') || path.endsWith('rwd.css') || path.endsWith('perf.css') || path.endsWith('firebase-app.js') ||
+         path.endsWith('styles.css') || path.endsWith('rwd.css') || path.endsWith('perf.css') || path.endsWith('ui.css') || path.endsWith('firebase-app.js') ||
          path.indexOf('/js/app-') >= 0;
 }
 function isDynamicHost(host) {
