@@ -1,4 +1,4 @@
-# My Finance Assistant — النسخة 7.9.97
+# My Finance Assistant — النسخة 7.9.98
 
 تطبيق إدارة مصاريف العائلة: محافظ، حركات، ميزانيات، فواتير، أهداف، أصول، ديون،
 شات عائلي، مساحات عائلية (رئيسية + فرعية)، دعوات، مصروف شهري،
@@ -86,7 +86,7 @@ Firebase Console → Firestore Database → تبويب **Rules** →
 ### جديد في 7.9.93
 - **تسجيل أخطاء محلي:** ملف جديد `js/mfa-errors.js` بيلتقط أخطاء JavaScript وأخطاء الوعود، ويحتفظ بآخر 50 خطأ على الجهاز (`localStorage`: `mfa_err_log`). لا إرسال لسيرفر (التطبيق GitHub Pages + Firebase بس).
 - **تسريع أول فتح:** `perf.css` بـ `content-visibility` للكروت الطويلة (رسم أسرع)، وشل الـ Service Worker بيخزّنه أوفلاين.
-- **ملفات جديدة لازم تترفع:** `js/mfa-errors.js` و `perf.css`.
+- **ملفات جديدة لازم تترفع:** `js/mfa-errors.js` و `perf.css` و `rwd.css`.
 
 ### جديد في 7.9.91
 - **حسابات التقارير والتخطيط والمساعد الذكي في ملف لوحدها:** `js/mfa-insights.js` فيه تقرير الشهر، أسطر الميزانيات والأهداف، مقارنة الشهرين، ملخص الشهر، صندوق الطوارئ، خطة السنة، قيمة الذهب، الادخار الشهري لهدف، قاعدة 50/30/20، حد القسط، قراءة أمر المصروف، والنصائح. التطبيق بينده عليه بدل ما الحسابات متكررة.
@@ -153,4 +153,4 @@ Firebase Console → Firestore Database → تبويب **Rules** →
 - الاستضافة: GitHub Pages — الريبو `my-finance-assistant`
 - Firebase: مشروع `my-finance-assistant-ee45d`
 - الدخول: بريد + كلمة مرور (من غير Google)
-- النسخة: 7.9.97 — Developed by Dr. Ahmed Abdullah Said
+- النسخة: 7.9.98 — Developed by Dr. Ahmed Abdullah Said

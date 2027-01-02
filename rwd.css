@@ -58,3 +58,81 @@ pre, code{ white-space:pre-wrap; overflow-wrap:anywhere; }
 @media (min-width:1600px){
   .shell{ max-width:1520px; margin-inline:auto; }
 }
+
+/* ============================================================
+   7.9.98: تحسين الواجهة لكل أنواع الشاشات (موبايل صغير / كبير / تابلت / لابتوب / شاشة عريضة)
+   ============================================================ */
+
+/* 1) صفوف العناصر والأزرار في الكروت ما تخرجش برّه على الشاشات الضيقة */
+.item{ flex-wrap:wrap; row-gap:8px; }
+.item > .row{ flex-wrap:wrap; row-gap:6px; min-width:0; }
+.item-main{ flex:1 1 160px; min-width:0; }
+.item-main b, .item-main small{ overflow-wrap:anywhere; word-break:break-word; }
+.amount{ max-width:100%; }
+
+/* 2) النماذج: الحقول ما تتضغطش، والأزرار كبيرة وسهلة اللمس */
+.form-grid{ align-items:start; }
+.form-grid label{ min-width:0; }
+.form-grid input, .form-grid select, .form-grid textarea{ min-width:0; width:100%; }
+@media (max-width:700px){
+  .form-grid{ grid-template-columns:1fr; }
+  .form-grid .full{ grid-column:auto; }
+  .card .row > .btn, .card .row > label.btn{ flex:1 1 auto; }
+  .top-actions .btn, .top-actions .notif-btn{ min-height:40px; }
+}
+
+/* 3) كروت الإحصائيات والأرقام الكبيرة: خط أصغر شوية على الفون الصغير */
+@media (max-width:360px){
+  .stat-value{ font-size:17px; }
+  .mfa-daily-num{ font-size:34px; }
+  .mfa-row-num{ font-size:18px; }
+  .card{ padding:12px; }
+  .btn{ padding-left:10px; padding-right:10px; }
+  .section-head h2{ font-size:15px; }
+}
+
+/* 4) الرسوم البيانية والـ donut: تلف وتتزحلق بدل ما تكسر التخطيط */
+.chart{ overflow-x:auto; scrollbar-width:thin; }
+.donut-wrap{ flex-wrap:wrap; justify-content:center; }
+.donut{ max-width:100%; }
+@media (max-width:420px){
+  .chart{ height:130px; gap:5px; }
+  .bar-col small{ font-size:9px; }
+  .donut{ width:100px; height:100px; }
+}
+
+/* 5) التابات والشرائح الطويلة: تمرير أفقي ناعم بدل اللف */
+.famTabs{ overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.famTabs::-webkit-scrollbar{ display:none; }
+.famTabs button{ flex:0 0 auto; min-width:84px; }
+
+/* 6) الشات والرسائل: نص طويل يلف بدون ما يوسّع الصفحة */
+.dm-b, .mfa-split-line, .inv-text, .auth-sub{ overflow-wrap:anywhere; word-break:break-word; }
+
+/* 7) التابلت الأفقي واللابتوب الصغير (١٠٢٤–١٢٨٠): مسافات متوازنة */
+@media (min-width:1024px) and (max-width:1280px){
+  main{ padding:18px 20px 48px; }
+  .grid{ gap:11px; }
+}
+
+/* 8) شاشات كبيرة جدًا (≥١٩٢٠): المحتوى يفضل مقروء وما يتمددش بلا حدود */
+@media (min-width:1920px){
+  .shell{ max-width:1680px; }
+  main{ padding:28px 36px 60px; }
+  .grid{ gap:16px; }
+  .card{ padding:20px; }
+}
+
+/* 9) لمس أسهل وأوضح على الفون: مساحة لمس 44px على الأقل للأزرار الصغيرة */
+@media (pointer:coarse){
+  .btn.small{ min-height:38px; }
+  .btn.icon{ min-width:44px; min-height:44px; }
+  .nav button{ min-height:48px; }
+  .bb-item{ min-height:50px; }
+}
+
+/* 10) تحسين بسيط للقراءة والحركة */
+@media (prefers-reduced-motion:reduce){
+  *, *:before, *:after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}
+:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; border-radius:8px; }
