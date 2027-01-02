@@ -1,4 +1,4 @@
-# My Finance Assistant — النسخة 7.9.98
+# My Finance Assistant — النسخة 7.9.99
 
 تطبيق إدارة مصاريف العائلة: محافظ، حركات، ميزانيات، فواتير، أهداف، أصول، ديون،
 شات عائلي، مساحات عائلية (رئيسية + فرعية)، دعوات، مصروف شهري،
@@ -153,4 +153,4 @@ Firebase Console → Firestore Database → تبويب **Rules** →
 - الاستضافة: GitHub Pages — الريبو `my-finance-assistant`
 - Firebase: مشروع `my-finance-assistant-ee45d`
 - الدخول: بريد + كلمة مرور (من غير Google)
-- النسخة: 7.9.98 — Developed by Dr. Ahmed Abdullah Said
+- النسخة: 7.9.99 — Developed by Dr. Ahmed Abdullah Said

@@ -23,18 +23,25 @@ pre, code{ white-space:pre-wrap; overflow-wrap:anywhere; }
   main{ padding:16px 16px 56px; }
   .grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
   .form-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .account-bar{ order:1; }
+}
+
+/* 2-ب) الهيدر على التابلت واللابتوب الصغير (٧٠١–١١٦٠):
+      العنوان ياخد سطر والأزرار تلف تحتيه بدل ما تخرج برّه الشاشة */
+@media (min-width:701px) and (max-width:1160px){
   .mfa-head{ flex-wrap:wrap; row-gap:10px; }
   .mfa-head-title{ flex:1 1 100%; order:2; }
-  .top-actions{ order:3; }
-  .account-bar{ order:1; }
+  .mfa-head .top-actions{ order:3; flex:1 1 100%; flex-wrap:wrap; justify-content:flex-start; }
+  .mfa-head .top-actions .select{ flex:1 1 160px; max-width:100% !important; min-width:0; }
+  .mfa-head .top-actions #cloudStatus{ max-width:100%; white-space:normal; text-align:center; }
 }
 
 /* 3) فون ≤٧٠٠: الشريط السفلي والهيدر يظبطوا من غير ما أي حاجة تتقص */
 @media (max-width:700px){
   #bottomBar{ overflow-x:auto; scrollbar-width:none; }
   #bottomBar::-webkit-scrollbar{ display:none; }
-  #bottomBar .bb-item{ flex:1 1 0; min-width:0; }
-  #bottomBar .bb-item .lbl{ font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  #bottomBar .bb-item{ flex:1 1 0; width:0; min-width:0; }
+  #bottomBar .bb-item .lbl{ font-size:9px; letter-spacing:-.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
   #bottomBar #mfaVoiceBtn{ flex:0 0 34px; }
   .mfa-head{ flex-wrap:wrap; row-gap:8px; }
   .mfa-head-title{ flex:1 1 100%; order:2; }
@@ -52,6 +59,12 @@ pre, code{ white-space:pre-wrap; overflow-wrap:anywhere; }
 @media (max-width:400px){
   .grid, .grid.two, .grid.three{ grid-template-columns:1fr; }
   #bottomBar .bb-item .lbl{ font-size:9px; }
+}
+@media (max-width:380px){
+  #bottomBar{ padding-left:4px; padding-right:4px; }
+  #bottomBar #mfaVoiceBtn{ flex:0 0 30px; }
+  #bottomBar .bb-item{ flex:0 0 46px; width:auto; }
+  #bottomBar .bb-item .lbl{ font-size:8.5px; letter-spacing:-.3px; }
 }
 
 /* 5) شاشات كبيرة: المحتوى ما يتمدّدش بلا نهاية على الشاشات العريضة */
