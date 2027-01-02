@@ -7172,7 +7172,7 @@ window.munaTasbih=function(){
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.90'; window.__MFA_BUILD_ID='202701012300';
+window.__MFA_VERSION='7.9.91'; window.__MFA_BUILD_ID='202701020100';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){
@@ -8049,34 +8049,14 @@ window.__MFA_VERSION='7.9.90'; window.__MFA_BUILD_ID='202701012300';
     return d.getFullYear() + '-' + two(d.getMonth() + 1);
   }
   function monthReport(s, key){
-    var tx = (s.transactions || []).filter(function(t){
-      return t && !t.transfer && (t.type === 'income' || t.type === 'expense') && String(t.date || '').slice(0, 7) === key;
-    });
-    if(!tx.length) return null;
-    var inc = 0, exp = 0, cats = {}, big = null;
-    tx.forEach(function(t){
-      var v = B(t.amount, t.currency);
-      if(t.type === 'income') inc += v;
-      else {
-        exp += v;
-        var c = t.category || 'أخرى'; cats[c] = (cats[c] || 0) + v;
-        if(!big || v > big.v) big = { v: v, t: t.title || c };
-      }
-    });
-    var top = Object.keys(cats).sort(function(a, b){ return cats[b] - cats[a]; }).slice(0, 3)
-      .map(function(c){ return c + ' (' + M(cats[c]) + ')'; });
-    var over = [];
-    (s.budgets || []).forEach(function(b){
-      var lim = Number(b.limit); if(!(lim > 0) || !b.category) return;
-      var sp = cats[b.category] || 0;
-      if(sp > lim) over.push(b.category + ' (' + M(sp) + ' من ' + M(lim) + ')');
-    });
+    var r = window.MfaInsights.monthReport(s, key, (db.settings && db.settings.rates) || {}, (db.settings && db.settings.baseCurrency) || 'EGP');
+    if(!r) return null;
     var p = key.split('-');
     var lines = ['📊 تقرير شهر ' + p[1] + '/' + p[0],
-      '💰 الدخل: ' + M(inc), '💸 المصروف: ' + M(exp), '📈 الصافي: ' + M(inc - exp)];
-    if(top.length) lines.push('🏷️ أعلى المصروفات: ' + top.join('، '));
-    if(big) lines.push('🔝 أكبر مصروف: ' + big.t + ' (' + M(big.v) + ')');
-    if(over.length) lines.push('⚠️ ميزانيات اتخطّت حدّها: ' + over.join('، '));
+      '💰 الدخل: ' + M(r.income), '💸 المصروف: ' + M(r.expense), '📈 الصافي: ' + M(r.net)];
+    if(r.top.length) lines.push('🏷️ أعلى المصروفات: ' + r.top.map(function(c){ return c.category + ' (' + M(c.amount) + ')'; }).join('، '));
+    if(r.biggest) lines.push('🔝 أكبر مصروف: ' + r.biggest.title + ' (' + M(r.biggest.amount) + ')');
+    if(r.overBudgets.length) lines.push('⚠️ ميزانيات اتخطّت حدّها: ' + r.overBudgets.map(function(b){ return b.category + ' (' + M(b.spent) + ' من ' + M(b.limit) + ')'; }).join('، '));
     return { key: key, lines: lines, text: lines.join('\n') };
   }
   function postReportToChat(s, r){

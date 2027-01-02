@@ -2,9 +2,9 @@
    7.9.87: الشل بيتقدّم من الكاش فورًا (cache-first) وبيتحدث في الخلفية،
    ورقم البيلد هو اللي بيفرّق النسخ: كل بيلد جديد بيكاش جديد والقديم بيتمسح.
    الملفات اللي بتتغير على السيرفر (build.json) بتتقري من الشبكة الأول. */
-var SW_BUILD = '2027-01-01-1';
+var SW_BUILD = '2027-01-02-1';
 var CACHE = 'mfa-' + SW_BUILD;
-var V = '?v=202701012300';
+var V = '?v=202701020100';
 
 /* الملفات اللي لازم تتخزن على الجهاز عشان التطبيق يفتح بسرعة ومن غير نت */
 var SHELL = [
@@ -12,6 +12,7 @@ var SHELL = [
   './index.html',
   './styles.css' + V,
   './js/mfa-finance.js' + V,
+  './js/mfa-insights.js' + V,
   './js/app-core.js' + V,
   './js/app-main.js' + V,
   './firebase-app.js' + V,
