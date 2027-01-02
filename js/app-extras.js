@@ -45,16 +45,25 @@
     var cur = snapOf(s), prev = snaps[s.id];
     snaps[s.id] = cur;
     if(!prev) return;
-    var out = [];
+    var out = [], dels = [];
     Object.keys(COLLS).forEach(function(k){
       var a = prev[k] || {}, b = cur[k] || {}, c = COLLS[k];
       Object.keys(b).forEach(function(id){
         if(!(id in a)) out.push({ k: k, a: 'add',  x: c.t(parse(b[id])) });
         else if(a[id] !== b[id]) out.push({ k: k, a: 'edit', x: c.t(parse(b[id])) });
       });
-      Object.keys(a).forEach(function(id){ if(!(id in b)) out.push({ k: k, a: 'del', x: c.t(parse(a[id])) }); });
+      Object.keys(a).forEach(function(id){ if(!(id in b)){ out.push({ k: k, a: 'del', x: c.t(parse(a[id])) }); dels.push([k, id]); } });
     });
     if(!out.length || out.length > 25) return;       // كتير أوي = مزامنة/استعادة، مش تعديل يدوي
+    /* 7.9.109: المسح بيتسجل عشان ما يرجعش تاني من جهاز تاني وقت الدمج */
+    if(dels.length && G.MfaMerge){
+      try{
+        var tnow = Date.now();
+        s._del = s._del || {};
+        dels.forEach(function(pr){ (s._del[pr[0]] = s._del[pr[0]] || {})[pr[1]] = tnow; });
+        s._del = G.MfaMerge.mergeDel(s._del, null, tnow);
+      }catch(e){}
+    }
     var who = myName(), t = Date.now();
     s.auditLog = s.auditLog || [];
     out.forEach(function(e){ s.auditLog.push({ id: rid(), t: t, who: who, k: e.k, a: e.a, x: String(e.x || '').slice(0, 80) }); });
@@ -173,15 +182,72 @@
     var h = Math.round(m / 60); if(h < 48) return 'من ' + h + ' ساعة';
     return 'من ' + Math.round(h / 24) + ' يوم';
   }
+  /* 7.9.109: تنبيه مبكر (من 60%) على شكل شريط فيه أزرار: نسخة احتياطية / حالة المزامنة / بعدين.
+     ولو الأرشفة مفعّلة والحجم عدّى 70% بنشغّل نقل القديم تلقائيًا عشان المساحة تفضل تحت الحد. */
   function sizeWarn(){
     try{
       var s = S(); if(!s || s.type !== 'family' || s.status === 'pending') return;
       var b = famBytes(s), pct = Math.round(b / FS_LIMIT * 100);
-      if(pct < 67) return;
+      var el = document.getElementById('mfaXsz');
+      if(pct < 60){ if(el) el.style.display = 'none'; return; }
+      if(s.archiveEnabled && pct >= 70 && s.joinCode){ try{ archiveSync(s.joinCode); }catch(_){} }
       var day = new Date().toISOString().slice(0, 10);
-      if(localStorage.getItem('mfa_size_warn') === day) return;
-      localStorage.setItem('mfa_size_warn', day);
-      toast('⚠️ مساحة العيلة وصلت ' + pct + '% من حد المزامنة — افتح "حالة المزامنة" من القايمة');
+      if(localStorage.getItem('mfa_size_warn') === day){ if(el) el.style.display = 'none'; return; }
+      if(!el){
+        el = document.createElement('div'); el.id = 'mfaXsz';
+        el.style.cssText = 'position:fixed;left:10px;right:10px;bottom:140px;z-index:99981;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);direction:rtl;font-size:13.5px;line-height:1.8';
+        document.body.appendChild(el);
+      }
+      var k = pct + '|' + (s.archiveEnabled ? 1 : 0);
+      if(el.getAttribute('data-k') !== k){
+        el.setAttribute('data-k', k);
+        el.innerHTML = '<div style="margin-bottom:8px">⚠️ مساحة العيلة وصلت <b>' + pct + '%</b> من حد المزامنة. ' +
+          (pct >= 80 ? 'نزّل نسخة احتياطية وفعّل الأرشفة قبل ما المزامنة توقف.' : 'نزّل نسخة احتياطية قبل ما تكبر.') + '</div>' +
+          '<button type="button" data-sz="bk" style="border:0;border-radius:10px;padding:8px 14px;margin-left:8px;cursor:pointer">📥 نزّل نسخة</button>' +
+          '<button type="button" data-sz="sync" style="border:0;border-radius:10px;padding:8px 14px;margin-left:8px;cursor:pointer">🔄 حالة المزامنة</button>' +
+          '<button type="button" data-sz="later" style="border:0;border-radius:10px;padding:8px 14px;cursor:pointer">بعدين</button>';
+        el.onclick = function(e){
+          var a = e.target && e.target.getAttribute && e.target.getAttribute('data-sz');
+          if(!a) return;
+          if(a === 'bk'){ try{ exportBackup(); }catch(_){} return; }
+          if(a === 'later'){ try{ localStorage.setItem('mfa_size_warn', day); }catch(_){} el.style.display = 'none'; return; }
+          el.style.display = 'none'; try{ open('sync'); }catch(_){}
+        };
+      }
+      el.style.display = 'block';
+    }catch(e){}
+  }
+
+  /* ---------- 4-ب) تذكير الفواتير المستحقة (7.9.109) ---------- */
+  function billReminderCheck(){
+    try{
+      if(!HAS_DOM) return;
+      var s = S(); if(!s || s.status === 'pending') return;
+      var today = new Date().toISOString().slice(0, 10);
+      var due = window.MfaInsights.billReminders(s, today, 3);
+      var b = document.getElementById('mfaXrem');
+      if(!due.length || localStorage.getItem('mfa_bill_rem_snooze') === today){ if(b) b.style.display = 'none'; return; }
+      if(!b){
+        b = document.createElement('div'); b.id = 'mfaXrem';
+        b.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99983;background:var(--panel,#16203a);color:var(--text,#fff);border:1px solid var(--line,#2a3550);border-radius:14px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);direction:rtl;font-size:13.5px;line-height:1.8';
+        b.addEventListener('click', function(e){
+          var a = e.target && e.target.getAttribute && e.target.getAttribute('data-rem');
+          if(a === 'open'){ try{ goPage('bills'); }catch(_){} b.style.display = 'none'; }
+          else if(a === 'later'){ try{ localStorage.setItem('mfa_bill_rem_snooze', today); }catch(_){} b.style.display = 'none'; }
+        });
+        document.body.appendChild(b);
+      }
+      var key = today + '|' + due.map(function(x){ return x.id; }).join(',');
+      if(b.getAttribute('data-k') !== key){
+        b.setAttribute('data-k', key);
+        b.innerHTML = '<div style="margin-bottom:8px">🔔 فواتير مستحقة: ' + due.map(function(x){
+          var when = x.daysLeft < 0 ? ('فاتت من ' + Math.abs(x.daysLeft) + ' يوم') : x.daysLeft === 0 ? 'النهارده' : ('فاضل ' + x.daysLeft + ' يوم');
+          return '<b>' + E(x.name) + '</b> (' + M(x.amount) + (x.currency ? ' ' + E(x.currency) : '') + ') — ' + when;
+        }).join('، ') + '</div>' +
+        '<button type="button" data-rem="open" style="border:0;border-radius:10px;padding:8px 14px;margin-left:8px;cursor:pointer">🧾 افتح الفواتير</button>' +
+        '<button type="button" data-rem="later" style="border:0;border-radius:10px;padding:8px 14px;cursor:pointer">بعدين</button>';
+      }
+      b.style.display = 'block';
     }catch(e){}
   }
 
@@ -346,7 +412,16 @@
     } else if(kind === 'report'){
       t.textContent = '📊 تقرير الشهر';
       var pk = prevKey(), r = monthReport(s, pk), cm = monthReport(s, new Date().toISOString().slice(0, 7));
-      var h2 = '';
+      var _rates = (db.settings && db.settings.rates) || {}, _base = (db.settings && db.settings.baseCurrency) || 'EGP';
+      var _today = new Date().toISOString().slice(0, 10), _curKey = _today.slice(0, 7);
+      var fc = window.MfaInsights.forecastMonth(s, _curKey, _today, _rates, _base);
+      var yc = window.MfaInsights.yearCompare(s, Number(_today.slice(0, 4)), _rates, _base);
+      function deltaTxt(v){ return (v > 0 ? '▲ +' : v < 0 ? '▼ −' : '') + (v === 0 ? '0' : M(Math.abs(v))); }
+      var h2 = '<div style="padding:12px;border:1px solid var(--line,#2a3550);border-radius:12px;margin-bottom:12px"><b>🔮 توقع آخر الشهر الحالي</b>' +
+        (fc ? '<div style="margin-top:8px;line-height:1.9">المصروف لحد اليوم: <b>' + M(fc.soFar) + '</b><br>المتوسط اليومي: <b>' + M(fc.avgPerDay) + '</b><br>المتوقع لآخر الشهر: <b>' + M(fc.projectedExpense) + '</b><br>المتوقع يفضل لك: <b>' + M(fc.leftToSpend) + '</b></div>'
+          : '<p style="opacity:.7">مفيش صرف/دخل الشهر ده لسه.</p>') + '</div>';
+      h2 += '<div style="padding:12px;border:1px solid var(--line,#2a3550);border-radius:12px;margin-bottom:12px"><b>📆 سنة ' + yc.year + ' مقابل ' + yc.prevYear + '</b>' +
+        '<div style="margin-top:8px;line-height:1.9">الدخل: <b>' + M(yc.income) + '</b> (' + deltaTxt(yc.incomeDelta) + ')<br>المصروف: <b>' + M(yc.expense) + '</b> (' + deltaTxt(yc.expenseDelta) + ')<br>الصافي: <b>' + M(yc.net) + '</b></div></div>';
       [r, cm].forEach(function(x, i){
         h2 += '<div style="padding:12px;border:1px solid var(--line,#2a3550);border-radius:12px;margin-bottom:12px"><b>' + (i ? 'الشهر الحالي (لحد دلوقتي)' : 'الشهر اللي فات') + '</b>' +
           (x ? '<div style="white-space:pre-wrap;margin-top:8px;line-height:1.9">' + E(x.text) + '</div>'
@@ -461,8 +536,9 @@
     setTimeout(auto, 25000); setInterval(auto, 300000);
     setTimeout(backupCheck, 12000); setInterval(backupCheck, 600000);
     setTimeout(sizeWarn, 30000); setInterval(sizeWarn, 1800000);
+    setTimeout(billReminderCheck, 8000); setInterval(billReminderCheck, 600000);
   }
-  G.__mfaX = { archiveSync: archiveSync, keepLocalOld: keepLocalOld, enableArchive: enableArchive, famBytes: famBytes, ago: ago, scan: scan, monthReport: monthReport, prevKey: prevKey, snapOf: snapOf, snaps: snaps, auto: auto };
+  G.__mfaX = { archiveSync: archiveSync, keepLocalOld: keepLocalOld, enableArchive: enableArchive, famBytes: famBytes, ago: ago, scan: scan, monthReport: monthReport, prevKey: prevKey, snapOf: snapOf, snaps: snaps, auto: auto, sizeWarn: sizeWarn, billReminderCheck: billReminderCheck, open: open };
 })();
 ;
 

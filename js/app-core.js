@@ -1049,10 +1049,24 @@ window.__MFA_applyFamilySpace=(space,code)=>{
   var _localAt=Number(target.updatedAt||0)||0, _cloudAt=Number(space.cloudUpdatedAt||0)||0;
   var _keepLocal=!!(_localAt && _cloudAt && _localAt>_cloudAt);
   var _dataKeys=['transactions','budgets','bills','goals','assets','liabilities','recurring','gam3eya','periodLimits','houseBudget','shopping','auditLog'];
+  /* 7.9.109: دمج تعديلات الأجهزة بالـ id بدل «آخر جهاز يكسب» (MfaMerge) */
+  var _mres=null;
+  try{
+    if(window.MfaMerge && (Array.isArray(space.transactions)||Array.isArray(target.transactions))){
+      var _pre={updatedAt:_localAt,_del:target._del};
+      _dataKeys.forEach(function(k){ if(Array.isArray(target[k])) _pre[k]=target[k].slice(); });
+      _mres=window.MfaMerge.mergeSpace(_pre, space, _cloudAt||0, Date.now());
+    }
+  }catch(e){ _mres=null; }
   for(const k of ['name','members','wallets','transactions','budgets','bills','goals','assets','liabilities','joinRequests','directMessages','ownerUid','memberUids','recurring','gam3eya','periodLimits','houseBudget','shopping','auditLog','lastMonthlyReport','archiveEnabled','archiveCutoff']){
     if(space[k]===undefined) continue;
+    if(_mres && _dataKeys.indexOf(k)>=0 && Array.isArray(space[k]) && Array.isArray(_mres.space[k])){ target[k]=_mres.space[k]; continue; }
     if(_keepLocal && _dataKeys.indexOf(k)>=0) continue;
     target[k]=space[k];
+  }
+  if(_mres){
+    try{ target._del=_mres.space._del; }catch(e){}
+    try{ if(_cloudAt && _cloudAt>_localAt && _mres.stats.fromLocal>0 && window.toast) toast('🔄 اتدمجت تعديلات جهازك مع السحابة — مفيش حاجة اتضاعت'); }catch(e){}
   }
   /* 7.9.51: لو عندنا حاجات لسه ما اترفعتش، منسيبش نسخة قديمة من جهاز تاني تمسحها */
   try{

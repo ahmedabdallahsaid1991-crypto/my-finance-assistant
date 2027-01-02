@@ -15,7 +15,7 @@
 
 /* ---- block @8937 ---- */
 /* v1 - تحديث تلقائي: الصفحة المفتوحة بتنزّل آخر نسخة لوحدها */
-window.__MFA_VERSION='7.9.108'; window.__MFA_BUILD_ID='202701021424';
+window.__MFA_VERSION='7.9.109'; window.__MFA_BUILD_ID='202701021527';
 (function(){
   var KEY='mfa_reloaded_for';
   function check(){

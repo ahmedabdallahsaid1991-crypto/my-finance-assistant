@@ -149,6 +149,76 @@
     };
   }
 
+  /* ---------- 1-ب) توقع آخر الشهر ومقارنة السنة ---------- */
+
+  function daysInMonth(year, month) { return new Date(year, month, 0).getDate(); }
+
+  /* توقع آخر الشهر: المصروف لحد اليوم + (متوسط اليوم × الأيام الباقية).
+     لو الشهر خلص بيرجع المصروف الفعلي. بيرجّع null لو مفيش صرف/دخل في الشهر. */
+  function forecastMonth(space, key, todayStr, rates, base) {
+    var r = monthReport(space, key, rates, base);
+    if (!r) return null;
+    var today = String(todayStr || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    var y = Number(String(key).slice(0, 4)), m = Number(String(key).slice(5, 7));
+    if (!(y > 0) || !(m > 0)) return null;
+    var dim = daysInMonth(y, m);
+    var inMonth = today.slice(0, 7) === key;
+    var day = inMonth ? Number(today.slice(8, 10)) : dim;
+    day = Math.min(dim, Math.max(1, day));
+    var avg = r.expense / day;
+    var proj = inMonth ? r.expense + avg * (dim - day) : r.expense;
+    return {
+      key: key, soFar: r.expense, income: r.income, daysPassed: day, daysInMonth: dim,
+      avgPerDay: avg, projectedExpense: proj, projectedNet: r.income - proj,
+      leftToSpend: Math.max(0, r.income - proj)
+    };
+  }
+
+  /* مقارنة سنة بسنة: إجمالي الدخل والمصروف والصافي للسنة والسنة اللي قبلها. */
+  function yearCompare(space, year, rates, base) {
+    var y = Number(year) || new Date().getFullYear();
+    function tot(yy) {
+      var inc = 0, exp = 0;
+      ((space && space.transactions) || []).forEach(function (t) {
+        if (!t || t.transfer || (t.type !== 'income' && t.type !== 'expense')) return;
+        if (String(t.date || '').slice(0, 4) !== String(yy)) return;
+        var v = conv(t.amount, t.currency, rates, base);
+        if (t.type === 'income') inc += v; else exp += v;
+      });
+      return { income: inc, expense: exp };
+    }
+    var cur = tot(y), prev = tot(y - 1);
+    return {
+      year: y, income: cur.income, expense: cur.expense, net: cur.income - cur.expense,
+      prevYear: y - 1, prevIncome: prev.income, prevExpense: prev.expense,
+      incomeDelta: cur.income - prev.income, expenseDelta: cur.expense - prev.expense
+    };
+  }
+
+  /* تذكيرات الفواتير: الفواتير اللي لسه ما اتسددتش الشهر ده وميعادها فات أو قرّب.
+     daysLeft سالب = فاتت، صفر = النهارده، موجب = فاضل كام يوم. */
+  function billReminders(space, todayStr, daysAhead) {
+    var ahead = daysAhead == null ? 3 : num(daysAhead);
+    var today = String(todayStr || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    var key = today.slice(0, 7), y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+    if (!(y > 0) || !(m > 0)) return [];
+    var todayDay = Number(today.slice(8, 10));
+    var dim = daysInMonth(y, m);
+    var out = [];
+    ((space && space.bills) || []).forEach(function (b) {
+      if (!b || b.paidMonth === key) return;
+      var day = Math.max(1, Math.min(dim, num(b.day) || 1));
+      var diff = day - todayDay;
+      if (diff > ahead) return;
+      out.push({
+        id: b.id, name: b.name || 'فاتورة', amount: num(b.amount), currency: b.currency || '',
+        daysLeft: diff, dueDate: key + '-' + String(day).padStart(2, '0')
+      });
+    });
+    out.sort(function (a, b) { return a.daysLeft - b.daysLeft; });
+    return out;
+  }
+
   /* ---------- 2) التخطيط ---------- */
 
   /* خطة السنة: (دخل - مصروف) × 12 - مصاريف سنوية. */
@@ -237,6 +307,9 @@
     savingsPerMonth: savingsPerMonth,
     rule502030: rule502030,
     installmentCap: installmentCap,
+    forecastMonth: forecastMonth,
+    yearCompare: yearCompare,
+    billReminders: billReminders,
     classifyExpense: classifyExpense,
     tips: tips
   };
